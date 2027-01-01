@@ -9,6 +9,21 @@ static const char *keyNames[] = { "return", "tab", "shift-tab", "escape", "focus
 
 static NSMutableArray<NSString *> *events;
 
+// How a key press is delivered: sent directly, queued, or posted to the system as a real press.
+enum { kSend, kPost, kPress };
+static const char *methodNames[] = { "send", "post", "cg-press" };
+static int method;
+static BOOL hasTarget = YES;
+
+// What NSApp.currentEvent is at the moment of a call.
+static NSString *current(void) {
+    NSEvent *event = NSApp.currentEvent;
+    if (!event) return @"none";
+    if (event.type == NSEventTypeKeyDown) return [NSString stringWithFormat: @"keydown-%hu", event.keyCode];
+    if (event.type == NSEventTypeKeyUp) return [NSString stringWithFormat: @"keyup-%hu", event.keyCode];
+    return [NSString stringWithFormat: @"type-%lu", (unsigned long) event.type];
+}
+
 @interface Probe : NSObject <NSTextFieldDelegate, NSTableViewDataSource, NSTableViewDelegate, NSComboBoxDelegate>
 @property (strong) NSWindow *window;
 @property (strong) NSTextField *previous, *next, *field;
@@ -30,8 +45,8 @@ static NSMutableArray<NSString *> *events;
 - (void) controlTextDidEndEditing: (NSNotification *) note {
     if (note.object != self.subject) return;
     NSNumber *movement = note.userInfo[@"NSTextMovement"];
-    [events addObject: [NSString stringWithFormat: @"end(movement=%@,fieldEditorKey=%s)",
-        movement ? movement.stringValue : @"absent", note.userInfo[@"NSFieldEditor"] ? "yes" : "no"]];
+    [events addObject: [NSString stringWithFormat: @"end(movement=%@,fieldEditorKey=%s,cur=%@)",
+        movement ? movement.stringValue : @"absent", note.userInfo[@"NSFieldEditor"] ? "yes" : "no", current()]];
 }
 - (void) editorEnded: (NSNotification *) note {
     if (![note.object isKindOfClass: NSText.class] || ![(NSText *) note.object isFieldEditor]) return;
@@ -40,10 +55,12 @@ static NSMutableArray<NSString *> *events;
         movement ? movement.stringValue : @"absent", note.userInfo[@"NSFieldEditor"] ? "yes" : "no"]];
 }
 - (void) act: (id) sender {
-    [events addObject: @"action"];
+    [events addObject: [NSString stringWithFormat: @"field-action(cur=%@)", current()]];
     if (self.moves) [self.window makeFirstResponder: self.next];
 }
-- (void) press: (id) sender { [events addObject: @"button"]; }
+- (void) press: (id) sender {
+    [events addObject: [NSString stringWithFormat: @"button(cur=%@)", current()]];
+}
 - (NSInteger) numberOfRowsInTableView: (NSTableView *) table { return 2; }
 - (id) tableView: (NSTableView *) table objectValueForTableColumn: (NSTableColumn *) column row: (NSInteger) row {
     return @"abc";
@@ -60,20 +77,31 @@ static NSMutableArray<NSString *> *events;
 }
 @end
 
+// The application's own run loop, stopped after the given time.
 static void spin(double seconds) {
-    NSDate *end = [NSDate dateWithTimeIntervalSinceNow: seconds];
-    NSEvent *event;
-    while ((event = [NSApp nextEventMatchingMask: NSEventMaskAny untilDate: end
-                                           inMode: NSDefaultRunLoopMode dequeue: YES]))
-        [NSApp sendEvent: event];
+    [NSTimer scheduledTimerWithTimeInterval: seconds repeats: NO block: ^(NSTimer *timer) {
+        [NSApp stop: nil];
+        [NSApp postEvent: [NSEvent otherEventWithType: NSEventTypeApplicationDefined location: NSZeroPoint
+            modifierFlags: 0 timestamp: 0 windowNumber: 0 context: nil subtype: 0 data1: 0 data2: 0] atStart: NO];
+    }];
+    [NSApp run];
 }
 
 static void key(Probe *p, NSString *characters, unsigned short code, NSEventModifierFlags flags) {
     NSEvent *event = [NSEvent keyEventWithType: NSEventTypeKeyDown location: NSZeroPoint modifierFlags: flags
         timestamp: NSProcessInfo.processInfo.systemUptime windowNumber: p.window.windowNumber context: nil
         characters: characters charactersIgnoringModifiers: characters isARepeat: NO keyCode: code];
-    [NSApp sendEvent: event];
-    spin(0.05);
+    if (method == kSend) [NSApp sendEvent: event];
+    else if (method == kPost) [NSApp postEvent: event atStart: NO];
+    else {
+        for (int down = 1; down >= 0; down--) {
+            CGEventRef press = CGEventCreateKeyboardEvent(NULL, code, down);
+            CGEventSetFlags(press, flags ? kCGEventFlagMaskShift : 0);
+            CGEventPost(kCGHIDEventTap, press);
+            CFRelease(press);
+        }
+    }
+    spin(0.3);
 }
 
 static NSString *state(Probe *p) {
@@ -157,7 +185,7 @@ static void run(int kind, int which, BOOL changed, BOOL hasAction, BOOL sendsOnE
         if (hasButton) {
             p.button = [NSButton buttonWithTitle: @"b" target: p action: @selector(press:)];
             p.button.frame = NSMakeRect(220, 20, 80, 30);
-            p.button.keyEquivalent = @"\r";
+            if (!explicitDefault) p.button.keyEquivalent = @"\r";
             [content addSubview: p.button];
         }
         if (hasButton && explicitDefault) p.window.defaultButtonCell = p.button.cell;
@@ -166,7 +194,8 @@ static void run(int kind, int which, BOOL changed, BOOL hasAction, BOOL sendsOnE
         if (idle) {
             [p.window makeFirstResponder: nil];
             key(p, @"\r", 36, 0);
-            printf("idle explicit=%d default-cell-is-button=%d events=%s\n", explicitDefault,
+            printf("idle method=%s button-by=%s default-cell-is-button=%d events=%s\n", methodNames[method],
+                explicitDefault ? "cell" : "key",
                 p.window.defaultButtonCell == p.button.cell, taken().UTF8String);
             [p.window orderOut: nil];
             return;
@@ -179,10 +208,10 @@ static void run(int kind, int which, BOOL changed, BOOL hasAction, BOOL sendsOnE
         p.previous.nextKeyView = p.subject;
         p.subject.nextKeyView = p.next;
         p.next.nextKeyView = p.previous;
-        if (hasAction) {
-            p.subject.target = p;
-            p.subject.action = @selector(act:);
-        }
+        // Without a target the action goes up the responder chain, to the window's delegate.
+        p.window.delegate = (id) p;
+        if (hasTarget) p.subject.target = p;
+        if (hasAction) p.subject.action = @selector(act:);
         if (actionCell) actionCell.sendsActionOnEndEditing = sendsOnEnd;
         else ((NSTextFieldCell *) p.field.cell).sendsActionOnEndEditing = sendsOnEnd;
         if (kind == kCellTable) {
@@ -193,7 +222,8 @@ static void run(int kind, int which, BOOL changed, BOOL hasAction, BOOL sendsOnE
             [p.window makeFirstResponder: p.field];
         }
         NSText *editor = p.subject.currentEditor;
-        printf("case kind=%s key=%s changed=%d action=%d sendsOnEnd=%d actionMoves=%d defaultButton=%d\n",
+        printf("case method=%s target=%d button-by=%s kind=%s key=%s changed=%d action=%d sendsOnEnd=%d actionMoves=%d defaultButton=%d\n",
+            methodNames[method], hasTarget, explicitDefault ? "cell" : "key",
             kindNames[kind], keyNames[which], changed, hasAction, sendsOnEnd, moves, hasButton);
         if (!editor) {
             printf("  no-editor\n");
@@ -238,11 +268,32 @@ int main(void) {
         [NSApp finishLaunching];
         [NSApp activateIgnoringOtherApps: YES];
         events = [NSMutableArray array];
+        BOOL mayPost = CGPreflightPostEventAccess();
+        printf("may-post-events=%d\n", mayPost);
+        for (method = kSend; method <= kPress; method++) {
+            if (method == kPress && !mayPost) break;
+            for (explicitDefault = 0; explicitDefault < 2; explicitDefault++) {
+                idle = YES;
+                run(kText, kReturn, NO, NO, NO, NO, YES);
+                idle = NO;
+                for (int kind = kText; kind <= kCombo; kind++)
+                    for (int action = 0; action < 2; action++)
+                        for (int target = 0; target < 2; target++) {
+                            if (kind != kText && action != target) continue;
+                            hasTarget = target;
+                            run(kind, kReturn, YES, action, NO, NO, YES);
+                        }
+                hasTarget = YES;
+            }
+        }
+        explicitDefault = 0;
+        method = kPost;
+        int keys[] = { kReturn, kTab, kEscape };
         for (int kind = 0; kind < kKinds; kind++)
-            for (int which = 0; which < kAllEnds; which++)
+            for (int which = 0; which < 3; which++)
                 for (int changed = 0; changed < 2; changed++)
                     for (int ends = 0; ends < 2; ends++)
-                        run(kind, which, changed, YES, ends, NO, NO);
+                        run(kind, keys[which], changed, YES, ends, NO, NO);
         printf("done\n");
     }
     return 0;

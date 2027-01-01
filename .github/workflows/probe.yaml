@@ -12,7 +12,7 @@ permissions:
 jobs:
   probe:
     runs-on: macos-26-intel
-    timeout-minutes: 12
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
         with:
@@ -20,5 +20,5 @@ jobs:
       - name: Build and run
         run: |
           sw_vers
-          clang -w -fobjc-arc tfret.m -framework AppKit -o tfret
+          clang -w -fobjc-arc tfret.m -framework AppKit -framework CoreGraphics -o tfret
           ./tfret
