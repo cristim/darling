@@ -831,3 +831,7 @@ commit (`libsyscall/wrappers/mach_absolute_time.S`, APSL, read only); the host's
 The host's boot time at `0xfffffc0a0` is `_COMM_PAGE_BOOTTIME_USEC` of the same header.
 
 `guest_zone.h` is original; the TSD slot behaviour it avoids was read with a test program on macOS 26.
+
+## Fd table lock (`guest_sys.c`, `tests/mldr/macos/guest_sys_mt.*`, checked 2027-01-01)
+
+Clean-room GPL-3.0-only work; zero APSL-2.0 source touched, zero Apple private SDK headers, zero disassembly. Our own design and text. Sources: POSIX (`pthread_mutex_lock`, `dup2`, `open`) and the public header `<pthread.h>` (`PTHREAD_RECURSIVE_MUTEX_INITIALIZER`). Tested on macOS 26.1 (`25B78`), arm64 and x86_64 under Rosetta.
