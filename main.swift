@@ -60,7 +60,7 @@ enum Below: String, CaseIterable { case nothing, swiftUI, nsButton, scroll }
 }
 
 // The platform view is 200x200 in the middle of a 300x240 window; the clip leaves its middle.
-@MainActor func clipped(_ clip: Clip, _ view: AnyView) -> AnyView {
+@MainActor func cut(_ clip: Clip, _ view: AnyView) -> AnyView {
     let big = view.frame(width: 200, height: 200)
     switch clip {
     case .none: return AnyView(big)
@@ -93,12 +93,12 @@ struct Root: View {
         ZStack {
             if below == .scroll {
                 ScrollView { Color.blue.frame(width: 300, height: 1000) }.frame(width: 300, height: 240)
-                clipped(clip, platformView(kind, seen))
+                cut(clip, platformView(kind, seen))
             } else if clip == .hstack {
                 // Siblings in a stack: the neighbour ends where the clip begins.
                 HStack(spacing: 0) {
                     neighbour
-                    clipped(clip, platformView(kind, seen))
+                    cut(clip, platformView(kind, seen))
                     Color.clear.frame(width: 60, height: 100)
                 }
             } else {
@@ -106,7 +106,7 @@ struct Root: View {
                     neighbour
                     Color.clear.frame(width: 60, height: 100)
                 }
-                clipped(clip, platformView(kind, seen))
+                cut(clip, platformView(kind, seen))
             }
         }
         .frame(width: 300, height: 240)
