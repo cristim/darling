@@ -67,7 +67,8 @@ struct Card: View {
     let at = CGPoint(x: screen.x, y: NSScreen.screens[0].frame.height - screen.y)
     for type in [CGEventType.leftMouseDown, .leftMouseUp] {
         CGEvent(mouseEventSource: nil, mouseType: type, mouseCursorPosition: at, mouseButton: .left)?.post(tap: .cghidEventTap)
-        pump(0.08)
+        // Both are posted before either is taken: a text view waits for the release in a loop of its own.
+        usleep(80_000)
     }
     pump(0.7)
 }
