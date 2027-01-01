@@ -1,0 +1,17 @@
+name: probe
+on:
+  push:
+    branches: [ci-proof/dictionary-subclass-probe]
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: macos-26-intel
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          clang -fobjc-arc -framework Foundation l1-dictionary-subclass.m -o probe
+          ./probe; echo "rc=$?"
