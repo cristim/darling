@@ -1,0 +1,25 @@
+name: NSLocale script code on a Mac
+
+# CI proof branch only. Calls one method that an app sends, with made-up inputs, and prints results only.
+
+on:
+  push:
+    branches: ['ci-proof/nslocale-script-mac']
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: macos-26-intel
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Build and run
+        run: |
+          sw_vers
+          clang -Wall -fobjc-arc fbo6.m -framework Foundation -o fbo6
+          ./fbo6; echo "strings.rc=$?"
+          ./fbo6 nil || echo "nil.rc=$?"
