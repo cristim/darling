@@ -1,0 +1,27 @@
+name: probe
+on:
+  push:
+    branches: [ci-proof/dateformat-probe]
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: macos-26-intel
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        timeout-minutes: 3
+        with:
+          persist-credentials: false
+      # Compiler and runtime messages are dropped: only our own lines reach the log.
+      - name: build and run
+        timeout-minutes: 5
+        run: |
+          echo "macOS $(sw_vers -productVersion)"
+          if ! xcrun clang -fobjc-arc -framework Foundation dateformat.m -o probe > build.log 2>&1; then
+            echo "build failed"
+            grep -oE '^dateformat.m:[0-9]+:[0-9]+: error' build.log || true
+            exit 1
+          fi
+          rc=0; ./probe 2>/dev/null || rc=$?
+          echo "rc=$rc"
