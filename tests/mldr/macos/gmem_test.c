@@ -6,6 +6,7 @@
 #include <mach/mach.h>
 #include <mach/mach_vm.h>
 #include <pthread.h>
+#include <sched.h>
 #include <signal.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -1030,6 +1031,50 @@ static void t_map_race(void)
 	teardown();
 }
 
+#define PAIR_ROUNDS 20000
+static _Atomic unsigned pair_round, pair_done;
+static int pair_toggle; /* thread 0 switches strict mode instead of protecting its page */
+
+static void *pair_thread(void *arg)
+{
+	unsigned who = (unsigned)(uintptr_t)arg;
+	for (unsigned i = 1; i <= PAIR_ROUNDS; i++) {
+		while (pair_round < i) sched_yield();
+		if (!who && pair_toggle) gmem_set_strict(i & 1);
+		else gmem_protect(pg(who), P, (i + who) & 1 ? R | W : pair_toggle ? R : 0);
+		pair_done++;
+	}
+	return 0;
+}
+
+/* two changes of one host page at the same time: its protection must end as the table says */
+static void pair_race(int toggle)
+{
+	setup();
+	pair_toggle = toggle;
+	pair_round = pair_done = 0;
+	EQ(gmem_map(pg(0), 4 * P, R | W, PRIV, -1, 0), (long)pg(0));
+	if (!toggle) EQ(gmem_protect(pg(1), 3 * P, 0), 0);
+	if (!toggle) EQ(gmem_protect(pg(1), P, R | W), 0);
+	pthread_t t[2];
+	for (uintptr_t i = 0; i < 2; i++) CHECK(pthread_create(&t[i], 0, pair_thread, (void *)i) == 0);
+	unsigned bad = 0;
+	for (unsigned i = 1; i <= PAIR_ROUNDS; i++) {
+		pair_round = i;
+		while (pair_done < 2 * i) sched_yield();
+		unsigned u = 0, inter = 0;
+		gmem_host_prot(pg(0), &u, &inter);
+		bad += host_prot(pg(0)) != (int)(toggle && (i & 1) ? inter : u);
+	}
+	EQ(bad, 0);
+	for (int i = 0; i < 2; i++) CHECK(pthread_join(t[i], 0) == 0);
+	EQ(gmem_set_strict(0), 0);
+	teardown();
+}
+
+static void t_prot_race(void) { pair_race(0); }
+static void t_strict_race(void) { pair_race(1); }
+
 static void t_pin_undo(void)
 {
 	setup();
@@ -1332,6 +1377,7 @@ static const struct { const char *name; void (*fn)(void); } thread_tests[] = {
 	{ "release_pinned", t_release_pinned }, { "pending_x", t_pending_x }, { "strict_pinned", t_strict_pinned },
 	{ "changes", t_changes }, { "map_race", t_map_race },
 	{ "pin_access", t_pin_access }, { "pend_partial", t_pend_partial }, { "scratch_atomic", t_scratch_atomic },
+	{ "prot_race", t_prot_race }, { "strict_race", t_strict_race },
 	{ "pin_undo", t_pin_undo }, { "die", t_die }, { "stress", t_stress },
 };
 

@@ -111,6 +111,9 @@ T = [
  ("lost preparation rollback not reported", "sync_prot(k, k + 1, 0, 0)) r = GMEM_EIO;", "sync_prot(k, k + 1, 0, 0)) {}", "host_errors"),
  ("failed last lower not reported", "return err ? GMEM_EIO : 0;\n}\n\nstatic long raise_locked", "(void)err; return 0;\n}\n\nstatic long raise_locked", "host_errors"),
  ("page left open by a lower not marked", "g_stale[h] = 1; /* left open", "/* left open", "host_errors"),
+ ("protect unlocks before the commit", "commit(&o, 0);\n\tif (prot & GMEM_PROT_EXEC) icache", "unlock(); commit(&o, 0); lock();\n\tif (prot & GMEM_PROT_EXEC) icache", "prot_race"),
+ ("no lock in gmem_protect", "lock();\n\tlong r = protect_locked(addr, len, prot);\n\tunlock();", "long r = protect_locked(addr, len, prot);", "prot_race"),
+ ("no lock in gmem_set_strict", "lock();\n\tlong r = set_strict_locked(on);\n\tunlock();", "long r = set_strict_locked(on);", "strict_race"),
  ("strict mode ignores pins", "GMEM_HOST_PAGE, hprot(h, 0));\n\t\tif (is_err(r) && !err) err = r;", "GMEM_HOST_PAGE, inter);\n\t\tif (is_err(r) && !err) err = r;", "strict_pinned"),
 ]
 
