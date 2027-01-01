@@ -111,21 +111,24 @@ static int number(id value) {
     return value == nil ? -1 : (int) [@[ @"Alpha", @"Beta", @"Gamma" ] indexOfObject: value];
 }
 
-// A: holder 0 button, 1 cell; binding 0 selectedIndex, 1 selectedValue; oneway 0 none, 1 one-way transformer.
-// prints: opened, selected index, writes, reverse calls, the model's item
-static void oneWay(int holder, int binding, int oneway) {
+// A: holder 0 button, 1 cell; binding 0 selectedIndex, 1 selectedValue; forced 1: enabled again after binding.
+// prints: enabled after binding | opened, selected index, writes, reverse calls, the model's item
+static void oneWay(int holder, int binding, int forced) {
     NSPopUpButton *button = makeButton();
     Model *model = makeModel(binding == 0 ? (id) @0 : (id) @"Alpha");
     id target = holder == 0 ? (id) button : (id) [button cell];
 
     bindTo(target, binding == 0 ? NSSelectedIndexBinding : NSSelectedValueBinding, model,
-           oneway ? @{ NSValueTransformerBindingOption : [OneWay new] } : nil);
+           @{ NSValueTransformerBindingOption : [OneWay new] });
     spin();
+    int enabled = [button isEnabled];
+    if (forced)
+        [button setEnabled: YES];
     model.writes = 0;
     reversed = 0;
     choose(NO, ^{ [button performClick: nil]; });
-    printf("R A %d %d %d | %d %ld %d %d %d\n", holder, binding, oneway, opened, (long) [button indexOfSelectedItem],
-           model.writes, reversed, number(model.chosen));
+    printf("R A %d %d %d | %d | %d %ld %d %d %d\n", holder, binding, forced, enabled, opened,
+           (long) [button indexOfSelectedItem], model.writes, reversed, number(model.chosen));
     [button removeFromSuperview];
 }
 
@@ -216,14 +219,11 @@ int main(void) {
                                                      name: NSMenuDidBeginTrackingNotification object: nil];
         for (int holder = 0; holder < 2; holder++)
             for (int binding = 0; binding < 2; binding++)
-                for (int oneway = 0; oneway < 2; oneway++)
+                for (int forced = 0; forced < 2; forced++)
                     @autoreleasepool {
-                        @try { oneWay(holder, binding, oneway); }
-                        @catch (id ex) { printf("R A %d %d %d | raised\n", holder, binding, oneway); }
+                        @try { oneWay(holder, binding, forced); }
+                        @catch (id ex) { printf("R A %d %d %d | raised\n", holder, binding, forced); }
                     }
-        @try { foreign(); } @catch (id ex) { printf("R B | raised\n"); }
-        for (int holder = 0; holder < 2; holder++)
-            @try { afterRaise(holder); } @catch (id ex) { printf("R C %d | raised\n", holder); }
         printf("step: done\n");
     }
     return 0;
