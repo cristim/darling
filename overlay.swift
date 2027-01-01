@@ -17,7 +17,7 @@ func yn(_ value: Bool) -> String { value ? "yes" : "no" }
 final class Counts { var over = 0; var card = 0 }
 
 enum Overlay: String, CaseIterable {
-    case none, plainButton, borderedButton, tap, deadPlaceholder, deadColor, livePlaceholder, strokeBorder
+    case none, plainButton, borderedButton, tap, deadPlaceholder, deadColor, livePlaceholder, strokeBorder, clearTap, gapButton
 }
 enum Under: String, CaseIterable { case textField, list }
 
@@ -58,6 +58,11 @@ struct Card: View {
         case .deadColor: Color.red.frame(width: 40, height: 24).allowsHitTesting(false)
         case .livePlaceholder: Text("our hint").frame(width: 80, height: 24)
         case .strokeBorder: RoundedRectangle(cornerRadius: 4).stroke(Color.red)
+        case .clearTap: Color.clear.frame(width: 40, height: 24).contentShape(Rectangle()).onTapGesture { counts.over += 1 }
+        case .gapButton:
+            // The click lands in the gap right of the text, where nothing is drawn.
+            Button(action: { counts.over += 1 }) { HStack { Text("a"); Spacer() }.frame(width: 80, height: 24).contentShape(Rectangle()) }
+                .buttonStyle(.plain)
         }
     }
 }
