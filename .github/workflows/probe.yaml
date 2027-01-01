@@ -1,0 +1,24 @@
+name: Hit testing of covers over a ScrollView on a Mac
+
+# CI proof branch only. Public SwiftUI and AppKit API on our own views; prints yes or no.
+
+on:
+  push:
+    branches: ['ci-proof/hit-testing-mac']
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: macos-26-intel
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Build and run
+        run: |
+          sw_vers
+          swiftc -swift-version 5 main.swift -o probe
+          ./probe

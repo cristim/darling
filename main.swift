@@ -1,0 +1,209 @@
+// Which transparent views above a SwiftUI ScrollView take a click and the wheel. Public API, our own views and text.
+import AppKit
+import SwiftUI
+
+final class Counts { var button = 0; var card = 0; var cover = 0 }
+
+struct Plain: NSViewRepresentable {
+    func makeNSView(context: Context) -> NSView { NSView() }
+    func updateNSView(_ nsView: NSView, context: Context) {}
+}
+
+enum Cover: String, CaseIterable {
+    case none, opaqueWhite, clear, clearShape, white0001, red0, stack0, stack001, composited0, colorNoHit
+    case groupNoHitChildYes, rectClear, hidden, plain, plainNoHit, plain0, plainHidden
+}
+
+struct Tap: ViewModifier {
+    let on: Bool
+    let counts: Counts
+    func body(content: Content) -> some View {
+        if on { content.onTapGesture { counts.cover += 1 } } else { content }
+    }
+}
+
+@MainActor func cover(_ kind: Cover, _ tap: Tap) -> AnyView {
+    let stack = VStack(spacing: 0) {
+        Text("our cover")
+        Color.green
+    }
+    switch kind {
+    case .none: return AnyView(EmptyView())
+    case .opaqueWhite: return AnyView(Color.white.modifier(tap))
+    case .clear: return AnyView(Color.clear.modifier(tap))
+    case .clearShape: return AnyView(Color.clear.contentShape(Rectangle()).modifier(tap))
+    case .white0001: return AnyView(Color.white.opacity(0.001).modifier(tap))
+    case .red0: return AnyView(Color.red.opacity(0).modifier(tap))
+    case .stack0: return AnyView(stack.modifier(tap).opacity(0))
+    case .stack001: return AnyView(stack.modifier(tap).opacity(0.01))
+    case .composited0: return AnyView(stack.modifier(tap).compositingGroup().opacity(0))
+    case .colorNoHit: return AnyView(Color.red.modifier(tap).allowsHitTesting(false))
+    case .groupNoHitChildYes:
+        return AnyView(ZStack { Color.green.modifier(tap).allowsHitTesting(true) }.allowsHitTesting(false))
+    case .rectClear: return AnyView(Rectangle().fill(Color.clear).modifier(tap))
+    case .hidden: return AnyView(Color.red.modifier(tap).hidden())
+    case .plain: return AnyView(Plain().modifier(tap))
+    case .plainNoHit: return AnyView(Plain().modifier(tap).allowsHitTesting(false))
+    case .plain0: return AnyView(Plain().modifier(tap).opacity(0))
+    case .plainHidden: return AnyView(Plain().modifier(tap).hidden())
+    }
+}
+
+// From the top: a button 0..60, a card 60..200, then filler. The window is 300 by 240.
+struct Root: View {
+    let kind: Cover
+    let overlay: Bool
+    let tap: Bool
+    let counts: Counts
+
+    var scroll: some View {
+        ScrollView {
+            VStack(spacing: 0) {
+                Button(action: { counts.button += 1 }) {
+                    Color.orange.frame(width: 300, height: 60).contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                Rectangle().fill(Color.blue).frame(width: 300, height: 140)
+                    .onTapGesture { counts.card += 1 }
+                Color.gray.frame(width: 300, height: 1000)
+            }
+        }
+        .frame(width: 300, height: 240)
+    }
+
+    var body: some View {
+        let over = cover(kind, Tap(on: tap, counts: counts))
+        if overlay {
+            scroll.overlay { over }
+        } else {
+            ZStack {
+                scroll
+                over
+            }
+            .frame(width: 300, height: 240)
+        }
+    }
+}
+
+@MainActor func pump(_ seconds: TimeInterval) {
+    let end = Date(timeIntervalSinceNow: seconds)
+    while Date() < end {
+        if let event = NSApp.nextEvent(matching: .any, until: Date(timeIntervalSinceNow: 0.02), inMode: .default, dequeue: true) {
+            NSApp.sendEvent(event)
+        }
+    }
+}
+
+@MainActor func findScrollView(_ view: NSView) -> NSScrollView? {
+    if let scroll = view as? NSScrollView { return scroll }
+    for subview in view.subviews {
+        if let found = findScrollView(subview) { return found }
+    }
+    return nil
+}
+
+var eventNumber = 0
+
+@MainActor func click(_ window: NSWindow, _ point: NSPoint) {
+    eventNumber += 1
+    for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
+        let event = NSEvent.mouseEvent(
+            with: type, location: point, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+            windowNumber: window.windowNumber, context: nil, eventNumber: eventNumber, clickCount: 1,
+            pressure: type == .leftMouseDown ? 1 : 0)!
+        NSApp.postEvent(event, atStart: false)
+    }
+    pump(0.6)
+}
+
+@MainActor func wheelEvent(_ window: NSWindow, _ point: NSPoint) -> CGEvent {
+    let screen = window.convertPoint(toScreen: point)
+    let event = CGEvent(scrollWheelEvent2Source: nil, units: .pixel, wheelCount: 1, wheel1: -40, wheel2: 0, wheel3: 0)!
+    event.location = CGPoint(x: screen.x, y: NSScreen.screens[0].frame.height - screen.y)
+    event.setIntegerValueField(.mouseEventWindowUnderMousePointer, value: Int64(window.windowNumber))
+    event.setIntegerValueField(.mouseEventWindowUnderMousePointerThatCanHandleThisEvent, value: Int64(window.windowNumber))
+    return event
+}
+
+@MainActor func yn(_ value: Bool) -> String { value ? "yes" : "no" }
+
+// `send`: the event goes to NSApp.sendEvent. `post`: it goes into the system event stream under the pointer.
+enum Wheel { case send, post }
+
+@MainActor func withCase(_ kind: Cover, overlay: Bool, tap: Bool, _ body: (NSWindow, NSScrollView, Counts) -> Void) {
+    let counts = Counts()
+    let window = NSWindow(contentRect: NSRect(x: 200, y: 200, width: 300, height: 240), styleMask: [.titled], backing: .buffered, defer: false)
+    window.isReleasedWhenClosed = false
+    window.contentView = NSHostingView(rootView: Root(kind: kind, overlay: overlay, tap: tap, counts: counts))
+    window.setContentSize(NSSize(width: 300, height: 240))
+    window.makeKeyAndOrderFront(nil)
+    NSApp.activate(ignoringOtherApps: true)
+    window.contentView!.layoutSubtreeIfNeeded()
+    pump(0.6)
+    if let scroll = findScrollView(window.contentView!) {
+        body(window, scroll, counts)
+    } else {
+        print("case=\(kind.rawValue) NO SCROLL VIEW")
+    }
+    window.orderOut(nil)
+    window.close()
+    pump(0.1)
+}
+
+@MainActor func scrolled(_ kind: Cover, overlay: Bool, tap: Bool, _ how: Wheel) -> String {
+    var answer = "?"
+    withCase(kind, overlay: overlay, tap: tap) { window, scroll, _ in
+        let point = NSPoint(x: 150, y: 120)
+        let before = scroll.contentView.bounds.origin.y
+        let event = wheelEvent(window, point)
+        var note = ""
+        switch how {
+        case .send:
+            let nsEvent = NSEvent(cgEvent: event)!
+            if nsEvent.window !== window || abs(nsEvent.locationInWindow.x - point.x) > 1 || abs(nsEvent.locationInWindow.y - point.y) > 1 {
+                note = "(event window \(nsEvent.window === window ? "ours" : "not ours") at \(nsEvent.locationInWindow))"
+            }
+            NSApp.sendEvent(nsEvent)
+        case .post:
+            CGWarpMouseCursorPosition(event.location)
+            pump(0.1)
+            event.post(tap: .cghidEventTap)
+        }
+        pump(0.6)
+        answer = yn(abs(scroll.contentView.bounds.origin.y - before) > 0.5) + note
+    }
+    return answer
+}
+
+setvbuf(stdout, nil, _IOLBF, 0)
+let app = NSApplication.shared
+app.setActivationPolicy(.regular)
+app.finishLaunching()
+pump(1)
+print("trusted-for-posting=\(CGPreflightPostEventAccess())")
+
+for kind in Cover.allCases {
+    for overlay in [false, true] {
+        for tap in [false, true] {
+            if tap && kind == .none { continue }
+            var line = "case=\(kind.rawValue) in=\(overlay ? "overlay" : "zstack") covertap=\(tap ? 1 : 0)"
+            withCase(kind, overlay: overlay, tap: tap) { window, scroll, counts in
+                let card = NSPoint(x: 150, y: 120)
+                let hit = window.contentView!.superview!.hitTest(card)
+                line += " hitInScroll=\(yn(hit?.isDescendant(of: scroll) ?? false))"
+                line += " key=\(yn(window.isKeyWindow))"
+                click(window, NSPoint(x: 150, y: 210))
+                line += " button=\(yn(counts.button > 0))"
+                line += " coverAtButton=\(tap ? yn(counts.cover > 0) : "-")"
+                counts.cover = 0
+                click(window, card)
+                line += " card=\(yn(counts.card > 0))"
+                line += " coverAtCard=\(tap ? yn(counts.cover > 0) : "-")"
+            }
+            line += " wheelSend=\(scrolled(kind, overlay: overlay, tap: tap, .send))"
+            line += " wheelPost=\(scrolled(kind, overlay: overlay, tap: tap, .post))"
+            print(line)
+        }
+    }
+}
+print("done")
