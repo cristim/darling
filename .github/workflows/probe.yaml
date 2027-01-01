@@ -20,7 +20,7 @@ jobs:
       - name: Build and run
         run: |
           sw_vers
-          swiftc -w -swift-version 5 main.swift -o probe26 > build.log 2>&1 || { grep -o 'main.swift:[0-9]*:[0-9]*: error' build.log; exit 1; }
+          swiftc -w -swift-version 5 main.swift -o probe26 > build.log 2>&1 || { grep -hE '(^|[^a-zA-Z])error: |^ld: ' build.log | grep -v '^ *[0-9]* *|' | cut -c1-200; exit 1; }
           vtool -set-build-version macos 14.0 14.0 -replace -output probe14 probe26
           codesign -f -s - probe14
           for run in 1 2 3; do
