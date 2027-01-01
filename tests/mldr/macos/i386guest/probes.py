@@ -135,7 +135,7 @@ M = _nums() + _st32() + [
  ("harness: /dev/fd symlinks not followed", "gsys", "\tconst ssize_t l = readlinkat(dirfd, pre, link, sizeof link - 1);", "\tconst ssize_t l = -1;"),
  ("harness: relative symlink target taken from the cwd", "gsys", "dlen, pre, link", "dlen * 0, pre, link"),
  ("harness: directory fd not joined to the path", "gsys", "if (fstatat(dirfd, pre, &st, 0) == 0 &&", "if (fstatat(AT_FDCWD, pre, &st, 0) == 0 &&"),
- ("harness: FIOCLEX allowed on stdio", "gsys", "cmd == GS_FIOCLEX || cmd == GS_FIONCLEX ? 0 : 7", "7"),
+ ("harness: FIOCLEX allowed on stdio", "gsys", "cmd == GS_FIOCLEX || cmd == GS_FIONCLEX ? 0 : 7", "cmd == GS_FIOCLEX || cmd == GS_FIONCLEX ? 7 : 7"),
  ("libsystem: pipe carry ignored", "asm", "\tint $0x80\n\tjc Lseterr\n\tmovl 4(%esp), %ecx\n", "\tint $0x80\n\tmovl 4(%esp), %ecx\n"),
  ("libsystem: getcwd copies one byte too many", "asm", "\tcmpl %ecx, %edx\n\tjb 3b\n", "\tcmpl %ecx, %edx\n\tjbe 3b\n"),
  ("harness: error does not set CF", "host", "set_carry(err != 0);", "set_carry(false);"),

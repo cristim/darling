@@ -159,7 +159,7 @@ M = _nums() + [
  ("harness: cwd /dev/fd not checked for a bare name", "gsys", "fstatat(dirfd, \".\", &st, 0) == 0 &&", "fstatat(dirfd, \".\", &st, 0) == 1 &&"),
  ("harness: relative symlink target taken from the cwd", "gsys", "dlen, pre, link", "dlen * 0, pre, link"),
  ("harness: directory fd not joined to the path", "gsys", "if (fstatat(dirfd, pre, &st, 0) == 0 &&", "if (fstatat(AT_FDCWD, pre, &st, 0) == 0 &&"),
- ("harness: FIOCLEX allowed on stdio", "gsys", "cmd == GS_FIOCLEX || cmd == GS_FIONCLEX ? 0 : 7", "7"),
+ ("harness: FIOCLEX allowed on stdio", "gsys", "cmd == GS_FIOCLEX || cmd == GS_FIONCLEX ? 0 : 7", "cmd == GS_FIOCLEX || cmd == GS_FIONCLEX ? 7 : 7"),
  ("libsystem: pipe carry ignored", "asm", "\tpopq %rcx\n\tjc Lseterr\n", "\tpopq %rcx\n"),
  ("libsystem: getcwd copies one byte too many", "asm", "\tcmpq %rcx, %rdx\n\tjb 3b\n", "\tcmpq %rcx, %rdx\n\tjbe 3b\n"),
  ("harness: dependency check accepts any name", "host", '|| !g_libsystem) die("no mapping', '&& 0) die("no mapping'),

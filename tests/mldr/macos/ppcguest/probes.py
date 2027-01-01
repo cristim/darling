@@ -164,7 +164,7 @@ M = [
  ("harness: cwd /dev/fd not checked for a bare name", "gsys", "fstatat(dirfd, \".\", &st, 0) == 0 &&", "fstatat(dirfd, \".\", &st, 0) == 1 &&"),
  ("harness: relative symlink target taken from the cwd", "gsys", "dlen, pre, link", "dlen * 0, pre, link"),
  ("harness: directory fd not joined to the path", "gsys", "if (fstatat(dirfd, pre, &st, 0) == 0 &&", "if (fstatat(AT_FDCWD, pre, &st, 0) == 0 &&"),
- ("harness: FIOCLEX allowed on stdio", "gsys", "cmd == GS_FIOCLEX || cmd == GS_FIONCLEX ? 0 : 7", "7"),
+ ("harness: FIOCLEX allowed on stdio", "gsys", "cmd == GS_FIOCLEX || cmd == GS_FIONCLEX ? 0 : 7", "cmd == GS_FIOCLEX || cmd == GS_FIONCLEX ? 7 : 7"),
  ("libsystem: pipe carry (CR0.SO) ignored", "asm", "\tli r0, 42\n\tsc\n\tb Lseterr\n", "\tli r0, 42\n\tsc\n\tnop\n"),
  ("libsystem: getcwd copies one byte too many", "asm", "\tcmplw r7, r6\n\tblt 5b\n", "\tcmplw r7, r6\n\tble 5b\n"),
  ("binder: rebase skipped for the ppc row", "binder", "if (img->rebase_size) rebase(img);", "if (img->rebase_size && !img->arch->big_endian) rebase(img);"),
