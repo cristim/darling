@@ -20,12 +20,14 @@ func layout(_ name: String) -> String {
 }
 
 setvbuf(stdout, nil, _IONBF, 0)
-// Controls: without exactly 16, 40, 16, 40 the run is void.
+// Controls: without exactly 16, 40, 16 (Actor), 16 (ObservableObject), 40 the run is void.
 let me = String(reflecting: Plain.self).split(separator: ".").first!
 let own = "\(me.utf8.count)\(me)"
 print("SY control own class-bound", layout(own + "13CtlClassBound"))
 print("SY control own plain", layout(own + "9CtlOpaque"))
+print("SY control public class-bound Swift.Actor", layout("ScA"))
 #if canImport(Combine)
+print("SY dlopen Combine", dlopen("/System/Library/Frameworks/Combine.framework/Combine", RTLD_NOW) == nil ? "failed" : "ok")
 print("SY control public class-bound Combine.ObservableObject", layout("7Combine16ObservableObject"))
 #endif
 print("SY control public plain Swift.CustomStringConvertible", layout("s23CustomStringConvertible"))
