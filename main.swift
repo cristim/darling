@@ -9,9 +9,23 @@ struct Plain: NSViewRepresentable {
     func updateNSView(_ nsView: NSView, context: Context) {}
 }
 
+// The last nested hosting view that was made, to ask it on its own.
+var nested: NSView?
+
+struct Nested<Content: View>: NSViewRepresentable {
+    let content: Content
+    func makeNSView(context: Context) -> NSHostingView<Content> {
+        let view = NSHostingView(rootView: content)
+        nested = view
+        return view
+    }
+    func updateNSView(_ nsView: NSHostingView<Content>, context: Context) {}
+}
+
 enum Cover: String, CaseIterable {
     case none, opaqueWhite, clear, clearShape, white0001, red0, stack0, stack001, composited0, colorNoHit
     case groupNoHitChildYes, rectClear, hidden, plain, plainNoHit, plain0, plainHidden
+    case nestedClear, nestedEmpty, nestedText, canvasEmpty, gradientClear
 }
 
 struct Tap: ViewModifier {
@@ -46,6 +60,15 @@ struct Tap: ViewModifier {
     case .plainNoHit: return AnyView(Plain().modifier(tap).allowsHitTesting(false))
     case .plain0: return AnyView(Plain().modifier(tap).opacity(0))
     case .plainHidden: return AnyView(Plain().modifier(tap).hidden())
+    case .nestedClear: return AnyView(Nested(content: Color.clear).modifier(tap))
+    case .nestedEmpty: return AnyView(Nested(content: EmptyView()).modifier(tap))
+    case .nestedText:
+        let text = Text("our cover").frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        return AnyView(Nested(content: text).modifier(tap))
+    case .canvasEmpty: return AnyView(Canvas { _, _ in }.modifier(tap))
+    case .gradientClear:
+        let gradient = LinearGradient(colors: [.clear, .clear], startPoint: .top, endPoint: .bottom)
+        return AnyView(gradient.modifier(tap))
     }
 }
 
@@ -183,13 +206,19 @@ app.finishLaunching()
 pump(1)
 print("trusted-for-posting=\(CGPreflightPostEventAccess())")
 
-for kind in Cover.allCases {
+let added: [Cover] = [.none, .opaqueWhite, .plain, .nestedClear, .nestedEmpty, .nestedText, .canvasEmpty, .gradientClear]
+for kind in added {
     for overlay in [false, true] {
         for tap in [false, true] {
             if tap && kind == .none { continue }
             var line = "case=\(kind.rawValue) in=\(overlay ? "overlay" : "zstack") covertap=\(tap ? 1 : 0)"
+            nested = nil
             withCase(kind, overlay: overlay, tap: tap) { window, scroll, counts in
                 let card = NSPoint(x: 150, y: 120)
+                if let nested, let parent = nested.superview {
+                    let alone = nested.hitTest(parent.convert(card, from: nil))
+                    line += " nestedAlone=\(alone == nil ? "nil" : alone === nested ? "itself" : "descendant")"
+                }
                 let hit = window.contentView!.superview!.hitTest(card)
                 line += " hitInScroll=\(yn(hit?.isDescendant(of: scroll) ?? false))"
                 line += " key=\(yn(window.isKeyWindow))"
