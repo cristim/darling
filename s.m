@@ -99,7 +99,8 @@ static BOOL save(NSDocument *document, int way, NSString *path, NSSaveOperationT
 }
 
 // Whether a way of saving exists for an operation. The old path is deprecated, and macOS ended the process when it was
-// given NSAutosaveElsewhereOperation (hosted run 53085100681), so no autosave operation goes that way there.
+// given NSAutosaveElsewhereOperation or NSSaveOperation (hosted runs 53085100681 and 53085780783, there at that step
+// or the next), so only Save To goes that way there.
 static BOOL applies(int way, NSSaveOperationType operation)
 {
     if (way != WithFileName)
@@ -108,19 +109,23 @@ static BOOL applies(int way, NSSaveOperationType operation)
             @selector(saveToFile:saveOperation:delegate:didSaveSelector:contextInfo:)])
         return NO;
 #ifdef ON_MACOS
-    return operation == NSSaveOperation || operation == NSSaveToOperation;
+    return operation == NSSaveToOperation;
 #else
     return YES;
 #endif
 }
 
-// A document saved at a new path, then edited, with a modification date of its own so that a re-read would show.
+// A document saved at a new path, then edited. It and its file get an old modification date, so that a re-read after a
+// save shows, and the file does not count as changed by another program.
 static SCDocument *editedDocument(NSString *path)
 {
     SCDocument *document = [[[SCDocument alloc] init] autorelease];
     expect(save(document, WithError, path, NSSaveOperation), @"first save");
     [document updateChangeCount: NSChangeDone];
-    [document setFileModificationDate: [NSDate dateWithTimeIntervalSince1970: 1000000]];
+    NSDate *old = [NSDate dateWithTimeIntervalSince1970: 1000000];
+    expect([[NSFileManager defaultManager] setAttributes: [NSDictionary dictionaryWithObject: old
+        forKey: NSFileModificationDate] ofItemAtPath: path error: NULL], @"date the file");
+    [document setFileModificationDate: old];
     return document;
 }
 
@@ -174,6 +179,7 @@ int main(void)
         }
 
         NSString *path = [folder stringByAppendingPathComponent: [NSString stringWithFormat: @"%d.txt", ++number]];
+        printf("step: token, operation %d\n", (int) copies[i]);
         SCDocument *document = editedDocument(path);
         [document updateChangeCountWithToken: [document changeCountTokenForSaveOperation: copies[i]]
                             forSaveOperation: copies[i]];

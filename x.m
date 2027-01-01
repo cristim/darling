@@ -1,9 +1,9 @@
 // CFLAGS: -framework Cocoa
-// An NSDocument that autosaves in place must not overwrite a file another program changed: neither an autosave nor
-// closing does. Apple documents the check only for an explicit save (the alert of
-// -saveDocumentWithDelegate:didSaveSelector:contextInfo:); macOS fails the autosave with NSCocoaErrorDomain 67000
-// (hosted run 53085100681). Asking on close and the timer's report are our design, checked only without -DON_MACOS
-// (the define of the comparison run on macOS).
+// An NSDocument must not overwrite a file another program changed: neither an autosave in place, closing nor a direct
+// save does. Apple documents the check only for the alert of -saveDocumentWithDelegate:didSaveSelector:contextInfo:;
+// macOS fails both an autosave and saveToURL:...NSSaveOperation with NSCocoaErrorDomain 67000 (hosted runs
+// 53085100681 and 53085780783). Asking on close and the timer's report are our design, checked only without
+// -DON_MACOS (the define of the comparison run on macOS).
 // No window is made: the question asked on closing is answered by a stand-in for NSAlert.
 #import <Cocoa/Cocoa.h>
 #include <objc/runtime.h>
@@ -33,7 +33,7 @@ static void expect(BOOL ok, NSString *what)
     }
 }
 
-// A real alert makes a panel, which needs a window server.
+// A real alert makes a panel, which needs a window server. What the real one shows is therefore not tested.
 @interface ECAlert : NSObject
 @end
 
@@ -143,8 +143,7 @@ static NSError *autosave(ECDocument *document)
         called = YES;
         result = [error retain];
     }];
-    while (!called)
-        [[NSRunLoop currentRunLoop] runUntilDate: [NSDate dateWithTimeIntervalSinceNow: 0.01]];
+    waitFor(&called);
     printf("autosave error: %s %ld\n", result == nil ? "none" : [[result domain] UTF8String], (long) [result code]);
     expect(called, @"autosave: completion handler called");
     return [result autorelease];
@@ -210,8 +209,8 @@ int main(void)
     expect(autosave(document) != nil && holds(path, @"theirs"), @"changed file: cleared count, still kept");
 
 #ifndef ON_MACOS
-    // The timer's autosave says so, once for each change. The method is private to Darling.
     SEL timer = NSSelectorFromString(@"_autosaveAfterDelay");
+    // The timer's autosave says so, once until the file is saved or reverted. The method is private to Darling.
     if ([document respondsToSelector: timer]) {
         printf("step: %s\n", "timer");
         [document performSelector: timer];
@@ -219,7 +218,7 @@ int main(void)
         expect(document->told == 1, @"timer: told once");
         changeElsewhere(path, 2000000);
         [document performSelector: timer];
-        expect(document->told == 2, @"timer: told of the next change");
+        expect(document->told == 1, @"timer: no second report before a save or revert");
         expect(holds(path, @"theirs"), @"timer: file kept");
     }
 
@@ -251,13 +250,14 @@ int main(void)
     expect(autosave(document) == nil && holds(path, @"ours"), @"after revert: autosave");
     changeElsewhere(path, 4000000);
     [document updateChangeCount: NSChangeDone];
+#ifndef ON_MACOS
+    if ([document respondsToSelector: timer]) {
+        [document performSelector: timer];
+        expect(document->told == 2, @"timer: told again after the revert");
+    }
+#endif
 
-    // An explicit save (the application has asked) writes, and autosaving works again.
-    expect(save(document, path, NSSaveOperation, NULL) && holds(path, @"ours"), @"changed file: Save writes");
-    [document updateChangeCount: NSChangeDone];
-    expect(autosave(document) == nil && ![document isDocumentEdited], @"after Save: autosave");
-
-    // An explicit save over a change, on a document of its own: what it returns is printed.
+    // An explicit save without the question is refused too.
     printf("step: %s\n", "explicit save");
     document = editedDocument(@"explicit.txt", &path);
     changeElsewhere(path, 1000000);
@@ -265,7 +265,15 @@ int main(void)
     BOOL written = save(document, path, NSSaveOperation, &error);
     printf("save over a change: returned %d, error %s %ld, ours %d\n", written,
         error == nil ? "none" : [[error domain] UTF8String], (long) [error code], holds(path, @"ours"));
-    expect(written && holds(path, @"ours"), @"explicit save over a change: writes");
+    expect(!written && [[error domain] isEqualToString: NSCocoaErrorDomain] && [error code] == 67000,
+        @"explicit save over a change: fails");
+    expect(holds(path, @"theirs") && [document isDocumentEdited], @"explicit save over a change: both kept");
+#ifndef ON_MACOS
+    if ([document respondsToSelector: @selector(saveToFile:saveOperation:delegate:didSaveSelector:contextInfo:)]) {
+        [document saveToFile: path saveOperation: NSSaveOperation delegate: nil didSaveSelector: NULL contextInfo: NULL];
+        expect(holds(path, @"theirs") && [document isDocumentEdited], @"saveToFile: over a change: both kept");
+    }
+#endif
 
     // A file nobody else touched is saved on closing, without a question.
     printf("step: %s\n", "unchanged file");
@@ -283,6 +291,14 @@ int main(void)
     changeElsewhere(path, 1000000);
     [document setFileModificationDate: nil];
     expect(autosave(document) == nil && holds(path, @"ours"), @"no date: autosave writes");
+#ifndef ON_MACOS
+    // Nor does an explicit save ask. A question would reach a real panel, which has no window server here.
+    changeElsewhere(path, 2000000);
+    [document setFileModificationDate: nil];
+    [document updateChangeCount: NSChangeDone];
+    [document saveDocumentWithDelegate: nil didSaveSelector: NULL contextInfo: NULL];
+    expect(holds(path, @"ours"), @"no date: explicit save writes without asking");
+#endif
 
 #ifdef ON_MACOS
     // What macOS does on closing a document whose file changed: only printed.
