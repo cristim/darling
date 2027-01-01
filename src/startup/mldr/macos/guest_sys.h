@@ -18,7 +18,7 @@ struct guest_sys {
 	/* Called after guest-visible memory changed (guest addresses): the emulator drops translations of it. NULL: none. */
 	void (*invalidate)(uint64_t addr, uint64_t len);
 	bool fds[256];
-	bool stdio_dup[256];
+	uint8_t stdio_dup[256]; /* 0, or 1 + the stdio descriptor this one is a dup of */
 	void (*die_fn)(const char *fmt, ...) __attribute__((format(printf, 1, 2)));
 };
 

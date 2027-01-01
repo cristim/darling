@@ -28,6 +28,8 @@
   non-executable pages and gmem never passes X to the host.
 - ppc: an mprotect NONE of a 4K page inside a readable 16K host page does not fault on a call (gmem union mode). x86_64 and i386
   run gmem in strict mode, where the host page becomes PROT_NONE and the call faults.
+- mmap accepts a dup of descriptors 0 to 2 in any direction: a shared map of a dup of 0 can write a stdin file that the host opened read-write, also after a later mprotect, and a private map of a dup of 1 or 2 reads its file if the host opened it read-write.
+- Writing to a dup of descriptor 0, or reading a dup of 1 or 2, gives EBADF even on a read-write terminal; macOS allows it.
 
 # Known issues: Mach layer M0 (`machsrv`, `libsystem_mach.c`)
 
