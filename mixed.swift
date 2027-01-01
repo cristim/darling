@@ -2,7 +2,7 @@
 // API, our own views; the same source runs on a Mac and in Darling. Two lines per case, both judged up to "#":
 //   risk=mixed shape=... input=... | fired=... state=...        the case itself, in a new window
 //   risk=mixed shape=... input=...-next | fired=... state=...   then, in the same window, a good gesture (is anything stuck?)
-// fired: our closures in order, repeats in a row once. state: the GestureState when all is over (on, off; - without one).
+// fired: our closures in order, "changed" in a row once. state: the GestureState when all is over (on, off; - without one).
 // Shapes: tap, long, drag      left button, no keys
 //   ctap, cdrag, cdouble       need Command; -in: closures inside .modifiers(.command), -out: after it
 //   ...-or-p                   the same, exclusively before a plain tap; its next gesture is a plain click
@@ -17,7 +17,7 @@ final class Seen {
     var fired: [String] = []
     var state = "-"
     var down = 0, drag = 0, up = 0, rightDown = 0, rightUp = 0, keys = 0
-    func fire(_ name: String) { if fired.last != name { fired.append(name) } }
+    func fire(_ name: String) { if name != "changed" || fired.last != name { fired.append(name) } }
     func clear() { fired = []; down = 0; drag = 0; up = 0; rightDown = 0; rightUp = 0; keys = 0 }
     func count(_ type: NSEvent.EventType) {
         switch type {
