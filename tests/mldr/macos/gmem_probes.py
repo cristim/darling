@@ -109,6 +109,8 @@ T = [
  ("scratch not atomic", "long r = sys_mmap((void *)haddr(h), GMEM_HOST_PAGE, PROT_READ | PROT_WRITE, NOMAP_FLAGS, -1, 0);", "(void)reserve(haddr(h), GMEM_HOST_PAGE);\n\tlong r = sys_mmap((void *)haddr(h), GMEM_HOST_PAGE, PROT_READ | PROT_WRITE, NOMAP_FLAGS, -1, 0);", "scratch_atomic"),
  ("prepared pages not put back", "sync_prot(k, k + 1, 0, 0)) r = GMEM_EIO;", "0) r = GMEM_EIO;", "host_errors"),
  ("lost preparation rollback not reported", "sync_prot(k, k + 1, 0, 0)) r = GMEM_EIO;", "sync_prot(k, k + 1, 0, 0)) {}", "host_errors"),
+ ("failed last lower not reported", "return err ? GMEM_EIO : 0;\n}\n\nstatic long raise_locked", "(void)err; return 0;\n}\n\nstatic long raise_locked", "host_errors"),
+ ("page left open by a lower not marked", "g_stale[h] = 1; /* left open", "/* left open", "host_errors"),
  ("strict mode ignores pins", "GMEM_HOST_PAGE, hprot(h, 0));\n\t\tif (is_err(r) && !err) err = r;", "GMEM_HOST_PAGE, inter);\n\t\tif (is_err(r) && !err) err = r;", "strict_pinned"),
 ]
 

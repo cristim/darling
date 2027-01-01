@@ -213,7 +213,10 @@ static long lower_locked(uint64_t h0, uint64_t h1)
 			unsigned u = hunion(h, 0, 0, 0), inter = hinter(h, 0);
 			if (u != inter) { changed(h, h); r = sys_mprotect((void *)haddr(h), GMEM_HOST_PAGE, inter); }
 		}
-		if (is_err(r) && !err) err = r;
+		if (is_err(r)) {
+			g_stale[h] = 1; /* left open: the next map there clears the holes */
+			err = r;
+		}
 	}
 	return err ? GMEM_EIO : 0;
 }

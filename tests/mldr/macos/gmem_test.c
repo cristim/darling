@@ -1252,6 +1252,33 @@ static void t_host_errors(void)
 	EQ(gmem_set_strict(0), 0);
 	teardown();
 
+	setup(); /* strict mode: the last lower of a pending page cannot close it */
+	EQ(gmem_set_strict(1), 0);
+	EQ(gmem_map(pg(0), 4 * P, R | W, PRIV, -1, 0), (long)pg(0));
+	EQ(gmem_pin(pg(0), P, R), 0);
+	EQ(gmem_unmap(pg(1), P), 0);
+	inject(2);
+	EQ(gmem_host_sync(pg(0), 1, 0), GMEM_EIO);
+	inject(0);
+	*(volatile uint8_t *)pg(1) = 0x42; /* into the hole */
+	EQ(gmem_map(pg(1), P, R, PRIV, -1, 0), (long)pg(1));
+	EQ(*(volatile uint8_t *)pg(1), 0);
+	EQ(gmem_set_strict(0), 0);
+	teardown();
+
+	setup(); /* the same with nothing unmapped under the pin */
+	EQ(gmem_set_strict(1), 0);
+	EQ(gmem_map(pg(0), P, R | W, PRIV, -1, 0), (long)pg(0));
+	EQ(gmem_pin(pg(0), P, R), 0);
+	inject(1);
+	EQ(gmem_host_sync(pg(0), 1, 0), GMEM_EIO);
+	inject(0);
+	*(volatile uint8_t *)pg(1) = 0x42;
+	EQ(gmem_map(pg(1), P, R, PRIV, -1, 0), (long)pg(1));
+	EQ(gmem_set_strict(0), 0); /* with unmapped 4K pages beside it, strict mode keeps the page closed */
+	EQ(*(volatile uint8_t *)pg(1), 0);
+	teardown();
+
 	setup(); /* two stale host pages, and the map that would clean them fails at the second */
 	EQ(gmem_map(pg(0), 8 * P, R | W, PRIV, -1, 0), (long)pg(0));
 	inject(1);
