@@ -16,19 +16,25 @@ final class Target: NSObject {
 }
 
 struct PushButton: NSViewRepresentable {
+    var name = "neighbour"
     let action: () -> Void
     func makeCoordinator() -> Target { Target(action) }
     func makeNSView(context: Context) -> NSButton {
         let button = NSButton(title: "press", target: context.coordinator, action: #selector(Target.pressed))
         // A square bezel fills the whole frame, so the whole frame is the button.
         button.bezelStyle = .regularSquare
+        button.identifier = NSUserInterfaceItemIdentifier(name)
         return button
     }
     func updateNSView(_ nsView: NSButton, context: Context) {}
 }
 
 struct Plain: NSViewRepresentable {
-    func makeNSView(context: Context) -> NSView { NSView() }
+    func makeNSView(context: Context) -> NSView {
+        let view = NSView()
+        view.identifier = NSUserInterfaceItemIdentifier("cover")
+        return view
+    }
     func updateNSView(_ nsView: NSView, context: Context) {}
 }
 
@@ -42,6 +48,7 @@ struct Down: NSViewRepresentable {
     func makeNSView(context: Context) -> DownView {
         let view = DownView()
         view.down = action
+        view.identifier = NSUserInterfaceItemIdentifier("cover")
         return view
     }
     func updateNSView(_ nsView: DownView, context: Context) {}
@@ -53,7 +60,7 @@ enum Below: String, CaseIterable { case nothing, swiftUI, nsButton, scroll }
 
 @MainActor func platformView(_ kind: Kind, _ seen: Seen) -> AnyView {
     switch kind {
-    case .button: return AnyView(PushButton(action: { seen.cover += 1 }))
+    case .button: return AnyView(PushButton(name: "cover", action: { seen.cover += 1 }))
     case .plain: return AnyView(Plain())
     case .down: return AnyView(Down(action: { seen.cover += 1 }))
     }
@@ -193,6 +200,8 @@ let points: [(String, NSPoint)] = [
     ("corner", NSPoint(x: 106, y: 76)),
     // Inside the 100x100 frame, outside a mask of 50x50.
     ("outsideMask", NSPoint(x: 115, y: 120)),
+    // Outside the platform view too: the control.
+    ("outsideView", NSPoint(x: 280, y: 228)),
 ]
 
 @MainActor func run() {
@@ -210,10 +219,7 @@ let points: [(String, NSPoint)] = [
                 var line = "case=\(kind.rawValue) clip=\(clip.rawValue) below=\(below.rawValue)"
                 withWindow(Root(kind: kind, clip: clip, below: below, seen: seen)) { window in
                     let content = window.contentView!
-                    let covers: [NSView] = all(NSView.self, content).filter {
-                        $0.frame.width == 200 && $0.frame.height == 200 &&
-                        (kind == .button ? $0 is NSButton : kind == .down ? $0 is DownView : type(of: $0) == NSView.self)
-                    }
+                    let covers = all(NSView.self, content).filter { $0.identifier?.rawValue == "cover" }
                     guard let cover = covers.first else { line += " noCoverFound"; return }
                     if below == .nothing { print("chain kind=\(kind.rawValue) clip=\(clip.rawValue): \(chain(cover))") }
                     let scroll = all(NSScrollView.self, content).first
