@@ -1,81 +1,30 @@
 name: macOS host
-
-# The test suites of the macOS host port (Darling's guests on a Mac, without Linux) on an arm64 Mac. What runs, and what
-# cannot run on a hosted Mac, is decided in tools/ci/macos-host.sh; the summary of each job names both. Reusable.
-
 on:
-  workflow_call:
-  workflow_dispatch:
-  schedule:
-  # Scheduled runs only ever happen on the default branch.
-  - cron: '17 4 * * *'
-  pull_request:
-    paths:
-    - 'src/startup/mldr/macos/**'
-    - 'src/startup/mldr/emu/*/macos/**'
-    - 'src/startup/mldr/fat_slice.*'
-    - 'src/startup/mldr-macos/**'
-    - 'src/desktop-integration/darlinghost/**'
-    - 'src/desktop-integration/macos-bridge/**'
-    - 'tests/mldr/macos/**'
-    - 'tests/mldr-macos/**'
-    - 'tools/ci/*macos-host.sh'
-    - '.github/workflows/macos-host.yaml'
-
-# Supersede in-flight runs for the same branch or PR, but never cancel a run of the default branch. The name is written
-# out, because github.workflow is the caller's when this file is called.
-concurrency:
-  group: macos-host-${{ github.ref }}
-  cancel-in-progress: ${{ github.ref != format('refs/heads/{0}', github.event.repository.default_branch) }}
-
+  push:
+    branches: ['integration/macos-ci-probe']
 permissions:
   contents: read
-
 jobs:
-  suites:
-    name: ${{ matrix.group }}
+  probe:
     runs-on: macos-26
-    timeout-minutes: 60
-    strategy:
-      fail-fast: false
-      matrix:
-        # lookups asks the launchd of the runner for names, so it is kept out of pull requests
-        group: ${{ fromJSON(github.event_name == 'pull_request' && '["quick","guests"]' || '["quick","guests","lookups"]') }}
+    timeout-minutes: 10
     steps:
-    - uses: actions/checkout@v4
-      with:
-        persist-credentials: false
-        sparse-checkout-cone-mode: false
-        sparse-checkout: |
-          /src/startup/mldr/
-          /src/startup/mldr-macos/
-          /src/desktop-integration/
-          /tests/mldr/
-          /tests/mldr-macos/
-          /tools/ci/
-
-    # The pinned sources that the suites fetch themselves: musl, and the parts of darlinghq's submodules that dyld needs.
-    - uses: actions/cache@v4
-      if: matrix.group != 'quick'
-      with:
-        path: |
-          build-macos/musl
-          build-macos/dyld/ext
-        key: macos-host-sources-${{ hashFiles('src/startup/mldr/macos/**/fetch.sh') }}
-
-    - name: Test the script that runs the suites
-      if: matrix.group == 'quick'
-      run: tools/ci/test-macos-host.sh
-
-    - name: Run the suites
-      run: tools/ci/macos-host.sh ${{ matrix.group }} "$RUNNER_TEMP/macos-host"
-
-    - uses: actions/upload-artifact@v4
-      if: always()
-      with:
-        name: macos-host-${{ matrix.group }}
-        path: |
-          ${{ runner.temp }}/macos-host/logs
-          ${{ runner.temp }}/macos-host/table
-        if-no-files-found: warn
-        retention-days: 7
+    - run: |
+        sw_vers; csrutil status; csrutil authenticated-root status; sysctl kern.hv_vmm_present kern.osversion hw.ncpu hw.memsize; nvram boot-args || true
+        ls -d /Library/Apple/usr/libexec/oah && echo "rosetta files are there"
+        cat > p.c <<'C'
+        #include <errno.h>
+        #include <fcntl.h>
+        #include <stdio.h>
+        #include <string.h>
+        #include <sys/mman.h>
+        int main(int c, char **v) {
+          int fd = open(v[1], O_RDONLY);
+          errno = 0; void *d = mmap(0, 0x4000, PROT_READ | PROT_EXEC, MAP_PRIVATE, fd, 0);
+          printf("direct rx: %s\n", d == MAP_FAILED ? strerror(errno) : "maps");
+          errno = 0; void *r = mmap(0, 0x4000, PROT_READ, MAP_PRIVATE, fd, 0);
+          int m = mprotect(r, 0x4000, PROT_READ | PROT_EXEC);
+          printf("map r: %s, then mprotect rx: %s\n", r == MAP_FAILED ? "fails" : "maps", m ? strerror(errno) : "works");
+        }
+        C
+        clang p.c -o p; ./p p; head -c 40000 /dev/urandom > junk; ./p junk
