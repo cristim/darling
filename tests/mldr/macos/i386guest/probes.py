@@ -143,7 +143,7 @@ M = _nums() + _st32() + [
  ("harness: select reads a 64-bit timeval", "host", "  if (g_is32) {\n    int32_t tvw[2];", "  if (false) {\n    int32_t tvw[2];"),
  ("harness: start frame carries the wrong argv", "host", "store(g_start.sp + 8, g_start.argv);", "store(g_start.sp + 8, g_start.envp);"),
  ("harness: start frame carries no apple vector", "host", "store(g_start.sp + 16, g_start.apple);", "store(g_start.sp + 16, 0);"),
- ("harness: glue does not pass main's status", "host", "{0x50, 0x50, 0xb8,", "{0x90, 0x50, 0xb8,"),
+ ("harness: glue does not pass main's status", "host", "0xec, 0x0c, 0x50, 0xb8}", "0xec, 0x0c, 0x90, 0xb8}"),
  # invalidation of translated code (stale.c)
  ("harness: MAP_FIXED replacement not invalidated", "gsys", '\t\tguest_sys_invalidate(gs, at, rlen); /* also when the new map failed: the old pages may be gone */\n', ""),
  ("harness: mprotect not invalidated", "host", "      if (r >= 0 || r == GMEM_EIO) guest_sys_invalidate(&g_sys, a0, plen); // any change, also a half-done one: FEX runs non-executable pages too\n", ""),
@@ -156,6 +156,7 @@ M = _nums() + _st32() + [
  # code on writable pages (stale.c G and H)
  ("harness: writable pages not validated", "host", "      if (q > 0 && (q & GMEM_PROT_WRITE)) return true;\n", ""),
  ("harness: validation failure does not drop the translation", "host", "override { fex_invalidate(Start, Length); }", "override {}"),
+ ("harness: unmapped stack page not checked", "host", "  if (!ma.ok) return false;\n  memcpy(v, p, 4);", "  memcpy(v, p, 4);"),
 ]
 
 def run(edits, out):
