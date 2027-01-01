@@ -1,9 +1,10 @@
 // CFLAGS: -Isrc/frameworks/Quartz/ImageKit/include -fno-objc-arc -framework Foundation -framework AppKit -framework Quartz -framework ImageIO -F/System/Library/Frameworks/Quartz.framework/Versions/A/Frameworks -framework ImageKit -lobjc
 // ImageKit's image view: drawing, conversions, scrollers, archiving and IKImageView2.
-// Checks of behaviour that Apple does not document (GUESS) run only in Darling. No check has
-// been run on macOS: those outside GUESS are only expected to hold there. Rectangle
-// conversions give bounding boxes, so sizes are checked at quarter turns only. Prints OK,
-// or the failures with a non-zero exit status.
+// Checks of behaviour that Apple does not document (GUESS) run only in Darling. On macOS 26.7.3
+// the IKImageView2 part does not build, and of the others only four checks in testView fail
+// (zoom about a point, and the scroller flags read back). Rectangle conversions give bounding
+// boxes, so sizes are checked at quarter turns only. Prints OK, or the failures with a
+// non-zero exit status.
 #import <AppKit/AppKit.h>
 #import <Quartz/Quartz.h>
 #include <math.h>
@@ -562,11 +563,10 @@ static void testPreview(CGImageRef image)
 	CHECK(near(middle.x, 12) && near(middle.y, 8));
 	// An observer of the zoom factor converts with the picture already centred.
 	Converter *converter = [[Converter alloc] init];
+	[view setZoomFactor: 20 centeredAtImagePoint: NSMakePoint(30, 12) animate: NO stickyFit: NO];
 	[view addObserver: converter forKeyPath: @"zoomFactor" options: 0 context: NULL];
 	[view setZoomFactor: 30 centeredAtImagePoint: NSMakePoint(12, 8) animate: NO stickyFit: NO];
 	CHECK(converter->count == 1 && near(converter->seen.x, 100) && near(converter->seen.y, 50));
-	// Off the middle first, so that the picture has to be centred again.
-	[view setZoomFactor: 20 centeredAtImagePoint: NSMakePoint(30, 12) animate: NO stickyFit: NO];
 	[view setImageURL: url imageAtIndex: 0 withDisplayProperties: [NSDictionary dictionaryWithObjectsAndKeys:
 		two, kIKInitialZoomFactor, no, kIKKeepZoomToFitSticky, nil]];
 	converter->count = 0;
@@ -613,6 +613,8 @@ int main(void)
 		CGImageRelease(image);
 		if (!failures)
 			printf("OK\n");
+		else
+			printf("%d failures\n", failures);
 	}
 	return failures != 0;
 }
