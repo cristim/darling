@@ -6,7 +6,12 @@
 // Inputs: plain and again in one window; command, shift, double each in a new one. fired: names in order, or none.
 // Numbers: milliseconds from the last release to each closure, presses and releases taken from the queue, the modifiers
 // they carried, whether the window was key and whether the press hit a view.
-// usage: chains list | chains SHAPE...
+// usage: chains list | chains SHAPE... | chains page | chains wait
+//   SHAPE...  one shape in a window of its own, clicked by posted events
+//   page      all shapes side by side in one window, each in a hosting view of its own, clicked by posted events
+//   wait      the same page, but the clicks come from outside. Lines for whoever clicks: "target INDEX X Y" (pixels from the top
+//             left of the screen), then "click INPUT CLICKS KEY", at which the page waits for the clicks.
+// CHAINS_LOG: a file for the output, instead of stdout.
 import AppKit
 import SwiftUI
 
@@ -18,20 +23,23 @@ final class Seen {
     var down = 0, up = 0
     var flags: UInt = 0
     var hit = false
+    var firstDown: TimeInterval = 0, lastDown: TimeInterval = 0
     func fire(_ name: String) { fired.append((name, ProcessInfo.processInfo.systemUptime)) }
-    func clear() { fired = []; lastUp = 0; down = 0; up = 0; flags = 0; hit = false }
+    func clear() { fired = []; lastUp = 0; down = 0; up = 0; flags = 0; hit = false; firstDown = 0; lastDown = 0 }
+}
+
+@MainActor func next(_ until: Date) -> NSEvent? {
+    #if DARLING // cocotron's header lacks the Swift name
+    NSApp.nextEvent(matchingMask: -1, until: until, inMode: .default, dequeue: true)
+    #else
+    NSApp.nextEvent(matching: .any, until: until, inMode: .default, dequeue: true)
+    #endif
 }
 
 @MainActor func pump(_ seconds: TimeInterval, _ seen: Seen? = nil) {
     let end = Date(timeIntervalSinceNow: seconds)
     while Date() < end {
-        let until = Date(timeIntervalSinceNow: 0.01)
-        #if DARLING // cocotron's header lacks the Swift name
-        let event = NSApp.nextEvent(matchingMask: -1, until: until, inMode: .default, dequeue: true)
-        #else
-        let event = NSApp.nextEvent(matching: .any, until: until, inMode: .default, dequeue: true)
-        #endif
-        guard let event else { continue }
+        guard let event = next(Date(timeIntervalSinceNow: 0.01)) else { continue }
         if let seen, event.type == .leftMouseDown {
             seen.down += 1
             seen.flags |= event.modifierFlags.intersection([.command, .shift]).rawValue
@@ -207,10 +215,11 @@ var eventNumber = 0
     pump(1.3, seen)
 }
 
+@MainActor let windows: [[(name: String, clicks: Int, flags: NSEvent.ModifierFlags)]] = [
+    [("plain", 1, []), ("again", 1, [])], [("command", 1, .command)], [("shift", 1, .shift)], [("double", 2, [])],
+]
+
 @MainActor func run(_ shape: String) {
-    let windows: [[(name: String, clicks: Int, flags: NSEvent.ModifierFlags)]] = [
-        [("plain", 1, []), ("again", 1, [])], [("command", 1, .command)], [("shift", 1, .shift)], [("double", 2, [])],
-    ]
     for inputs in windows {
         let seen = Seen()
         let size = NSSize(width: 300, height: 300)
@@ -225,10 +234,7 @@ var eventNumber = 0
         for input in inputs {
             seen.clear()
             play(window, seen, clicks: input.clicks, input.flags)
-            let names = seen.fired.map(\.name).joined(separator: "+")
-            let times = seen.fired.map { "\($0.name)@\(Int((($0.at - seen.lastUp) * 1000).rounded()))" }.joined(separator: " ")
-            print("risk=chain shape=\(shape) input=\(input.name) | fired=\(names.isEmpty ? "none" : names) # \(times) down=\(seen.down)"
-                + " up=\(seen.up) flags=\(seen.flags) key=\(yn(window.isKeyWindow)) hit=\(yn(seen.hit))")
+            report(shape, input.name, seen, window)
         }
         window.orderOut(nil)
         window.close()
@@ -236,17 +242,120 @@ var eventNumber = 0
     }
 }
 
+@MainActor func report(_ shape: String, _ input: String, _ seen: Seen, _ window: NSWindow) {
+    let names = seen.fired.map(\.name).joined(separator: "+")
+    let times = seen.fired.map { "\($0.name)@\(Int((($0.at - seen.lastUp) * 1000).rounded()))" }.joined(separator: " ")
+    print("risk=chain shape=\(shape) input=\(input) | fired=\(names.isEmpty ? "none" : names) # \(times) down=\(seen.down)"
+        + " up=\(seen.up) flags=\(seen.flags) key=\(yn(window.isKeyWindow)) hit=\(yn(seen.hit))"
+        + " between=\(Int(((seen.lastDown - seen.firstDown) * 1000).rounded()))")
+}
+
+/// All shapes in one window, one click (or double click) after the other.
+@MainActor func page(outside: Bool) {
+    let cell = NSSize(width: 100, height: 84), columns = 8
+    let rows = (shapes.count + columns - 1) / columns
+    let size = NSSize(width: cell.width * CGFloat(columns), height: cell.height * CGFloat(rows))
+    for (number, inputs) in windows.enumerated() {
+        let seen = shapes.map { _ in Seen() }
+        let window = NSWindow(contentRect: NSRect(origin: NSPoint(x: 40, y: 40), size: size), styleMask: [.titled], backing: .buffered,
+                              defer: false)
+        window.isReleasedWhenClosed = false
+        let content = NSView(frame: NSRect(origin: .zero, size: size))
+        var centres: [NSPoint] = []
+        for (i, shape) in shapes.enumerated() {
+            let frame = NSRect(x: CGFloat(i % columns) * cell.width + 3, y: CGFloat(i / columns) * cell.height + 3,
+                               width: cell.width - 6, height: cell.height - 6)
+            let host = NSHostingView(rootView: Card(shape: shape, parts: Parts(seen: seen[i])).frame(width: frame.width, height: frame.height))
+            host.frame = frame
+            content.addSubview(host)
+            centres.append(NSPoint(x: frame.midX, y: frame.midY))
+        }
+        window.contentView = content
+        window.setContentSize(size)
+        window.makeKeyAndOrderFront(nil)
+        NSApp.activate(ignoringOtherApps: true)
+        pump(0.6)
+        if outside {
+            let top = NSScreen.screens.first?.frame.maxY ?? 0
+            for (i, centre) in centres.enumerated() {
+                let point = window.convertToScreen(NSRect(origin: centre, size: .zero)).origin
+                print("target \(i) \(Int(point.x)) \(Int(top - point.y))")
+            }
+        }
+        for input in inputs {
+            seen.forEach { $0.clear() }
+            let each = input.clicks == 2 ? 0.3 : 0.16
+            if outside {
+                print("click \(input.name) \(input.clicks) \(input.flags == .command ? "command" : input.flags == .shift ? "shift" : "none")")
+            } else {
+                for (i, centre) in centres.enumerated() {
+                    for click in 0 ..< input.clicks {
+                        for (offset, type) in [(0.0, NSEvent.EventType.leftMouseDown), (0.05, .leftMouseUp)] {
+                            let timer = Timer(timeInterval: 0.01 + Double(i) * each + Double(click) * 0.12 + offset, repeats: false) { _ in
+                                if type == .leftMouseDown { eventNumber += 1 }
+                                let event = NSEvent.mouseEvent(
+                                    with: type, location: centre, modifierFlags: input.flags,
+                                    timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber, context: nil,
+                                    eventNumber: eventNumber, clickCount: click + 1, pressure: type == .leftMouseUp ? 0 : 1)!
+                                NSApp.postEvent(event, atStart: false)
+                            }
+                            RunLoop.main.add(timer, forMode: .common)
+                        }
+                    }
+                }
+            }
+            // until every click was released, and a second more; clicks that never come end the wait, not the page
+            let end = Date(timeIntervalSinceNow: 5 + each * Double(shapes.count))
+            var at = -1 // the cell under the last press
+            while Date() < end, seen.contains(where: { $0.up < input.clicks }) { pumpPage(0.05, seen, content, &at, cell, columns) }
+            pumpPage(0.9, seen, content, &at, cell, columns)
+            for (i, shape) in shapes.enumerated() { report(shape, input.name, seen[i], window) }
+        }
+        window.orderOut(nil)
+        window.close()
+        pump(0.1)
+        print("page \(number)")
+    }
+}
+
+@MainActor func pumpPage(_ seconds: TimeInterval, _ seen: [Seen], _ content: NSView, _ at: inout Int, _ cell: NSSize, _ columns: Int) {
+    let end = Date(timeIntervalSinceNow: seconds)
+    while Date() < end {
+        guard let event = next(Date(timeIntervalSinceNow: 0.01)) else { continue }
+        let now = ProcessInfo.processInfo.systemUptime
+        if event.type == .leftMouseDown, event.window === content.window {
+            let p = event.locationInWindow
+            at = Int(p.y / cell.height) * columns + Int(p.x / cell.width)
+            if seen.indices.contains(at) {
+                let one = seen[at]
+                one.down += 1
+                one.flags |= event.modifierFlags.intersection([.command, .shift]).rawValue
+                one.hit = content.hitTest(p).map { $0 !== content } ?? false
+                if one.down == 1 { one.firstDown = now }
+                one.lastDown = now
+            }
+        }
+        if event.type == .leftMouseUp, seen.indices.contains(at) {
+            seen[at].up += 1
+            seen[at].lastUp = now
+        }
+        NSApp.sendEvent(event)
+    }
+}
+
 @main
 struct Chains {
     @MainActor static func main() {
+        if let log = ProcessInfo.processInfo.environment["CHAINS_LOG"], freopen(log, "w", stdout) == nil { exit(5) }
         setvbuf(stdout, nil, _IOLBF, 0)
         let wanted = Array(CommandLine.arguments.dropFirst())
         if wanted == ["list"] { print(shapes.joined(separator: "\n")); exit(0) }
-        guard !wanted.isEmpty, wanted.allSatisfy(shapes.contains) else {
-            print("usage: chains list | chains SHAPE...")
+        let paged = wanted == ["page"] || wanted == ["wait"]
+        guard paged || !wanted.isEmpty && wanted.allSatisfy(shapes.contains) else {
+            print("usage: chains list | chains SHAPE... | chains page | chains wait")
             exit(2)
         }
-        DispatchQueue.global().asyncAfter(deadline: .now() + 30 + 15 * Double(wanted.count)) {
+        DispatchQueue.global().asyncAfter(deadline: .now() + (paged ? 200 : 30 + 15 * Double(wanted.count))) {
             print("no end in time")
             exit(3)
         }
@@ -254,7 +363,7 @@ struct Chains {
         app.setActivationPolicy(.regular)
         app.finishLaunching()
         pump(1)
-        wanted.forEach { run($0) }
+        if paged { page(outside: wanted == ["wait"]) } else { wanted.forEach { run($0) } }
         print("done")
         exit(0)
     }
