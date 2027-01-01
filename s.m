@@ -3,7 +3,7 @@
 // https://developer.apple.com/documentation/appkit/nsdocument/saveoperationtype
 // Save To and autosaving elsewhere write a copy: the file URL, the modification date and the unsaved changes stay.
 // Save and autosaving in place save the document. Autosave As moves the document and leaves it edited (AppKit release
-// notes, OS X 10.8). No window is made.
+// notes, OS X 10.8). No window is made. -DON_MACOS is the define of the comparison run on macOS.
 #import <Cocoa/Cocoa.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -88,20 +88,30 @@ static BOOL save(NSDocument *document, int way, NSString *path, NSSaveOperationT
               succeeded = error == nil;
               called = YES;
           }];
-        while (!called)
-            [[NSRunLoop currentRunLoop] runUntilDate: [NSDate dateWithTimeIntervalSinceNow: 0.01]];
+        waitFor((const BOOL *) &called);
         return succeeded;
     default:
-        if (![document respondsToSelector:
-                @selector(saveToFile:saveOperation:delegate:didSaveSelector:contextInfo:)]) {
-            printf("no saveToFile: here\n");
-            return NO;
-        }
         [document saveToFile: path saveOperation: operation delegate: delegate
              didSaveSelector: @selector(document:didSave:contextInfo:) contextInfo: NULL];
         waitFor(&delegate->done);
         return delegate->saved;
     }
+}
+
+// Whether a way of saving exists for an operation. The old path is deprecated, and macOS ended the process when it was
+// given NSAutosaveElsewhereOperation (hosted run 53085100681), so no autosave operation goes that way there.
+static BOOL applies(int way, NSSaveOperationType operation)
+{
+    if (way != WithFileName)
+        return YES;
+    if (![NSDocument instancesRespondToSelector:
+            @selector(saveToFile:saveOperation:delegate:didSaveSelector:contextInfo:)])
+        return NO;
+#ifdef ON_MACOS
+    return operation == NSSaveOperation || operation == NSSaveToOperation;
+#else
+    return YES;
+#endif
 }
 
 // A document saved at a new path, then edited, with a modification date of its own so that a re-read would show.
@@ -147,6 +157,8 @@ int main(void)
     int number = 0;
     for (int i = 0; i < 2; i++) {
         for (int way = 0; way < Ways; way++) {
+            if (!applies(way, copies[i]))
+                continue;
             NSString *path = [folder stringByAppendingPathComponent: [NSString stringWithFormat: @"%d.txt", ++number]];
             NSString *copy = [path stringByAppendingString: @".copy.txt"];
             NSString *what = [NSString stringWithFormat: @"operation %d, way %d", (int) copies[i], way];
@@ -171,6 +183,8 @@ int main(void)
     const NSSaveOperationType saves[] = { NSSaveOperation, NSAutosaveInPlaceOperation };
     for (int i = 0; i < 2; i++) {
         for (int way = 0; way < Ways; way++) {
+            if (!applies(way, saves[i]))
+                continue;
             NSString *path = [folder stringByAppendingPathComponent: [NSString stringWithFormat: @"%d.txt", ++number]];
             SCDocument *document = editedDocument(path);
             NSString *what = [NSString stringWithFormat: @"operation %d, way %d", (int) saves[i], way];
@@ -184,6 +198,8 @@ int main(void)
     }
 
     for (int way = 0; way < Ways; way++) {
+        if (!applies(way, NSAutosaveAsOperation))
+            continue;
         NSString *path = [folder stringByAppendingPathComponent: [NSString stringWithFormat: @"%d.txt", ++number]];
         NSString *moved = [path stringByAppendingString: @".moved.txt"];
         NSString *what = [NSString stringWithFormat: @"autosave as, way %d", way];
