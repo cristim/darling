@@ -2,8 +2,10 @@
 // booleans, counts and our own words. Every case runs in its own process with a time limit.
 //
 // Build: swiftc -parse-as-library search.swift -o search
+// Run: search host (our own window with NSHostingController), or the same binary inside an .app bundle: search app
+// (WindowGroup). Each first runs a control case and stops with status 3 if there is no window or no search field.
 //
-// A case is "kind:script". Kind "plain" is searchable(text:), "bound" is searchable(text:isPresented:).
+// A case is "way/kind:script". Kind "plain" is searchable(text:), "bound" is searchable(text:isPresented:).
 // Fields of a line: searching = isSearching as the content reads it, presented = our isPresented, text and field =
 // lengths of our text and of the field's string, editing = the field has an editor that is first responder,
 // same = the search field is the object we found first, submits = calls of onSubmit(of: .search).
@@ -20,6 +22,7 @@ final class Model: ObservableObject {
     var dismiss: DismissSearchAction?
     var field: NSSearchField?
     var step = "start"
+    var window: NSWindow?
 }
 
 let caseName = CommandLine.arguments.count > 1 ? CommandLine.arguments[1] : ""
@@ -50,7 +53,7 @@ struct Root: View {
 
     var body: some View {
         NavigationStack {
-            if caseName.hasPrefix("bound") {
+            if caseName.contains("/bound:") {
                 Content().searchable(text: $model.text, isPresented: $model.presented)
             } else {
                 Content().searchable(text: $model.text)
@@ -78,9 +81,10 @@ func find<V: NSView>(_ type: V.Type, in view: NSView?) -> V? {
     return nil
 }
 
+// Our own window, or the one the WindowGroup opened.
 @MainActor
 func appWindow() -> NSWindow? {
-    NSApp.windows.first { $0.isVisible && $0.contentView != nil }
+    Model.shared.window ?? NSApp.windows.first { $0.isVisible && $0.contentView != nil }
 }
 
 @MainActor
@@ -91,6 +95,14 @@ func searchField() -> NSSearchField? {
         if let found = find(NSSearchField.self, in: item.view) { return found }
     }
     return find(NSSearchField.self, in: window.contentView?.superview ?? window.contentView)
+}
+
+// "toolbar" if the field is outside the content view.
+@MainActor
+func placeOfField() -> String {
+    guard let field = searchField() else { return "none" }
+    guard let content = appWindow()?.contentView else { return "toolbar" }
+    return field.isDescendant(of: content) ? "content" : "toolbar"
 }
 
 @MainActor
@@ -122,8 +134,6 @@ func perform(_ action: String) {
     case "list":
         let table = find(NSTableView.self, in: window.contentView)
         say(": step=list found=\(table != nil ? 1 : 0) accepted=\(window.makeFirstResponder(table) ? 1 : 0)")
-    case "nowhere":
-        window.makeFirstResponder(nil)
     case "dismiss":
         say(": step=dismiss haveAction=\(model.dismiss != nil ? 1 : 0)")
         model.dismiss?()
@@ -131,8 +141,6 @@ func perform(_ action: String) {
         model.presented = true
     case "unpresent":
         model.presented = false
-    case "setText":
-        model.text = "bb"
     default:
         break
     }
@@ -143,24 +151,45 @@ func run(_ actions: [String], index: Int) {
     guard index < actions.count else { exit(0) }
     Model.shared.step = actions[index]
     perform(actions[index])
-    DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) {
-        report()
-        run(actions, index: index + 1)
+    DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+        MainActor.assumeIsolated {
+            report()
+            run(actions, index: index + 1)
+        }
     }
+}
+
+// Waits up to five seconds for the window and its search field, then runs the case.
+@MainActor
+func start(attempt: Int = 0) {
+    let model = Model.shared
+    let field = searchField()
+    if field == nil, attempt < 20 {
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) {
+            MainActor.assumeIsolated { start(attempt: attempt + 1) }
+        }
+        return
+    }
+    model.field = field
+    let window = appWindow()
+    let script = String(caseName.split(separator: ":")[1])
+    say(": window=\(window != nil ? 1 : 0) field=\(field != nil ? 1 : 0) where=\(placeOfField()) "
+        + "toolbarItems=\(window?.toolbar?.items.count ?? -1) key=\(window?.isKeyWindow == true ? 1 : 0)")
+    guard let window, let field else { exit(3) }
+    if script == "control" {
+        say("= accepts=\(window.makeFirstResponder(field) ? 1 : 0) editing=\(field.currentEditor() != nil ? 1 : 0)")
+        exit(0)
+    }
+    report()
+    run(script.split(separator: ",").map(String.init), index: 0)
 }
 
 final class Delegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.setActivationPolicy(.regular)
         NSApp.activate(ignoringOtherApps: true)
-        DispatchQueue.main.asyncAfter(deadline: .now() + 2.0) {
-            MainActor.assumeIsolated {
-                Model.shared.field = searchField()
-                say(": found=\(Model.shared.field != nil ? 1 : 0) window=\(appWindow() != nil ? 1 : 0)")
-                report()
-                let script = String(caseName.split(separator: ":")[1])
-                run(script.split(separator: ",").map(String.init), index: 0)
-            }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+            MainActor.assumeIsolated { start() }
         }
     }
 }
@@ -173,47 +202,79 @@ struct ProbeApp: App {
     }
 }
 
+@MainActor
+func runInOwnWindow() {
+    let application = NSApplication.shared
+    application.setActivationPolicy(.regular)
+    application.finishLaunching()
+    let controller = NSHostingController(rootView: Root())
+    controller.sceneBridgingOptions = [.toolbars, .title]
+    let window = NSWindow(contentViewController: controller)
+    window.setContentSize(NSSize(width: 500, height: 300))
+    window.makeKeyAndOrderFront(nil)
+    application.activate(ignoringOtherApps: true)
+    Model.shared.window = window
+    DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+        MainActor.assumeIsolated { start() }
+    }
+    application.run()
+}
+
 let scripts = [
-    // an empty field: focus, then each way out
-    "focus,return", "focus,escape", "focus,list", "focus,nowhere", "focus,dismiss",
-    // with a letter: each way out, then what dismissSearch does afterwards
-    "focus,type,return,list", "focus,type,escape", "focus,type,escape,escape", "focus,type,list", "focus,type,nowhere",
-    "focus,type,dismiss", "focus,type,list,dismiss", "focus,type,type,dismiss,focus,type",
-    // text set by the app
-    "setText,dismiss",
+    "focus", "focus,type", "focus,list", "focus,type,list", "focus,type,return", "focus,type,escape",
+    "focus,dismiss", "focus,type,dismiss", "focus,type,list,dismiss",
 ]
 
 // isPresented driven by the app, for "bound" only
-let boundScripts = ["present,unpresent", "present,type,unpresent", "present,type,dismiss", "present,list"]
+let boundScripts = ["present,unpresent", "present,type,dismiss"]
+
+// Runs one case in its own process and returns its status, 0 for success.
+func spawn(_ name: String) -> Int32 {
+    let child = Process()
+    child.executableURL = Bundle.main.executableURL
+    child.arguments = [name]
+    fflush(stdout)
+    do {
+        try child.run()
+    } catch {
+        print("CASE \(name) = notRun=1")
+        return -1
+    }
+    child.waitUntilExit()
+    // 14 is the alarm
+    if child.terminationReason == .uncaughtSignal {
+        print("\nCASE \(name) = signal=\(child.terminationStatus)")
+        return -1
+    }
+    if child.terminationStatus != 0 {
+        print("CASE \(name) = status=\(child.terminationStatus)")
+    }
+    return child.terminationStatus
+}
 
 @main
 enum Probe {
+    @MainActor
     static func main() {
-        if !caseName.isEmpty {
+        if caseName.contains(":") {
             alarm(30)
-            ProbeApp.main()
+            if caseName.hasPrefix("app/") {
+                ProbeApp.main()
+            } else {
+                runInOwnWindow()
+            }
             return
         }
-        let cases = ["plain", "bound"].flatMap { kind in scripts.map { "\(kind):\($0)" } }
-            + boundScripts.map { "bound:\($0)" }
-        for name in cases {
-            let child = Process()
-            child.executableURL = Bundle.main.executableURL
-            child.arguments = [name]
-            do {
-                try child.run()
-            } catch {
-                print("CASE \(name) = notRun=1")
-                continue
-            }
-            child.waitUntilExit()
-            // 14 is the alarm
-            if child.terminationReason == .uncaughtSignal {
-                print("\nCASE \(name) = signal=\(child.terminationStatus)")
-            } else if child.terminationStatus != 0 {
-                print("CASE \(name) = status=\(child.terminationStatus)")
-            }
-            fflush(stdout)
+        let way = caseName == "app" ? "app" : "host"
+        if spawn("\(way)/bound:control") != 0 {
+            print("CASE \(way)/control = missing=1, the other cases are skipped")
+            exit(3)
         }
+        let cases = ["plain", "bound"].flatMap { kind in scripts.map { "\(way)/\(kind):\($0)" } }
+            + boundScripts.map { "\(way)/bound:\($0)" }
+        for name in cases {
+            _ = spawn(name)
+        }
+        fflush(stdout)
     }
 }

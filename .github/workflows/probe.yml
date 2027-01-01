@@ -30,5 +30,16 @@ jobs:
       - name: probe
         timeout-minutes: 15
         run: |
-          rc=0; ./search 2>/dev/null || rc=$?
+          rc=0; ./search host 2>/dev/null || rc=$?
           echo "rc=$rc"
+          # The second way, only if our own window has no search field: WindowGroup in an app bundle.
+          if [ "$rc" -eq 3 ]; then
+            mkdir -p Probe.app/Contents/MacOS
+            cp search Probe.app/Contents/MacOS/search
+            plutil -create xml1 Probe.app/Contents/Info.plist
+            plutil -insert CFBundleExecutable -string search Probe.app/Contents/Info.plist
+            plutil -insert CFBundleIdentifier -string org.example.search-probe Probe.app/Contents/Info.plist
+            plutil -insert CFBundlePackageType -string APPL Probe.app/Contents/Info.plist
+            rc=0; Probe.app/Contents/MacOS/search app 2>/dev/null || rc=$?
+            echo "rc=$rc"
+          fi
