@@ -1,0 +1,24 @@
+name: Text field selection on a Mac
+
+# CI proof branch only. Public AppKit API on made-up text; prints lengths, ranges and equal or not equal.
+
+on:
+  push:
+    branches: ['ci-proof/textfield-selection-mac']
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: macos-26-intel
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Build and run
+        run: |
+          sw_vers
+          clang -Wall -fobjc-arc tfsel.m -framework AppKit -o tfsel
+          ./tfsel
