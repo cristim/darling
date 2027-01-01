@@ -174,6 +174,18 @@ int main(void) {
 
         [[NSNotificationCenter defaultCenter] addObserver: watcher selector: @selector(menuOpened:)
                                                      name: NSMenuDidBeginTrackingNotification object: nil];
+        // control: the observer does hear of the button's keys when they are announced
+        for (NSString *key in @[ @"selectedIndex", @"selectedTag", @"selectedObject", @"selectedValue" ]) {
+            NSPopUpButton *button = [[NSPopUpButton alloc] initWithFrame: NSMakeRect(20, 100, 200, 26) pullsDown: NO];
+
+            watcher->announced = 0;
+            [button addObserver: watcher forKeyPath: key options: 0 context: NULL];
+            [button willChangeValueForKey: key];
+            [button didChangeValueForKey: key];
+            printf("step: control %d\n", watcher->announced);
+            [button removeObserver: watcher forKeyPath: key];
+        }
+        watcher->announced = 0;
         for (int method = 1; method <= 3; method++)
             for (int binding = 0; binding < 4; binding++)
                 for (int holder = 0; holder < 4; holder++)
