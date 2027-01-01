@@ -204,7 +204,7 @@ int main(int argc, char **argv) {
                 for (NSString *how in @[@"performclick", @"mousedown"])
                     [cases addObject:[NSString stringWithFormat:@"popup-%@-%@-%@", item, hidden, how]];
         for (NSString *kind in @[@"fill", @"empty", @"added-refused", @"cancel-update", @"cancel-willopen"])
-            for (NSString *how in @[@"popupcontext", @"mousedown"])
+            for (NSString *how in @[@"direct", @"mousedown"])
                 [cases addObject:[NSString stringWithFormat:@"context-%@-%@", kind, how]];
 
         char path[4096];
