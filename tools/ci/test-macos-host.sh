@@ -5,8 +5,8 @@
 set -uo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 work=$(mktemp -d "${TMPDIR:-/tmp}/test-macos-host.XXXXXX"); trap 'rm -rf -- "$work"' EXIT
-tree=$work/tree t=$work/tree/tests/mldr/macos
-mkdir -p "$tree/tools/ci" "$t/dmac"
+tree=$work/tree t=$work/tree/tests/mldr/macos p=../../../src/startup/mldr/macos
+mkdir -p "$tree/tools/ci" "$t/dmac" "$tree/src/startup/mldr/macos/dyld-port" "$tree/src/startup/mldr/macos/libsystem/libc"
 stand_in() { printf '#!/bin/bash\n%s\n' "$2" > "$t/$1.sh"; } # NAME BODY
 
 check() { # SCRIPT: 0 when it behaves; prints the first difference
@@ -32,6 +32,14 @@ check() { # SCRIPT: 0 when it behaves; prints the first difference
 	rc=0; rm "$t"/*.sh
 	GITHUB_STEP_SUMMARY=$s bash "$tree/tools/ci/macos-host.sh" quick "$work/out" > "$work/log" 2>&1 || rc=$?
 	[ "$rc" = 1 ] || { echo "status $rc when no suite ran"; return 1; }
+	# builds print no rows; without one of them its guests do not run
+	stand_in $p/libsystem/libc/fetch 'echo fetched'; stand_in $p/dyld-port/build 'echo linked'
+	stand_in $p/dyld-port/run 'echo "ok: one"'; stand_in $p/dyld-port/lazy 'echo "ok: one"'; rc=0; : > "$s"
+	GITHUB_STEP_SUMMARY=$s bash "$tree/tools/ci/macos-host.sh" guests "$work/out" > "$work/log" 2>&1 || rc=$?
+	[ "$rc" = 0 ] && grep -qF '| ok | dyld-port/lazy | 1 |' "$s" || { echo "guests: status $rc, or no lazy"; return 1; }
+	stand_in $p/dyld-port/build 'echo broken; exit 3'; rc=0
+	GITHUB_STEP_SUMMARY=$s bash "$tree/tools/ci/macos-host.sh" guests "$work/out" > "$work/log" 2>&1 || rc=$?
+	[ "$rc" = 1 ] && grep -qF '| dyld-port/lazy | the guest dyld and launcher were not built |' "$s" || { echo "guests without dyld: status $rc"; return 1; }
 }
 bad=0
 if why=$(check "$here/macos-host.sh"); then echo "ok: states, status and summary"; else echo "FAIL: $why"; bad=1; fi
@@ -47,6 +55,7 @@ plant "the summary has no list of what did not run" '/"\$out\/off"$/{/GITHUB/!s/
 plant "a suite without a row passes" 's/ && \[ "\$rows" -gt 0 \] && \[ "\$fails" = 0 \]/ \&\& [ "$fails" = 0 ]/'
 plant "a FAIL line with status 0 passes" 's/ && \[ "\$fails" = 0 \]; then/; then/'
 plant "a failed suite does not count" 's/failed=\$((failed + 1))/:/'
+plant "a failed build passes" 's/^	\[ "\$rc" = 0 \] || { failure .*/	true/'
 plant "a group without a suite passes" '/no suite of this group ran/d'
 [ $bad = 0 ] && echo "test-macos-host: all as expected"
 exit $bad
