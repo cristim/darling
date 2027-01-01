@@ -34,6 +34,10 @@ M = [
      ["guest unmix"],  # the churn cases meet a page that stopped being mixed only now and then
      ["guest churn_store under prot churn", "guest churn_inc under prot churn", "guest churn_vec under prot churn",
       "guest churn_store under map churn", "guest churn_inc under map churn", "guest churn_vec under map churn"]),
+    ("syscall access never unpins", HOST, "    if (len && ok) gmem_unpin(addr, len);\n", "", ["guest leak_sys"]),
+    ("misaligned path never unpins", HOST, "  if (span) gmem_unpin(addr, sz);\n", "", ["guest leak_split"]),
+    ("syscall write pins for reading", HOST, "GuestMemAccess ma(g, n, GMEM_PROT_WRITE);", "GuestMemAccess ma(g, n, GMEM_PROT_READ);",
+     ["guest closed_rcv"]),
     ("misaligned path without the access check", HOST, "gmem_pin(addr, sz, access) != 0", "gmem_pin(addr, sz, 0) != 0",
      ["guest split_none", "guest split_ro"]),
     ("casp compares the low half only", EMU,

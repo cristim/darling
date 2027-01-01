@@ -46,7 +46,7 @@ sed "s/^\(  auto\* ctx = static_cast<ucontext_t\*>(uc);\)\$/\1 $hook/" "$HOST_SR
 host_build "$OUT/unmix" "$OUT/unmix/hooked.cpp"
 
 # a copy whose write_guest_mem takes no pin, so that host code faults on a mixed page
-sed 's/^  GuestMemAccess ma(g, n, GMEM_PROT_WRITE);$/  GuestMemAccess ma(g, 0, GMEM_PROT_WRITE);/' "$HOST_SRC" >"$OUT/unpinned/hooked.cpp"
+sed '/^bool write_guest_mem/{n;s/GuestMemAccess ma(g, n, /GuestMemAccess ma(g, 0, /;}' "$HOST_SRC" >"$OUT/unpinned/hooked.cpp"
 ! cmp -s "$OUT/unpinned/hooked.cpp" "$HOST_SRC" || { echo "FAIL: the unpinned write did not apply"; exit 1; }
 host_build "$OUT/unpinned" "$OUT/unpinned/hooked.cpp"
 
@@ -106,6 +106,7 @@ guest() { # host mode want-status want-stderr [note]
 guest "$OUT/host" split 0 "guest_syscalls="
 guest "$OUT/host" split_none 70 "guest memory fault:"
 guest "$OUT/host" split_ro 70 "guest memory fault:"
+for m in leak_sys leak_emu leak_split; do guest "$OUT/host" $m 70 "guest memory fault:"; done
 guest "$OUT/unmix" unmix 0 "guest_syscalls="
 guest "$OUT/host" trunc_store 70 "guest memory fault:"
 guest "$OUT/host" trunc_load 70 "guest memory fault:"
