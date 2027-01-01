@@ -26,6 +26,7 @@ enum Cover: String, CaseIterable {
     case none, opaqueWhite, clear, clearShape, white0001, red0, stack0, stack001, composited0, colorNoHit
     case groupNoHitChildYes, rectClear, hidden, plain, plainNoHit, plain0, plainHidden
     case nestedClear, nestedEmpty, nestedText, canvasEmpty, gradientClear
+    case view005, view01, view02, view05, view1, view1in1, view1in1group, fill001, fill0005, fill0, plain01, plain1
 }
 
 struct Tap: ViewModifier {
@@ -42,6 +43,19 @@ struct Tap: ViewModifier {
         Color.green
     }
     switch kind {
+    case .view005: return AnyView(stack.modifier(tap).opacity(0.005))
+    case .view01: return AnyView(stack.modifier(tap).opacity(0.01))
+    case .view02: return AnyView(stack.modifier(tap).opacity(0.02))
+    case .view05: return AnyView(stack.modifier(tap).opacity(0.05))
+    case .view1: return AnyView(stack.modifier(tap).opacity(0.1))
+    case .view1in1: return AnyView(ZStack { stack.modifier(tap).opacity(0.1) }.opacity(0.1))
+    case .view1in1group:
+        return AnyView(ZStack { stack.modifier(tap).opacity(0.1) }.compositingGroup().opacity(0.1))
+    case .fill001: return AnyView(Color.red.opacity(0.001).modifier(tap))
+    case .fill0005: return AnyView(Color.red.opacity(0.0005).modifier(tap))
+    case .fill0: return AnyView(Color.red.opacity(0).modifier(tap))
+    case .plain01: return AnyView(Plain().modifier(tap).opacity(0.01))
+    case .plain1: return AnyView(Plain().modifier(tap).opacity(0.1))
     case .none: return AnyView(EmptyView())
     case .opaqueWhite: return AnyView(Color.white.modifier(tap))
     case .clear: return AnyView(Color.clear.modifier(tap))
@@ -206,11 +220,20 @@ app.finishLaunching()
 pump(1)
 print("trusted-for-posting=\(CGPreflightPostEventAccess())")
 
-let added: [Cover] = [.none, .opaqueWhite, .plain, .nestedClear, .nestedEmpty, .nestedText, .canvasEmpty, .gradientClear]
+let added: [Cover] = [
+    .none, .opaqueWhite, .view005, .view01, .view02, .view05, .view1, .view1in1, .view1in1group,
+    .fill001, .fill0005, .fill0, .plain01, .plain1,
+]
+var cases: [(Cover, Bool, Bool)] = []
 for kind in added {
     for overlay in [false, true] {
-        for tap in [false, true] {
-            if tap && kind == .none { continue }
+        for tap in [false, true] where !(tap && kind == .none) {
+            cases.append((kind, overlay, tap))
+        }
+    }
+}
+for _ in 0..<3 { cases.append((.plainHidden, true, true)) }
+for (kind, overlay, tap) in cases {
             var line = "case=\(kind.rawValue) in=\(overlay ? "overlay" : "zstack") covertap=\(tap ? 1 : 0)"
             nested = nil
             withCase(kind, overlay: overlay, tap: tap) { window, scroll, counts in
@@ -230,11 +253,8 @@ for kind in added {
                 line += " card=\(yn(counts.card > 0))"
                 line += " coverAtCard=\(tap ? yn(counts.cover > 0) : "-")"
             }
-            line += " wheelSend=\(scrolled(kind, overlay: overlay, tap: tap, .send))"
             line += " wheelPost=\(scrolled(kind, overlay: overlay, tap: tap, .post))"
             print(line)
-        }
-    }
 }
 print("done")
 }
