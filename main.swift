@@ -1,162 +1,103 @@
-// Which transparent views above a SwiftUI ScrollView take a click and the wheel. Public API, our own views and text.
+// When does a faded SwiftUI view or control still take a click and the wheel? Public API, our own views and text.
 import AppKit
 import SwiftUI
 
-final class Counts { var button = 0; var card = 0; var cover = 0 }
-
-struct Plain: NSViewRepresentable {
-    func makeNSView(context: Context) -> NSView { NSView() }
-    func updateNSView(_ nsView: NSView, context: Context) {}
+final class Seen {
+    var control = false
+    var below = false
+    var on = false
+    var value = 0.0
+    var coverFrame = CGRect.zero
 }
 
-// The last nested hosting view that was made, to ask it on its own.
-var nested: NSView?
+final class Target: NSObject {
+    let action: () -> Void
+    init(_ action: @escaping () -> Void) { self.action = action }
+    @objc func pressed() { action() }
+}
 
-struct Nested<Content: View>: NSViewRepresentable {
-    let content: Content
-    func makeNSView(context: Context) -> NSHostingView<Content> {
-        let view = NSHostingView(rootView: content)
-        nested = view
-        return view
+struct PushButton: NSViewRepresentable {
+    let action: () -> Void
+    func makeCoordinator() -> Target { Target(action) }
+    func makeNSView(context: Context) -> NSButton {
+        NSButton(title: "press", target: context.coordinator, action: #selector(Target.pressed))
     }
-    func updateNSView(_ nsView: NSHostingView<Content>, context: Context) {}
+    func updateNSView(_ nsView: NSButton, context: Context) {}
 }
 
-// A wrapper whose view answers no hit test, alone and with a plain view inside.
-final class NoHitView: NSView {
-    override func hitTest(_ point: NSPoint) -> NSView? { nil }
-}
+enum Control: String, CaseIterable { case button, toggle, slider, textField, tapColor, nsButton }
+enum Below: String { case nothing, button, nsButton, scroll }
+enum Top { case nothing, control(Control), color, text }
 
-struct NoHit: NSViewRepresentable {
-    let child: Bool
-    func makeNSView(context: Context) -> NoHitView {
-        let view = NoHitView(frame: NSRect(x: 0, y: 0, width: 300, height: 240))
-        if child {
-            let inner = NSView(frame: view.bounds)
-            inner.autoresizingMask = [.width, .height]
-            view.addSubview(inner)
-        }
-        return view
-    }
-    func updateNSView(_ nsView: NoHitView, context: Context) {}
-}
-
-enum Cover: String, CaseIterable {
-    case none, opaqueWhite, clear, clearShape, white0001, red0, stack0, stack001, composited0, colorNoHit
-    case groupNoHitChildYes, rectClear, hidden, plain, plainNoHit, plain0, plainHidden
-    case nestedClear, nestedEmpty, nestedText, canvasEmpty, gradientClear
-    case view005, view01, view02, view05, view1, view1in1, view1in1group, fill001, fill0005, fill0, plain01, plain1, nilHit, nilHitChild
-    case viewP10, viewP15, viewP20, viewP30, viewP50, viewP70, viewP90, viewP100, groupG10, groupG15, groupG20, groupG30, groupG50, groupG70, groupG90, groupG100
-}
-
-struct Tap: ViewModifier {
-    let on: Bool
-    let counts: Counts
-    func body(content: Content) -> some View {
-        if on { content.onTapGesture { counts.cover += 1 } } else { content }
-    }
-}
-
-@MainActor func cover(_ kind: Cover, _ tap: Tap) -> AnyView {
-    let stack = VStack(spacing: 0) {
-        Text("our cover")
-        Color.green
-    }
+@MainActor func controlView(_ kind: Control, _ seen: Seen) -> AnyView {
     switch kind {
-    case .view005: return AnyView(stack.modifier(tap).opacity(0.005))
-    case .view01: return AnyView(stack.modifier(tap).opacity(0.01))
-    case .view02: return AnyView(stack.modifier(tap).opacity(0.02))
-    case .view05: return AnyView(stack.modifier(tap).opacity(0.05))
-    case .view1: return AnyView(stack.modifier(tap).opacity(0.1))
-    case .view1in1: return AnyView(ZStack { stack.modifier(tap).opacity(0.1) }.opacity(0.1))
-    case .view1in1group:
-        return AnyView(ZStack { stack.modifier(tap).opacity(0.1) }.compositingGroup().opacity(0.1))
-    case .fill001: return AnyView(Color.red.opacity(0.001).modifier(tap))
-    case .fill0005: return AnyView(Color.red.opacity(0.0005).modifier(tap))
-    case .fill0: return AnyView(Color.red.opacity(0).modifier(tap))
-    case .plain01: return AnyView(Plain().modifier(tap).opacity(0.01))
-    case .plain1: return AnyView(Plain().modifier(tap).opacity(0.1))
-    case .nilHit: return AnyView(NoHit(child: false).modifier(tap))
-    case .nilHitChild: return AnyView(NoHit(child: true).modifier(tap))
-    case .none: return AnyView(EmptyView())
-    case .viewP10: return AnyView(Plain().modifier(tap).opacity(0.1))
-    case .groupG10: return AnyView(stack.modifier(tap).opacity(0.1))
-    case .viewP15: return AnyView(Plain().modifier(tap).opacity(0.15))
-    case .groupG15: return AnyView(stack.modifier(tap).opacity(0.15))
-    case .viewP20: return AnyView(Plain().modifier(tap).opacity(0.2))
-    case .groupG20: return AnyView(stack.modifier(tap).opacity(0.2))
-    case .viewP30: return AnyView(Plain().modifier(tap).opacity(0.3))
-    case .groupG30: return AnyView(stack.modifier(tap).opacity(0.3))
-    case .viewP50: return AnyView(Plain().modifier(tap).opacity(0.5))
-    case .groupG50: return AnyView(stack.modifier(tap).opacity(0.5))
-    case .viewP70: return AnyView(Plain().modifier(tap).opacity(0.7))
-    case .groupG70: return AnyView(stack.modifier(tap).opacity(0.7))
-    case .viewP90: return AnyView(Plain().modifier(tap).opacity(0.9))
-    case .groupG90: return AnyView(stack.modifier(tap).opacity(0.9))
-    case .viewP100: return AnyView(Plain().modifier(tap).opacity(1))
-    case .groupG100: return AnyView(stack.modifier(tap).opacity(1))
-    case .opaqueWhite: return AnyView(Color.white.modifier(tap))
-    case .clear: return AnyView(Color.clear.modifier(tap))
-    case .clearShape: return AnyView(Color.clear.contentShape(Rectangle()).modifier(tap))
-    case .white0001: return AnyView(Color.white.opacity(0.001).modifier(tap))
-    case .red0: return AnyView(Color.red.opacity(0).modifier(tap))
-    case .stack0: return AnyView(stack.modifier(tap).opacity(0))
-    case .stack001: return AnyView(stack.modifier(tap).opacity(0.01))
-    case .composited0: return AnyView(stack.modifier(tap).compositingGroup().opacity(0))
-    case .colorNoHit: return AnyView(Color.red.modifier(tap).allowsHitTesting(false))
-    case .groupNoHitChildYes:
-        return AnyView(ZStack { Color.green.modifier(tap).allowsHitTesting(true) }.allowsHitTesting(false))
-    case .rectClear: return AnyView(Rectangle().fill(Color.clear).modifier(tap))
-    case .hidden: return AnyView(Color.red.modifier(tap).hidden())
-    case .plain: return AnyView(Plain().modifier(tap))
-    case .plainNoHit: return AnyView(Plain().modifier(tap).allowsHitTesting(false))
-    case .plain0: return AnyView(Plain().modifier(tap).opacity(0))
-    case .plainHidden: return AnyView(Plain().modifier(tap).hidden())
-    case .nestedClear: return AnyView(Nested(content: Color.clear).modifier(tap))
-    case .nestedEmpty: return AnyView(Nested(content: EmptyView()).modifier(tap))
-    case .nestedText:
-        let text = Text("our cover").frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        return AnyView(Nested(content: text).modifier(tap))
-    case .canvasEmpty: return AnyView(Canvas { _, _ in }.modifier(tap))
-    case .gradientClear:
-        let gradient = LinearGradient(colors: [.clear, .clear], startPoint: .top, endPoint: .bottom)
-        return AnyView(gradient.modifier(tap))
+    case .button:
+        return AnyView(Button(action: { seen.control = true }) { Color.orange.frame(width: 200, height: 60) }
+            .buttonStyle(.plain))
+    case .toggle:
+        let on = Binding<Bool>(get: { seen.on }, set: { seen.on = $0; seen.control = true })
+        return AnyView(Toggle("", isOn: on).labelsHidden())
+    case .slider:
+        let value = Binding<Double>(get: { seen.value }, set: { seen.value = $0; seen.control = true })
+        return AnyView(Slider(value: value, in: 0...1).frame(width: 200))
+    case .textField:
+        return AnyView(TextField("", text: .constant("our text")).frame(width: 200))
+    case .tapColor:
+        return AnyView(Color.red.frame(width: 200, height: 60).onTapGesture { seen.control = true })
+    case .nsButton:
+        return AnyView(PushButton(action: { seen.control = true }).frame(width: 200, height: 60))
     }
 }
 
-// From the top: a button 0..60, a card 60..200, then filler. The window is 300 by 240.
-struct Root: View {
-    let kind: Cover
-    let overlay: Bool
-    let tap: Bool
-    let counts: Counts
-
-    var scroll: some View {
-        ScrollView {
-            VStack(spacing: 0) {
-                Button(action: { counts.button += 1 }) {
-                    Color.orange.frame(width: 300, height: 60).contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                Rectangle().fill(Color.blue).frame(width: 300, height: 140)
-                    .onTapGesture { counts.card += 1 }
-                Color.gray.frame(width: 300, height: 1000)
-            }
-        }
-        .frame(width: 300, height: 240)
-    }
-
+struct Report: View {
+    let seen: Seen
     var body: some View {
-        let over = cover(kind, Tap(on: tap, counts: counts))
-        if overlay {
-            scroll.overlay { over }
-        } else {
-            ZStack {
-                scroll
-                over
+        GeometryReader { proxy in
+            Color.clear.onAppear { seen.coverFrame = proxy.frame(in: .global) }
+        }
+    }
+}
+
+struct Root: View {
+    let top: Top
+    let below: Below
+    let opacity: Double
+    let seen: Seen
+
+    @ViewBuilder var lower: some View {
+        switch below {
+        case .nothing:
+            EmptyView()
+        case .button:
+            Button(action: { seen.below = true }) { Color.blue.frame(width: 300, height: 240) }
+                .buttonStyle(.plain)
+        case .nsButton:
+            PushButton(action: { seen.below = true }).frame(width: 300, height: 240)
+        case .scroll:
+            ScrollView {
+                Color.blue.frame(width: 300, height: 1000).onTapGesture { seen.below = true }
             }
             .frame(width: 300, height: 240)
         }
+    }
+
+    var upper: AnyView {
+        switch top {
+        case .nothing: return AnyView(EmptyView())
+        case .control(let kind): return controlView(kind, seen)
+        case .color: return AnyView(Color.red.background(Report(seen: seen)))
+        case .text:
+            return AnyView(Text("MMMMM").font(.system(size: 60)).background(Report(seen: seen)))
+        }
+    }
+
+    var body: some View {
+        ZStack {
+            lower
+            // The view's opacity, not a color's alpha.
+            upper.opacity(opacity)
+        }
+        .frame(width: 300, height: 240)
     }
 }
 
@@ -170,15 +111,31 @@ struct Root: View {
 }
 
 @MainActor func findScrollView(_ view: NSView) -> NSScrollView? {
-    if let scroll = view as? NSScrollView { return scroll }
+    if let scroll = view as? NSScrollView, scroll.documentView.map({ $0.frame.height > 500 }) ?? false { return scroll }
     for subview in view.subviews {
         if let found = findScrollView(subview) { return found }
     }
     return nil
 }
 
+@MainActor func withWindow(_ root: Root, _ body: (NSWindow) -> Void) {
+    let window = NSWindow(contentRect: NSRect(x: 200, y: 200, width: 300, height: 240), styleMask: [.titled], backing: .buffered, defer: false)
+    window.isReleasedWhenClosed = false
+    window.contentView = NSHostingView(rootView: root)
+    window.setContentSize(NSSize(width: 300, height: 240))
+    window.makeKeyAndOrderFront(nil)
+    NSApp.activate(ignoringOtherApps: true)
+    window.contentView!.layoutSubtreeIfNeeded()
+    pump(0.5)
+    body(window)
+    window.orderOut(nil)
+    window.close()
+    pump(0.1)
+}
+
 var eventNumber = 0
 
+// Real events, through the application's queue.
 @MainActor func click(_ window: NSWindow, _ point: NSPoint) {
     eventNumber += 1
     for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
@@ -188,109 +145,105 @@ var eventNumber = 0
             pressure: type == .leftMouseDown ? 1 : 0)!
         NSApp.postEvent(event, atStart: false)
     }
-    pump(0.6)
+    pump(0.5)
 }
 
-@MainActor func wheelEvent(_ window: NSWindow, _ point: NSPoint) -> CGEvent {
+@MainActor func wheel(_ window: NSWindow, _ point: NSPoint) {
     let screen = window.convertPoint(toScreen: point)
     let event = CGEvent(scrollWheelEvent2Source: nil, units: .pixel, wheelCount: 1, wheel1: -40, wheel2: 0, wheel3: 0)!
     event.location = CGPoint(x: screen.x, y: NSScreen.screens[0].frame.height - screen.y)
-    event.setIntegerValueField(.mouseEventWindowUnderMousePointer, value: Int64(window.windowNumber))
-    event.setIntegerValueField(.mouseEventWindowUnderMousePointerThatCanHandleThisEvent, value: Int64(window.windowNumber))
-    return event
+    CGWarpMouseCursorPosition(event.location)
+    pump(0.1)
+    event.post(tap: .cghidEventTap)
+    pump(0.5)
 }
 
 @MainActor func yn(_ value: Bool) -> String { value ? "yes" : "no" }
 
-// `send`: the event goes to NSApp.sendEvent. `post`: it goes into the system event stream under the pointer.
-enum Wheel { case send, post }
-
-@MainActor func withCase(_ kind: Cover, overlay: Bool, tap: Bool, _ body: (NSWindow, NSScrollView, Counts) -> Void) {
-    let counts = Counts()
-    let window = NSWindow(contentRect: NSRect(x: 200, y: 200, width: 300, height: 240), styleMask: [.titled], backing: .buffered, defer: false)
-    window.isReleasedWhenClosed = false
-    window.contentView = NSHostingView(rootView: Root(kind: kind, overlay: overlay, tap: tap, counts: counts))
-    window.setContentSize(NSSize(width: 300, height: 240))
-    window.makeKeyAndOrderFront(nil)
-    NSApp.activate(ignoringOtherApps: true)
-    window.contentView!.layoutSubtreeIfNeeded()
-    pump(0.6)
-    if let scroll = findScrollView(window.contentView!) {
-        body(window, scroll, counts)
-    } else {
-        print("case=\(kind.rawValue) NO SCROLL VIEW")
-    }
-    window.orderOut(nil)
-    window.close()
-    pump(0.1)
-}
-
-@MainActor func scrolled(_ kind: Cover, overlay: Bool, tap: Bool, _ how: Wheel) -> String {
-    var answer = "?"
-    withCase(kind, overlay: overlay, tap: tap) { window, scroll, _ in
-        let point = NSPoint(x: 150, y: 120)
-        let before = scroll.contentView.bounds.origin.y
-        let event = wheelEvent(window, point)
-        var note = ""
-        switch how {
-        case .send:
-            let nsEvent = NSEvent(cgEvent: event)!
-            if nsEvent.window !== window || abs(nsEvent.locationInWindow.x - point.x) > 1 || abs(nsEvent.locationInWindow.y - point.y) > 1 {
-                note = "(event window \(nsEvent.window === window ? "ours" : "not ours") at \(nsEvent.locationInWindow))"
+@MainActor func measure(_ section: String, _ top: Top, _ name: String, _ below: Below, _ opacity: Double) {
+    // The slider starts at its left end, so the click is right of the middle for every case.
+    let point = NSPoint(x: 190, y: 120)
+    var line = "s=\(section) top=\(name) below=\(below.rawValue) opacity=\(opacity)"
+    let seen = Seen()
+    withWindow(Root(top: top, below: below, opacity: opacity, seen: seen)) { window in
+        let content = window.contentView!
+        let hit = content.superview!.hitTest(point)
+        let answer: String
+        if let hit {
+            if hit === content {
+                answer = "hostingView"
+            } else if let scroll = findScrollView(content), hit.isDescendant(of: scroll) {
+                answer = "inScroll"
+            } else {
+                answer = hit.isDescendant(of: content) ? "subview" : "outsideContent"
             }
-            NSApp.sendEvent(nsEvent)
-        case .post:
-            CGWarpMouseCursorPosition(event.location)
-            pump(0.1)
-            event.post(tap: .cghidEventTap)
+        } else {
+            answer = "nil"
         }
-        pump(0.6)
-        answer = yn(abs(scroll.contentView.bounds.origin.y - before) > 0.5) + note
+        line += " hit=\(answer) key=\(yn(window.isKeyWindow))"
+        window.makeFirstResponder(nil)
+        pump(0.1)
+        click(window, point)
+        var reacted = seen.control
+        if case .control(.textField) = top { reacted = window.firstResponder is NSText }
+        if case .control = top { line += " topReacts=\(yn(reacted))" }
+        if below != .nothing { line += " belowClicked=\(yn(seen.below))" }
+        switch top {
+        case .color, .text:
+            let frame = seen.coverFrame
+            let onCover = frame.contains(CGPoint(x: point.x, y: 240 - point.y))
+            line += " click=\(Int(point.x)),\(Int(240 - point.y)) cover=\(Int(frame.minX)),\(Int(frame.minY)),\(Int(frame.width))x\(Int(frame.height)) onCover=\(yn(onCover))"
+        default:
+            break
+        }
     }
-    return answer
+    if below == .scroll {
+        withWindow(Root(top: top, below: below, opacity: opacity, seen: Seen())) { window in
+            if let scroll = findScrollView(window.contentView!) {
+                let before = scroll.contentView.bounds.origin.y
+                wheel(window, point)
+                line += " wheelScrolls=\(yn(abs(scroll.contentView.bounds.origin.y - before) > 0.5))"
+            } else {
+                line += " wheelScrolls=noScrollView"
+            }
+        }
+    }
+    print(line)
 }
 
 @MainActor func run() {
-setvbuf(stdout, nil, _IOLBF, 0)
-let app = NSApplication.shared
-app.setActivationPolicy(.regular)
-app.finishLaunching()
-pump(1)
-print("trusted-for-posting=\(CGPreflightPostEventAccess())")
+    setvbuf(stdout, nil, _IOLBF, 0)
+    let app = NSApplication.shared
+    app.setActivationPolicy(.regular)
+    app.finishLaunching()
+    pump(1)
+    let probe = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 10, height: 10), styleMask: [.titled], backing: .buffered, defer: true)
+    print("trusted-for-posting=\(CGPreflightPostEventAccess()) windowOpaque=\(probe.isOpaque) windowAlpha=\(probe.alphaValue) (the hosting view is the content view, no layer settings)")
 
-let added: [Cover] = [.none, .viewP10, .viewP15, .viewP20, .viewP30, .viewP50, .viewP70, .viewP90, .viewP100, .groupG10, .groupG15, .groupG20, .groupG30, .groupG50, .groupG70, .groupG90, .groupG100]
-var cases: [(Cover, Bool, Bool)] = []
-for kind in added {
-    for overlay in [false, true] {
-        for tap in [false, true] where !(tap && kind == .none) {
-            cases.append((kind, overlay, tap))
+    // Controls of the harness.
+    for below in [Below.button, .nsButton, .scroll] {
+        measure("control", .nothing, "none", below, 1)
+    }
+    for control in Control.allCases {
+        for opacity in [0.001, 0.01, 0.1, 0.3, 0.5, 0.7, 1] {
+            measure("alone", .control(control), control.rawValue, .nothing, opacity)
         }
     }
-}
-for (kind, overlay, tap) in cases {
-            var line = "case=\(kind.rawValue) in=\(overlay ? "overlay" : "zstack") covertap=\(tap ? 1 : 0)"
-            nested = nil
-            withCase(kind, overlay: overlay, tap: tap) { window, scroll, counts in
-                let card = NSPoint(x: 150, y: 120)
-                if let nested, let parent = nested.superview {
-                    let alone = nested.hitTest(parent.convert(card, from: nil))
-                    line += " nestedAlone=\(alone == nil ? "nil" : alone === nested ? "itself" : "descendant")"
-                }
-                let hit = window.contentView!.superview!.hitTest(card)
-                line += " hitInScroll=\(yn(hit?.isDescendant(of: scroll) ?? false))"
-                line += " key=\(yn(window.isKeyWindow))"
-                click(window, NSPoint(x: 150, y: 210))
-                line += " button=\(yn(counts.button > 0))"
-                line += " coverAtButton=\(tap ? yn(counts.cover > 0) : "-")"
-                counts.cover = 0
-                click(window, card)
-                line += " card=\(yn(counts.card > 0))"
-                line += " coverAtCard=\(tap ? yn(counts.cover > 0) : "-")"
+    for control in Control.allCases {
+        for below in [Below.button, .scroll] {
+            for opacity in [0.3, 0.5, 1] {
+                measure("above", .control(control), control.rawValue, below, opacity)
             }
-            line += " wheelPost=\(scrolled(kind, overlay: overlay, tap: tap, .post))"
-            print(line)
-}
-print("done")
+        }
+    }
+    for (top, name) in [(Top.color, "color"), (Top.text, "text")] {
+        for below in [Below.nothing, .button, .nsButton, .scroll] {
+            for opacity in [0.01, 0.3, 0.5, 0.6, 0.7, 1] {
+                measure("cover", top, name, below, opacity)
+            }
+        }
+    }
+    print("done")
 }
 
 MainActor.assumeIsolated { run() }
