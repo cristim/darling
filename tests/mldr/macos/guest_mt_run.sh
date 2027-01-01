@@ -17,16 +17,17 @@ clang -arch x86_64 -O1 -static -nostdlib -ffreestanding -fno-stack-protector -fn
 
 fail=0
 # row, guest argument, exit status, line wanted on stderr
-for spec in pipe_block:p:0:'guest_threads made=2 ended=' tsd:t:0:'guest_threads made=5 ended=' main_ends:m:5:'guest_threads made=2 ended=1$' \
+for spec in pipe_block:p:0:'guest_threads made=2 ended=' tsd:t:0:'guest_threads made=5 ended=' main_ends:m:5:'guest_threads made=2 ended=0$' \
 	exit_worker:e:3:'guest_threads made=2 ended=0$' burst:b:0:'guest_threads made=364 ended=363$' checks:c:0:'guest_threads made='; do
 	IFS=: read -r row arg want line <<< "$spec"
 	[[ " ${ROWS:-pipe_block tsd main_ends exit_worker burst checks} " == *" $row "* ]] || continue
+	bad=0
 	for ((n = 0; n < ${REPEAT:-1}; n++)); do
 		rc=0; perl -e 'alarm 60; exec @ARGV' "$OUT/host/fex_host" --alarm 30 "$OUT/mt_raw" "$arg" > "$OUT/$row.out" 2> "$OUT/$row.err" || rc=$?
 		if [ "$rc" != "$want" ] || ! grep -q "^fex_host: $line" "$OUT/$row.err"; then
-			echo "FAIL $row: status $rc (want $want), run $n"; grep -v '^fex_host: span' "$OUT/$row.err" | tail -4; fail=1; break
+			echo "FAIL $row: status $rc (want $want), run $n"; grep -v '^fex_host: span' "$OUT/$row.err" | tail -4; fail=1; bad=1; break
 		fi
 	done
-	[ "$fail" != 0 ] || echo "ok $row"
+	[ "$bad" != 0 ] || echo "ok $row"
 done
 exit "$fail"

@@ -80,7 +80,7 @@ void cstart(struct thread *t, u64 port, void (*func)(struct thread *), u64 arg, 
 	func(t);
 	SYS(SYS_disable_threadsignal, 1, 0, 0);
 	store(&t->done, 1);
-	SYS(SYS_bsdthread_terminate, t->block, BLOCK, port);
+	SYS(SYS_bsdthread_terminate, t->block, STACK, port); /* the struct page stays: others read it */
 	CHECK(0, 63);
 }
 
