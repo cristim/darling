@@ -6,7 +6,9 @@
 // that dies by a signal means "not an object". A crash is reliable only for some bad values: "not an object" is
 // evidence, and an unexpected "something else" is no proof of an object.
 #import <AppKit/AppKit.h>
+#import <objc/runtime.h>
 #include <dlfcn.h>
+#include <fcntl.h>
 #include <mach-o/getsect.h>
 #include <mach/mach.h>
 #include <mach/mach_vm.h>
