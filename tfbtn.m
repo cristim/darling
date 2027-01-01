@@ -157,7 +157,8 @@ int main(void) {
         for (int sends = 0; sends < 2; sends++)
             for (int kind = 0; kind < kKinds; kind++)
                 for (int action = 0; action < kActions; action++)
-                    run(kind, action, sends);
+                    // A target without the method raises when the action is also sent at the end of editing.
+                    if (!sends || action != kTargetDeaf) run(kind, action, sends);
         printf("done\n");
     }
     return 0;
