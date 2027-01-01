@@ -222,6 +222,30 @@ struct OrderBar: View {
     }
 }
 
+// Views without an item around them, and pickers of other styles with a label.
+struct Radio: View {
+    @State var value = 1
+    var body: some View {
+        Picker(selection: $value) {
+            Text("one").tag(1)
+            Text("two").tag(2)
+        } label: { Text("our label").seen(as: "picker.label") }
+    }
+}
+
+struct OtherBar: View {
+    let kind: Int
+    var body: some View {
+        let page = Color.gray.frame(width: 900, height: 200)
+        switch kind {
+        case 0: page.toolbar { Press(); Press(tag: "second") }
+        case 1: page.toolbar { Press(); Spacer(); Press(tag: "second") }
+        case 2: page.toolbar { ToolbarItem { Radio().pickerStyle(.menu).seen(as: "picker") } }
+        default: page.toolbar { ToolbarItem { Radio().pickerStyle(.radioGroup).seen(as: "picker") } }
+        }
+    }
+}
+
 // MARK: - Showing them
 
 @MainActor func bar<Content: View>(_ name: String, _ root: Content) {
@@ -295,6 +319,7 @@ struct OrderBar: View {
     bar("group", GroupBar())
     for (kind, name) in ["twoItems", "emptyItem", "falseItem", "spacerItem"].enumerated() { bar(name, EmptyItems(kind: kind)) }
     bar("row", Row())
+    for (kind, name) in ["viewsTwo", "viewsSpacer", "menuPicker", "radioPicker"].enumerated() { bar(name, OtherBar(kind: kind)) }
     for order in Order.allCases { bar(order.rawValue, OrderBar(order: order)) }
 
     for which in Case.allCases.prefix(8) { plain(which.rawValue, which.content.fixedSize()) }
