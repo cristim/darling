@@ -1,0 +1,21 @@
+name: Version set numbers on a Mac
+
+# CI proof branch only. A small program of ours asks the exported dyld functions; prints numbers only.
+
+on:
+  push:
+    branches: ['ci-proof/version-sets-mac']
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: macos-26-intel
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Build and run
+        run: bash probe.sh
