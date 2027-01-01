@@ -285,6 +285,14 @@ int guest_mach_trap_words(const struct gmc *g, unsigned nr)
 	case 24: case 25: case 41: return 4 + w;
 	case 42: return 3 + w;
 	case 77: return 7;
+	case 91: return 0;
+	case 33: case 34: case 36: case 92: return 1;
+	case 35: case 37: return 2;
+	case 38: return 3;
+	case 39: return 4;
+	case 90: return 1 + w;
+	case 93: return 2 + w;
+	case 94: return 2;
 	case 31: return 7;
 	case 32: return 8;
 	case 47: return 8;
@@ -327,7 +335,9 @@ uint64_t guest_mach_trap(struct gmc *g, unsigned nr, const uint64_t a[GMC_ARGS])
 	default:
 		if (guest_mach_trap_words(g, nr) < 0) gmc_die(g, "unsupported mach trap %u", nr);
 		if (nr >= 10 && nr <= 15) return (uint32_t)gmc_vm_trap(g, nr, &c);
+		if (nr >= 33 && nr <= 39) return (uint32_t)gmc_semaphore_trap(g, nr, &c);
 		if (nr == 31 || nr == 32 || nr == 47) return (uint32_t)gmc_msg_trap(g, nr, &c);
+		if (nr >= 90 && nr <= 94) return gmc_timer_trap(g, nr, &c);
 		return (uint32_t)port_trap(g, nr, &c);
 	}
 }

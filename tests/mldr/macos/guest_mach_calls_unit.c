@@ -321,6 +321,69 @@ static void thread_rows(struct gmc *g)
 	}
 }
 
+/* A MIG call as the guest's libsystem_kernel sends it: NDR, then words; the reply lands in the same buffer. */
+static kern_return_t mig(struct gmc *g, uint64_t buf, mach_port_name_t to, uint32_t id, const uint32_t *args, unsigned n)
+{
+	const mach_port_name_t reply = (mach_port_name_t)T(g, 26);
+	const uint32_t size = 32 + 4 * n;
+	header(g, buf, MACH_MSGH_BITS(MACH_MSG_TYPE_COPY_SEND, MACH_MSG_TYPE_MAKE_SEND_ONCE), size, to, reply, id);
+	for (unsigned i = 0; i < n; i++) put(g, buf + 32 + 4 * i, args[i], 4);
+	return msg(g, buf, MACH_SEND_MSG | MACH_RCV_MSG, size, 512, reply, 0);
+}
+
+static void kernel_rows(struct gmc *g)
+{
+	const uint64_t buf = gmalloc(4096);
+	const mach_port_name_t task = mach_task_self(), hostp = (mach_port_name_t)T(g, 29);
+	const uint32_t basic[] = { HOST_BASIC_INFO, HOST_BASIC_INFO_COUNT };
+	CHECK(mig(g, buf, hostp, 200, basic, 2) == MACH_MSG_SUCCESS);
+	CHECK(get(g, buf + 20, 4) == 300 && get(g, buf + 32, 4) == KERN_SUCCESS);
+	struct host_basic_info want;
+	mach_msg_type_number_t n = HOST_BASIC_INFO_COUNT;
+	host_info(hostp, HOST_BASIC_INFO, (host_info_t)&want, &n);
+	/* count at 36, then the words */
+	CHECK(get(g, buf + 36, 4) == n && get(g, buf + 40, 4) == (uint32_t)want.max_cpus);
+	CHECK(get(g, buf + 40 + 12, 4) == (g->abi == GM_ABI_PPC ? CPU_TYPE_POWERPC : CPU_TYPE_X86));
+	CHECK(get(g, buf + 40 + 40, 8) == want.max_mem);
+	CHECK(mig(g, buf, hostp, 202, NULL, 0) == MACH_MSG_SUCCESS && get(g, buf + 36, 4) == 4096);
+	/* a semaphore: made by a message, waited on by traps */
+	const uint32_t sem[] = { SYNC_POLICY_FIFO, 1 };
+	CHECK(mig(g, buf, task, 3418, sem, 2) == MACH_MSG_SUCCESS && get(g, buf + 20, 4) == 3518 && get(g, buf + 24, 4) == 1);
+	const mach_port_name_t s = (mach_port_name_t)get(g, buf + 28, 4);
+	CHECK(T(g, 38, s, 1, 0) == KERN_SUCCESS);
+	CHECK(T(g, 38, s, 0, 1000) == KERN_OPERATION_TIMED_OUT);
+	CHECK(T(g, 33, s) == KERN_SUCCESS && T(g, 36, s) == KERN_SUCCESS);
+	semaphore_t mine;
+	CHECK(semaphore_create(task, &mine, SYNC_POLICY_FIFO, 0) == KERN_SUCCESS);
+	CHECK(T(g, 33, mine) == KERN_INVALID_NAME);
+	semaphore_destroy(task, mine);
+	const uint32_t which[] = { TASK_BOOTSTRAP_PORT };
+	CHECK(mig(g, buf, task, 3409, which, 1) == MACH_MSG_SUCCESS && get(g, buf + 28, 4) != 0);
+	CHECK(gmc_kind_of(g, (mach_port_name_t)get(g, buf + 28, 4)) == GMC_BOOTSTRAP);
+	const mach_port_name_t p = guest_port(g);
+	const uint32_t refs[] = { p, MACH_PORT_RIGHT_SEND };
+	CHECK(mig(g, buf, task, 3207, refs, 2) == MACH_MSG_SUCCESS && get(g, buf + 36, 4) == 1);
+	const uint32_t limit[] = { p, MACH_PORT_LIMITS_INFO, 1, 11 };
+	CHECK(mig(g, buf, task, 3218, limit, 4) == MACH_MSG_SUCCESS && get(g, buf + 32, 4) == KERN_SUCCESS);
+	struct mach_port_limits lim = { 0 };
+	n = MACH_PORT_LIMITS_INFO_COUNT;
+	CHECK(mach_port_get_attributes(task, p, MACH_PORT_LIMITS_INFO, (mach_port_info_t)&lim, &n) == KERN_SUCCESS && lim.mpl_qlimit == 11);
+}
+
+/* an id the module does not know ends the guest */
+static void unknown_rows(struct gmc *g)
+{
+	const uint64_t buf = gmalloc(4096);
+	const pid_t child = fork();
+	if (child == 0) {
+		struct gmc *mine = guest_mach_new(&gs, g->abi);
+		mig(mine, buf, mach_task_self(), 3402 /* task_threads */, NULL, 0);
+		_exit(0);
+	}
+	int status = 0;
+	CHECK(waitpid(child, &status, 0) == child && WIFEXITED(status) && WEXITSTATUS(status) == 70);
+}
+
 static void self_rows(struct gmc *g, enum guest_mach_abi abi)
 {
 	const mach_port_t task = mach_task_self();
@@ -360,6 +423,8 @@ int main(void)
 		if (abis[i] == GM_ABI_X86_64) msg2_rows(g);
 		interrupt_rows(g);
 		thread_rows(g);
+		kernel_rows(g);
+		unknown_rows(g);
 		guest_mach_free(g);
 	}
 	printf("guest_mach_calls_unit: %d failed\n", g_fail);

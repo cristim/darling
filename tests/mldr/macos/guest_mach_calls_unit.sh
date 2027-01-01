@@ -9,7 +9,7 @@ SRC="$REPO/src/startup/mldr/macos"
 . "$SRC/host/host_arch.sh"
 OUT="${OUT:-$REPO/build-macos/tests}/guest_mach_calls"
 mkdir -p "$OUT"
-FILES=(guest_mach_calls.c guest_mach_vm.c guest_mach_msg.c guest_mach.c gmem.c guest_sys.c winalloc.c)
+FILES=(guest_mach_calls.c guest_mach_vm.c guest_mach_sync.c guest_mach_msg.c guest_mach_kmsg.c guest_mach.c gmem.c guest_sys.c winalloc.c)
 unit() { # SRC_DIR NAME: build against that source dir and run; output in $OUT/NAME.out
 	local objs=() f
 	for f in "${FILES[@]}"; do
@@ -56,5 +56,8 @@ probe dest_unchecked guest_mach_msg.c 'if (to == GMC_NONE) goto out;' '(void)0;'
 probe rights_unchecked guest_mach_msg.c 'if (c.bad) {' 'if (0) {'
 probe msg2_header guest_mach_msg.c 'if (m->hdr) {' 'if (0) {'
 probe retried_in_host guest_mach_msg.c 'MACH_RCV_MSG | MACH_RCV_INTERRUPT |' 'MACH_RCV_MSG |'
+probe reply_id guest_mach_kmsg.c 'gmc_store(g, out + 20, id + 100, 4);' 'gmc_store(g, out + 20, id, 4);'
+probe cpu_type guest_mach_kmsg.c 'info[3] = g->abi' '(void)g->abi; if (0) info[3] = g->abi'
+probe no_name_check guest_mach_sync.c 'if (!gmc_has(g, a) || !gmc_has(g, b)) return KERN_INVALID_NAME;' '(void)0;'
 [ "$nfail" = 0 ] || { echo "FAIL: $nfail planted defects were not caught"; exit 6; }
 echo "guest_mach_calls_unit OK"

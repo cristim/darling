@@ -49,6 +49,8 @@ void gmc_prune(struct gmc *g, mach_port_name_t name); /* after a drop: forget a 
 
 /* The trap families in their own files; c stands before the first argument word. */
 kern_return_t gmc_vm_trap(struct gmc *g, unsigned nr, struct gmc_args *c);
+kern_return_t gmc_semaphore_trap(struct gmc *g, unsigned nr, struct gmc_args *c);
+uint64_t gmc_timer_trap(struct gmc *g, unsigned nr, struct gmc_args *c);
 /* The same memory rules for the traps and for the kernel messages that ask for the same. */
 kern_return_t gmc_vm_map(struct gmc *g, uint64_t *io, uint64_t len, uint64_t mask, uint64_t flags, unsigned prot);
 kern_return_t gmc_vm_deallocate(struct gmc *g, uint64_t addr, uint64_t len);

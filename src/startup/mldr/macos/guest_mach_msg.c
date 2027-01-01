@@ -233,8 +233,11 @@ static kern_return_t call(struct gmc *g, const struct msg_call *m)
 	if (to == GMC_NONE) goto out;
 	kr = MACH_SEND_INVALID_REPLY;
 	if (!gmc_has(g, local) || reply == GMC_TASK || reply == GMC_THREAD || reply == GMC_HOST) goto out;
-	if (to == GMC_TASK || to == GMC_THREAD || to == GMC_HOST || to == GMC_CLOCK)
-		gmc_die(g, "mach_msg: kernel calls are not served yet");
+	if (to == GMC_TASK || to == GMC_THREAD || to == GMC_HOST || to == GMC_CLOCK) {
+		if (!rcv || m->rcv_name != local) gmc_die(g, "mach_msg: a kernel call without a receive of its reply is not served");
+		kr = gmc_kernel_call(g, to, gmsg, m->send_size, m->rmsg, m->rcv_size);
+		goto out;
+	}
 	kr = send_host(g, m, gmsg);
 	if (!kr && rcv) kr = receive(g, m);
 out:

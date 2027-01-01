@@ -883,3 +883,9 @@ Clean-room GPL-3.0-only work; zero APSL-2.0 source, zero private SDK headers, ze
 - Numbers and argument order: XNU `bsd/kern/syscalls.master`; sysctl MIB numbers, `proc_info` call and flavor numbers,
   `CS_OPS_STATUS`, signal numbers and `struct __sigaction`: XNU public headers (facts only).
 - Version strings: Darling's `emulation/CMakeLists.txt` (26.4, 25.4.0, 25E246).
+
+## Guest Mach calls (guest_mach_calls.c and guest_mach_*.c)
+
+Facts only, no code copied. Trap numbers and argument order: XNU `osfmk/mach/syscall_sw.h`, `mach_traps.h`, and for
+mach_msg2 `osfmk/mach/message.h` with `libsyscall/mach/mach_msg.c` (published sources). MIG message ids and field
+order: the public `.defs` files of the SDK, run through `mig` to read the ids. Nothing was disassembled.
