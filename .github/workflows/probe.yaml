@@ -1,0 +1,35 @@
+name: Clicks on nested containers on a Mac
+
+# CI proof branch only. Public SwiftUI and AppKit API on our own views; prints yes or no and numbers.
+
+on:
+  push:
+    branches: ['ci-proof/swiftui-nested-mac']
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: macos-26-intel
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Build and run
+        run: |
+          sw_vers
+          swiftc -swift-version 5 -parse-as-library nested.swift -o g26
+          for v in 14 15; do
+            vtool -set-build-version macos 14.0 $v.0 -replace -output g$v g26
+            codesign -f -s - g$v
+          done
+          for p in g14 g15 g26; do
+            vtool -show-build $p | grep sdk | sed "s/^/$p: /"
+            for inner in plain scroll list navigation hsplit tab inspector disabled control; do
+              ./$p $inner | sed "s/^/$p: /"
+              echo "$p $inner rc ${PIPESTATUS[0]}"
+            done
+            echo "$p: done"
+          done
