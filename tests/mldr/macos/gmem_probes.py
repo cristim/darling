@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-only
-"""Mutation probes for mldr/gmem.c: every mutant must fail tests/gmem_run.sh (nonzero exit, crash or timeout).
-Run with python3 -I. Exit 1 if the baseline fails or any mutant survives."""
-import os, shutil, subprocess, sys, tempfile
+"""Mutation probes for mldr/gmem.c: every mutant must fail tests/gmem_run.sh (nonzero exit or crash). A timeout, the test's
+own alarm included, is no verdict: run once more, then reported. Run with python3 -I. Exit 1 if the baseline fails or any
+mutant survives or has no verdict."""
+import os, shutil, signal, subprocess, sys, tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 MLDR = os.path.join(HERE, "..", "..", "..", "src", "startup", "mldr", "macos")
@@ -121,11 +122,14 @@ def run(srcdir, out, only=None):
     env = dict(os.environ, GMEM_DIR=srcdir, OUT=out)
     if only:
         env["GMEM_TEST"] = only
-    try:
-        p = subprocess.run([os.path.join(HERE, "gmem_run.sh")], env=env, capture_output=True, text=True, timeout=300)  # two builds and two runs, on a loaded machine
-    except subprocess.TimeoutExpired:
-        return "timeout", ""
-    return p.returncode, (p.stdout + p.stderr).strip().splitlines()[-1:] 
+    for _ in range(2):
+        try:
+            p = subprocess.run([os.path.join(HERE, "gmem_run.sh")], env=env, capture_output=True, text=True, timeout=300)  # two builds and two runs, on a loaded machine
+        except subprocess.TimeoutExpired:
+            continue
+        if p.returncode != 128 + signal.SIGALRM:
+            return p.returncode, (p.stdout + p.stderr).strip().splitlines()[-1:]
+    return "timeout", ""
 
 def main():
     tmp = tempfile.mkdtemp(prefix="gmem_probes_")
@@ -144,15 +148,17 @@ def main():
                 print("BAD PROBE %-40s pattern occurs %d times" % (name, n)); return 2
             open(os.path.join(d, "gmem.c"), "w").write(SRC.replace(old, new))
             rc, tail = run(d, os.path.join(tmp, "m%d" % i))
-            killed = rc != 0
-            print("%-7s %s" % ("killed" if killed else "SURVIVED", name))
+            killed = rc not in (0, "timeout")
+            print("%-7s %s" % ("killed" if killed else "NO VERDICT" if rc else "SURVIVED", name))
             if not killed: survivors.append(name)
         for i, (name, old, new, test) in enumerate(T):
             if SRC.count(old) != 1:
                 print("BAD PROBE %-40s pattern occurs %d times" % (name, SRC.count(old))); return 2
             open(os.path.join(d, "gmem.c"), "w").write(SRC.replace(old, new))
-            red = sum(run(d, os.path.join(tmp, "t%d" % i), test)[0] != 0 for _ in range(5))
-            print("%-7s %-44s %s red %d/5" % ("killed" if red == 5 else "SURVIVED", name, test, red), flush=True)
+            rcs = [run(d, os.path.join(tmp, "t%d" % i), test)[0] for _ in range(5)]
+            red = sum(rc not in (0, "timeout") for rc in rcs)
+            word = "killed" if red == 5 else "NO VERDICT" if "timeout" in rcs else "SURVIVED"
+            print("%-7s %-44s %s red %d/5" % (word, name, test, red), flush=True)
             if red != 5: survivors.append(name)
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
