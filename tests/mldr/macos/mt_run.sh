@@ -64,9 +64,9 @@ sed -e 's/^SysResult bsd_call(.*/#include "mt_hooks.inc"\
   mt_start();/' \
 	-e 's/^  if ((option \& MACH_RCV_MSG) \&\& kr == KERN_SUCCESS) {$/  mt_after_rcv(option, msg_addr, kr);\
 &/' \
-	-e 's/^  if (!write_guest_mem(args\[1\], \&out, 4)) {.*/  mt_before_copyout(args[1]);\
+	-e 's/^  if (!write_guest_mem(args\[1\], \&out, 4)[^{]*{.*/  mt_before_copyout(args[1]);\
 &/' \
-	-e 's/^      if (!write_guest_mem(args\[2\], \&v, 4)) {.*/      mt_before_copyout(args[2]);\
+	-e 's/^      if (!write_guest_mem(args\[2\], \&v, 4)[^{]*{.*/      mt_before_copyout(args[2]);\
 &/' "$HOST_SRC" >"$OUT/hooks/hooked.cpp"
 [ "$(grep -cE 'mt_hooks\.inc|mt_note\(|^  mt_start\(\);$|mt_after_rcv\(|mt_before_copyout\(|mt_protect\(|mt_unmap\(|= mt_invalidate;|mt_other_thread\(' "$OUT/hooks/hooked.cpp")" = 10 ] || { echo "FAIL: the thread hooks did not apply"; exit 1; }
 host_build "$OUT/hooks" "$OUT/hooks/hooked.cpp"
