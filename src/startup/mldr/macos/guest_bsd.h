@@ -265,6 +265,17 @@ static inline void guest_bsd_abort(struct guest_bsd *b, uint32_t space, uint64_t
 	b->gs->die_fn("guest aborted: namespace %u code %llu: %s", space, (unsigned long long)code, why);
 }
 
+/* fcntl commands of a dynamic linker about code signatures and read-ahead, which a guest's files do not need: 1 with
+ * *err set. 97 F_ADDFILESIGS_RETURN: "not supported", after which dyld takes the whole file as covered. */
+static inline int guest_bsd_fcntl(int cmd, int *err)
+{
+	switch (cmd) {
+	case 97: *err = ENOTSUP; return 1;
+	case 44: case 48: case 98: case 101: *err = 0; return 1; /* RDADVISE, NOCACHE, CHECK_LV, SPECULATIVE_READ */
+	default: return 0;
+	}
+}
+
 /* false: not one of these calls. nr is the number without its class, a the six argument registers. */
 static inline bool guest_bsd_call(struct guest_bsd *b, uint64_t nr, const uint64_t *a, uint64_t *ret, int *err)
 {

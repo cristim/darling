@@ -406,6 +406,8 @@ SysResult bsd_call(uint64_t nr, const uint64_t* a, uint64_t pc) {
   if (!g_macho && nr != kSysExit && nr != kSysWrite && nr != kSysMprotect)
     die("unsupported guest syscall 0x%llx at %s 0x%llx", (unsigned long long)(g_is32 ? nr : (kBsdClass | nr)), g_is32 ? "eip" : "rip", (unsigned long long)pc);
   if (g_bsd.gs) nr = guest_bsd_alias(nr);
+  int derr = 0;
+  if (g_bsd.gs && nr == kSysFcntl && guest_bsd_fcntl(static_cast<int>(a1), &derr)) return {derr, 0, 0};
   switch (nr) {
   case kSysExit:
     // 70 is the harness's own failure status, so a guest may not exit with it
