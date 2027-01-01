@@ -1,0 +1,31 @@
+name: Edge cases of lazy rows on a Mac
+
+# CI proof branch only. Public SwiftUI and AppKit API on our own views; prints row numbers and our own event letters.
+
+on:
+  push:
+    branches: ['ci-proof/lazy-appear2-mac']
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: macos-26-intel
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Build and run
+        run: |
+          sw_vers
+          swiftc -w -swift-version 5 main.swift -o probe26 > build.log 2>&1 || { grep -o 'main.swift:[0-9]*:[0-9]*: error' build.log; exit 1; }
+          vtool -set-build-version macos 14.0 14.0 -replace -output probe14 probe26
+          codesign -f -s - probe14
+          for run in 1 2 3; do
+            for p in probe26 probe14; do
+              ./$p | sed "s/^/$p.$run: /"
+              echo "$p.$run rc ${PIPESTATUS[0]}"
+            done
+          done
