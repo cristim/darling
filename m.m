@@ -225,7 +225,7 @@ static void view(void)
     STEP("low on 0", low, 0, [v goToRect:low onPage:[d pageAtIndex:0]]);
     STEP("low on 2", low, 2, [v goToRect:low onPage:[d pageAtIndex:2]]);
     STEP("nil page", low, 2, [v goToRect:high onPage:(PDFPage * _Nonnull)nil]);
-    STEP("foreign page", low, 2, [v goToRect:high onPage:[pages() pageAtIndex:0]]);
+    STEP("foreign page", low, 2, [v goToRect:high onPage:[book() pageAtIndex:0]]);
     STEP("null rect", low, 2, [v goToRect:NSRectFromCGRect(CGRectNull) onPage:[d pageAtIndex:0]]);
     STEP("infinite rect", low, 2, [v goToRect:NSRectFromCGRect(CGRectInfinite) onPage:[d pageAtIndex:0]]);
     STEP("nan rect", low, 2, [v goToRect:NSMakeRect(NAN, 0, 10, 10) onPage:[d pageAtIndex:0]]);
