@@ -46,6 +46,7 @@ enum Cover: String, CaseIterable {
     case groupNoHitChildYes, rectClear, hidden, plain, plainNoHit, plain0, plainHidden
     case nestedClear, nestedEmpty, nestedText, canvasEmpty, gradientClear
     case view005, view01, view02, view05, view1, view1in1, view1in1group, fill001, fill0005, fill0, plain01, plain1, nilHit, nilHitChild
+    case viewP10, viewP15, viewP20, viewP30, viewP50, viewP70, viewP90, viewP100, groupG10, groupG15, groupG20, groupG30, groupG50, groupG70, groupG90, groupG100
 }
 
 struct Tap: ViewModifier {
@@ -78,6 +79,22 @@ struct Tap: ViewModifier {
     case .nilHit: return AnyView(NoHit(child: false).modifier(tap))
     case .nilHitChild: return AnyView(NoHit(child: true).modifier(tap))
     case .none: return AnyView(EmptyView())
+    case .viewP10: return AnyView(Plain().modifier(tap).opacity(0.1))
+    case .groupG10: return AnyView(stack.modifier(tap).opacity(0.1))
+    case .viewP15: return AnyView(Plain().modifier(tap).opacity(0.15))
+    case .groupG15: return AnyView(stack.modifier(tap).opacity(0.15))
+    case .viewP20: return AnyView(Plain().modifier(tap).opacity(0.2))
+    case .groupG20: return AnyView(stack.modifier(tap).opacity(0.2))
+    case .viewP30: return AnyView(Plain().modifier(tap).opacity(0.3))
+    case .groupG30: return AnyView(stack.modifier(tap).opacity(0.3))
+    case .viewP50: return AnyView(Plain().modifier(tap).opacity(0.5))
+    case .groupG50: return AnyView(stack.modifier(tap).opacity(0.5))
+    case .viewP70: return AnyView(Plain().modifier(tap).opacity(0.7))
+    case .groupG70: return AnyView(stack.modifier(tap).opacity(0.7))
+    case .viewP90: return AnyView(Plain().modifier(tap).opacity(0.9))
+    case .groupG90: return AnyView(stack.modifier(tap).opacity(0.9))
+    case .viewP100: return AnyView(Plain().modifier(tap).opacity(1))
+    case .groupG100: return AnyView(stack.modifier(tap).opacity(1))
     case .opaqueWhite: return AnyView(Color.white.modifier(tap))
     case .clear: return AnyView(Color.clear.modifier(tap))
     case .clearShape: return AnyView(Color.clear.contentShape(Rectangle()).modifier(tap))
@@ -241,7 +258,7 @@ app.finishLaunching()
 pump(1)
 print("trusted-for-posting=\(CGPreflightPostEventAccess())")
 
-let added: [Cover] = [.none, .opaqueWhite, .nilHit, .nilHitChild, .plain, .clear]
+let added: [Cover] = [.none, .viewP10, .viewP15, .viewP20, .viewP30, .viewP50, .viewP70, .viewP90, .viewP100, .groupG10, .groupG15, .groupG20, .groupG30, .groupG50, .groupG70, .groupG90, .groupG100]
 var cases: [(Cover, Bool, Bool)] = []
 for kind in added {
     for overlay in [false, true] {
