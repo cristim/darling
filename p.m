@@ -1,55 +1,46 @@
-// A question: what does a revert of an NSDocument do to its undo stack on macOS? Public API, our own
-// subclass. It prints numbers and booleans only.
+// Second question: a redo stack across a revert, documents that only take data at a symbolic link, and saves of a
+// file with the Locked flag. Public API, our own subclasses. It prints numbers and booleans only.
 #import <Cocoa/Cocoa.h>
-#include <objc/runtime.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/stat.h>
 #include <unistd.h>
 
-static int asked, undone, setManagerCalls;
-static int failRead, cancelRead, registerInRead;
+static int writes, failRead;
 
 @interface PDocument : NSDocument
 - (void)act:(id)object;
 @end
 
 @implementation PDocument
-+ (BOOL)autosavesInPlace { return NO; }
++ (BOOL)autosavesInPlace { return YES; }
 - (NSData *)dataOfType:(NSString *)type error:(NSError **)error
 {
+    writes++;
     return [@"ours" dataUsingEncoding: NSUTF8StringEncoding];
 }
 - (BOOL)readFromData:(NSData *)data ofType:(NSString *)type error:(NSError **)error
 {
-    if (registerInRead)
-        [[self undoManager] registerUndoWithTarget: self selector: @selector(act:) object: nil];
     if (failRead && error != NULL)
-        *error = [NSError errorWithDomain: NSCocoaErrorDomain
-            code: cancelRead ? NSUserCancelledError : NSFileReadCorruptFileError userInfo: nil];
+        *error = [NSError errorWithDomain: NSCocoaErrorDomain code: NSFileReadCorruptFileError userInfo: nil];
     return !failRead;
 }
-- (void)setUndoManager:(NSUndoManager *)manager
-{
-    setManagerCalls++;
-    [super setUndoManager: manager];
-}
 - (BOOL)presentError:(NSError *)error { return NO; }
-- (void)act:(id)object { undone++; }
+- (void)act:(id)object
+{
+    [[self undoManager] registerUndoWithTarget: self selector: @selector(act:) object: nil];
+}
 @end
 
-static NSModalResponse alertRun(id self, SEL _cmd)
-{
-    asked++;
-    return NSAlertFirstButtonReturn;
-}
+// Reads only with the old method that takes data.
+@interface POldReader : NSDocument
+@end
 
-static void alertSheet(id self, SEL _cmd, id window, void (^handler)(NSModalResponse))
-{
-    asked++;
-    if (handler != nil)
-        handler(NSAlertFirstButtonReturn);
-}
+@implementation POldReader
+- (BOOL)loadDataRepresentation:(NSData *)data ofType:(NSString *)type { return YES; }
+- (NSData *)dataRepresentationOfType:(NSString *)type { return [@"ours" dataUsingEncoding: NSUTF8StringEncoding]; }
+@end
 
 static void spin(NSTimeInterval seconds)
 {
@@ -58,100 +49,83 @@ static void spin(NSTimeInterval seconds)
         [[NSRunLoop currentRunLoop] runMode: NSDefaultRunLoopMode beforeDate: limit];
 }
 
-static void state(PDocument *document, NSUndoManager *manager, const char *when)
-{
-    // Read before canRedo, which posts a checkpoint.
-    long level = (long) [manager groupingLevel];
-    printf("p: %s: level %ld, canUndo %d, canRedo %d, edited %d, same manager %d\n", when, level,
-        [manager canUndo], [manager canRedo], [document isDocumentEdited], [document undoManager] == manager);
-}
-
-// manager default|own; result ok|fail|cancel; how url|saved; stack open|closed|redo|during|groups
-static void reverting(const char *who, const char *result, const char *how, const char *stack, NSString *path)
+static void redo(const char *result, NSString *path)
 {
     PDocument *document = [[[PDocument alloc] init] autorelease];
     NSURL *url = [NSURL fileURLWithPath: path];
-    printf("p: saved %d\n", [document saveToURL: url ofType: @"public.plain-text" forSaveOperation: NSSaveOperation
-        error: NULL]);
-    if (strcmp(who, "own") == 0)
-        [document setUndoManager: [[[NSUndoManager alloc] init] autorelease]];
+    [document saveToURL: url ofType: @"public.plain-text" forSaveOperation: NSSaveOperation error: NULL];
     NSUndoManager *manager = [document undoManager];
+    [manager registerUndoWithTarget: document selector: @selector(act:) object: nil];
     spin(0.2);
-    printf("p: fresh: level %ld, groupsByEvent %d\n", (long) [manager groupingLevel], [manager groupsByEvent]);
-    if (strcmp(stack, "groups") == 0) {
-        [manager beginUndoGrouping];
-        [manager registerUndoWithTarget: document selector: @selector(act:) object: nil];
-        [manager beginUndoGrouping];
-        [manager registerUndoWithTarget: document selector: @selector(act:) object: nil];
-    } else if (strcmp(stack, "during") != 0) {
-        [manager registerUndoWithTarget: document selector: @selector(act:) object: nil];
-    }
-    if (strcmp(stack, "closed") == 0 || strcmp(stack, "redo") == 0)
-        spin(0.2);
-    if (strcmp(stack, "redo") == 0) {
-        [manager undo];
-        spin(0.2);
-    }
-    state(document, manager, "before");
-
-    failRead = strcmp(result, "ok") != 0;
-    cancelRead = strcmp(result, "cancel") == 0;
-    registerInRead = strcmp(stack, "during") == 0;
-    asked = undone = setManagerCalls = 0;
-    if (strcmp(how, "saved") == 0) {
-        [document revertDocumentToSaved: nil];
-    } else {
-        NSError *error = nil;
-        printf("p: returned %d\n", [document revertToContentsOfURL: url ofType: @"public.plain-text" error: &error]);
-    }
-    registerInRead = 0;
-    printf("p: asked %d, setUndoManager calls %d\n", asked, setManagerCalls);
-    state(document, manager, "after");
+    [manager undo];
     spin(0.2);
-    state(document, manager, "later");
-    if ([manager canUndo]) {
-        [manager undo];
-        spin(0.2);
-        printf("p: undo ran actions %d\n", undone);
-        state(document, manager, "after undo");
-    }
-}
-
-// A document whose undo manager was never asked for.
-static void untouched(const char *result, NSString *path)
-{
-    PDocument *document = [[[PDocument alloc] init] autorelease];
-    NSURL *url = [NSURL fileURLWithPath: path];
-    [@"ours" writeToFile: path atomically: NO encoding: NSUTF8StringEncoding error: NULL];
+    printf("p: before: canUndo %d, canRedo %d, edited %d\n", [manager canUndo], [manager canRedo],
+        [document isDocumentEdited]);
     failRead = strcmp(result, "ok") != 0;
-    setManagerCalls = 0;
     printf("p: returned %d\n", [document revertToContentsOfURL: url ofType: @"public.plain-text" error: NULL]);
-    printf("p: hasUndoManager %d, setUndoManager calls %d\n", [document hasUndoManager], setManagerCalls);
+    printf("p: after: canUndo %d, canRedo %d, edited %d\n", [manager canUndo], [manager canRedo],
+        [document isDocumentEdited]);
 }
 
-// NSUndoManager alone: removeAllActions with groups open.
-static void manager(int byEvent, int depth)
+static void linked(const char *reader, NSString *folder)
 {
-    PDocument *target = [[[PDocument alloc] init] autorelease];
-    NSUndoManager *um = [[[NSUndoManager alloc] init] autorelease];
-    [um setGroupsByEvent: byEvent];
-    for (int i = 0; i < depth; i++) {
-        [um beginUndoGrouping];
-        [um registerUndoWithTarget: target selector: @selector(act:) object: nil];
-    }
-    long before = (long) [um groupingLevel];
-    [um disableUndoRegistration];
-    [um removeAllActions];
-    printf("p: level %ld then %ld, canUndo %d, registration %d\n", before, (long) [um groupingLevel], [um canUndo],
-        [um isUndoRegistrationEnabled]);
-    int raised = 0;
+    Class kind = strcmp(reader, "old") == 0 ? [POldReader class] : [PDocument class];
+    NSString *real = [folder stringByAppendingPathComponent: @"real.txt"];
+    NSString *link = [folder stringByAppendingPathComponent: @"link.txt"];
+    [@"theirs" writeToFile: real atomically: NO encoding: NSUTF8StringEncoding error: NULL];
+    symlink([real fileSystemRepresentation], [link fileSystemRepresentation]);
+    NSURL *url = [NSURL fileURLWithPath: link];
+    NSError *error = nil;
+    int opened = 0, reverted = 0, raised = 0;
     @try {
-        for (int i = 0; i < depth; i++)
-            [um endUndoGrouping];
+        opened = [[[kind alloc] initWithContentsOfURL: url ofType: @"public.plain-text" error: &error] autorelease] != nil;
     } @catch (NSException *e) {
         raised = 1;
     }
-    printf("p: ends raised %d, canUndo %d, level %ld\n", raised, [um canUndo], (long) [um groupingLevel]);
+    printf("p: open at a link: opened %d, raised %d, error %ld\n", opened, raised, (long) [error code]);
+    error = nil;
+    raised = 0;
+    NSDocument *document = [[[kind alloc] init] autorelease];
+    [document setFileURL: url];
+    @try {
+        reverted = [document revertToContentsOfURL: url ofType: @"public.plain-text" error: &error];
+    } @catch (NSException *e) {
+        raised = 1;
+    }
+    printf("p: revert at a link: returned %d, raised %d, error %ld\n", reverted, raised, (long) [error code]);
+}
+
+// operation save|autosave|saveas
+static void locked(const char *operation, NSString *folder)
+{
+    NSString *path = [folder stringByAppendingPathComponent: @"doc.txt"];
+    PDocument *document = [[[PDocument alloc] init] autorelease];
+    NSURL *url = [NSURL fileURLWithPath: path];
+    NSSaveOperationType kind = NSSaveOperation;
+    if (strcmp(operation, "saveas") == 0) {
+        kind = NSSaveAsOperation;
+    } else {
+        [document saveToURL: url ofType: @"public.plain-text" forSaveOperation: NSSaveOperation error: NULL];
+        [document updateChangeCount: NSChangeDone];
+        if (strcmp(operation, "autosave") == 0)
+            kind = NSAutosaveInPlaceOperation;
+    }
+    [@"theirs" writeToFile: path atomically: NO encoding: NSUTF8StringEncoding error: NULL];
+    if (kind != NSSaveAsOperation)
+        [document setFileModificationDate: [[[NSFileManager defaultManager] attributesOfItemAtPath: path error: NULL]
+            fileModificationDate]];
+    printf("p: flag set %d\n", chflags([path fileSystemRepresentation], UF_IMMUTABLE) == 0);
+    writes = 0;
+    NSError *error = nil;
+    BOOL saved = [document saveToURL: url ofType: @"public.plain-text" forSaveOperation: kind error: &error];
+    spin(1);
+    struct stat info = {0};
+    stat([path fileSystemRepresentation], &info);
+    NSString *now = [NSString stringWithContentsOfFile: path encoding: NSUTF8StringEncoding error: NULL];
+    printf("p: saved %d, cocoa %d, code %ld, writes %d, unchanged %d, flag %d\n", saved,
+        [[error domain] isEqualToString: NSCocoaErrorDomain], (long) [error code], writes,
+        [now isEqualToString: @"theirs"], (info.st_flags & UF_IMMUTABLE) != 0);
+    chflags([path fileSystemRepresentation], 0);
 }
 
 int main(int argc, char **argv)
@@ -161,19 +135,16 @@ int main(int argc, char **argv)
     char name[1024];
     snprintf(name, sizeof(name), "%s",
         [[NSTemporaryDirectory() stringByAppendingPathComponent: @"probe.XXXXXX"] fileSystemRepresentation]);
-    if (argc < 2 || mkdtemp(name) == NULL)
+    if (argc != 3 || mkdtemp(name) == NULL)
         return 1;
-    NSString *path = [[NSString stringWithUTF8String: name] stringByAppendingPathComponent: @"doc.txt"];
+    NSString *folder = [NSString stringWithUTF8String: name];
     [NSApplication sharedApplication];
-    method_setImplementation(class_getInstanceMethod([NSAlert class], @selector(runModal)), (IMP) alertRun);
-    method_setImplementation(class_getInstanceMethod([NSAlert class],
-        @selector(beginSheetModalForWindow:completionHandler:)), (IMP) alertSheet);
-    if (strcmp(argv[1], "revert") == 0 && argc == 6)
-        reverting(argv[2], argv[3], argv[4], argv[5], path);
-    else if (strcmp(argv[1], "untouched") == 0 && argc == 3)
-        untouched(argv[2], path);
-    else if (strcmp(argv[1], "manager") == 0 && argc == 4)
-        manager(atoi(argv[2]), atoi(argv[3]));
+    if (strcmp(argv[1], "redo") == 0)
+        redo(argv[2], [folder stringByAppendingPathComponent: @"doc.txt"]);
+    else if (strcmp(argv[1], "link") == 0)
+        linked(argv[2], folder);
+    else if (strcmp(argv[1], "locked") == 0)
+        locked(argv[2], folder);
     printf("p: done\n");
     [pool drain];
     return 0;

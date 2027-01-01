@@ -15,22 +15,6 @@ run() {
     grep -a '^p: ' "$out/run.log"
     echo "== exit $status"
 }
-for who in default own; do
-    for result in ok fail; do
-        for stack in open closed redo; do
-            run revert $who $result url $stack
-        done
-        run revert $who $result saved closed
-    done
-    run revert $who cancel url closed
-    run revert $who ok url during
-    run revert $who ok url groups
-    run revert $who fail url groups
-done
-run untouched ok
-run untouched fail
-for byEvent in 0 1; do
-    for depth in 1 2; do
-        run manager $byEvent $depth
-    done
-done
+for result in ok fail; do run redo $result; done
+for reader in old data; do run link $reader; done
+for operation in save autosave saveas; do run locked $operation; done
