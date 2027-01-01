@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Darling Developers
 //
 // Names and texts of the private VideosUI framework that the TV application imports, as on macOS 26.
+// PROVENANCE.md of the framework lists the imported names that are left out on purpose.
 // On a Mac: clang -fno-objc-arc videosui.m -framework Foundation
 
 #import <Foundation/Foundation.h>
@@ -16,8 +17,6 @@
 
 static const char *const classes[] = {
 	"VUIMediaShareCoordinator",
-	"VUIPlaybackStartupCoordinator",
-	"VUIPurchaser",
 	"VUITVAppLauncher",
 	"VUIUpNextRequestManager",
 	"VUIVideosPlayable",
@@ -41,9 +40,7 @@ static const char *const texts[][2] = {
 	{ "VUIPlayableMediaTypeTrailer", "Trailer" },
 	{ "VUIPlaybackStartupCoordinatorMetadataArtworkURLKey", "artworkURL" },
 	{ "VUIPlaybackStartupCoordinatorMetadataEpisodeNumberKey", "episodeNumber" },
-	{ "VUIPlaybackStartupCoordinatorMetadataFrequencyOfAgeConfirmationKey", "frequencyOfAgeConfirmation" },
 	{ "VUIPlaybackStartupCoordinatorMetadataMediaTypeKey", "mediaType" },
-	{ "VUIPlaybackStartupCoordinatorMetadataRequiredAgeForPlaybackKey", "requiredAgeForPlayback" },
 	{ "VUIPlaybackStartupCoordinatorMetadataSeasonNumberKey", "seasonNumber" },
 	{ "VUIPlaybackStartupCoordinatorMetadataShowTitleKey", "showTitle" },
 	{ "VUIPlaybackStartupCoordinatorMetadataTitleKey", "title" },
@@ -57,7 +54,6 @@ static const char *const texts[][2] = {
 	{ "VUILibrarySidebarItemHomeVideosIdentifier", NULL },
 	{ "VUILibrarySidebarItemMoviesIdentifier", NULL },
 	{ "VUILibrarySidebarItemRecentlyAddedIdentifier", NULL },
-	{ "VUILibrarySidebarItemRentalsIdentifier", NULL },
 	{ "VUILibrarySidebarItemTVShowsIdentifier", NULL },
 	{ "VUIUpNextRequestErrorKey", NULL },
 };

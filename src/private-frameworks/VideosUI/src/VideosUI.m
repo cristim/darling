@@ -23,9 +23,7 @@ EXPORT NSString *const VUIPlayableMediaTypeSportingEvent = @"SportingEvent";
 EXPORT NSString *const VUIPlayableMediaTypeTrailer = @"Trailer";
 EXPORT NSString *const VUIPlaybackStartupCoordinatorMetadataArtworkURLKey = @"artworkURL";
 EXPORT NSString *const VUIPlaybackStartupCoordinatorMetadataEpisodeNumberKey = @"episodeNumber";
-EXPORT NSString *const VUIPlaybackStartupCoordinatorMetadataFrequencyOfAgeConfirmationKey = @"frequencyOfAgeConfirmation";
 EXPORT NSString *const VUIPlaybackStartupCoordinatorMetadataMediaTypeKey = @"mediaType";
-EXPORT NSString *const VUIPlaybackStartupCoordinatorMetadataRequiredAgeForPlaybackKey = @"requiredAgeForPlayback";
 EXPORT NSString *const VUIPlaybackStartupCoordinatorMetadataSeasonNumberKey = @"seasonNumber";
 EXPORT NSString *const VUIPlaybackStartupCoordinatorMetadataShowTitleKey = @"showTitle";
 EXPORT NSString *const VUIPlaybackStartupCoordinatorMetadataTitleKey = @"title";
@@ -42,14 +40,11 @@ NAME(VUILibrarySidebarItemHDRIdentifier)
 NAME(VUILibrarySidebarItemHomeVideosIdentifier)
 NAME(VUILibrarySidebarItemMoviesIdentifier)
 NAME(VUILibrarySidebarItemRecentlyAddedIdentifier)
-NAME(VUILibrarySidebarItemRentalsIdentifier)
 NAME(VUILibrarySidebarItemTVShowsIdentifier)
 NAME(VUIUpNextRequestErrorKey)
 
 // Stubs: the methods are not known.
 DARLING_STUB_CLASS(VUIMediaShareCoordinator)
-DARLING_STUB_CLASS(VUIPlaybackStartupCoordinator)
-DARLING_STUB_CLASS(VUIPurchaser)
 DARLING_STUB_CLASS(VUITVAppLauncher)
 DARLING_STUB_CLASS(VUIUpNextRequestManager)
 DARLING_STUB_CLASS(VUIVideosPlayable)
