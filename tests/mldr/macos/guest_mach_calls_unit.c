@@ -120,6 +120,47 @@ static void port_rows(struct gmc *g)
 	mach_port_mod_refs(task, mine, MACH_PORT_RIGHT_RECEIVE, -1);
 }
 
+static void vm_rows(struct gmc *g)
+{
+	const mach_port_t task = mach_task_self();
+	const bool x = g->abi == GM_ABI_X86_64, ppc = g->abi == GM_ABI_PPC;
+	const uint64_t out = gmalloc(4096);
+	uint64_t a[GMC_ARGS] = { 0 };
+	unsigned n = 0;
+#define ARG(v) a[n++] = (v)
+#define ARG64(v) do { if (x) ARG(v); else { ARG(ppc ? 0 : (uint32_t)(v)); ARG(ppc ? (uint32_t)(v) : 0); } } while (0)
+	memset(a, 0, sizeof a); n = 0; ARG(task); ARG(out); ARG64(0x5000); ARG(VM_FLAGS_ANYWHERE);
+	CHECK(guest_mach_trap(g, 10, a) == KERN_SUCCESS);
+	const uint64_t at = get(g, out, 8);
+	CHECK(at && gmem_check((uint64_t)host(at), 0x5000, GMEM_PROT_READ | GMEM_PROT_WRITE) == 0);
+	memset(a, 0, sizeof a); n = 0; ARG(task); ARG64(at + 0x1000); ARG64(1); ARG(0); ARG(VM_PROT_READ);
+	CHECK(guest_mach_trap(g, 14, a) == KERN_SUCCESS);
+	CHECK(gmem_query((uint64_t)host(at + 0x1000)) == GMEM_PROT_READ);
+	CHECK(gmem_query((uint64_t)host(at + 0x2000)) == (GMEM_PROT_READ | GMEM_PROT_WRITE));
+	/* fixed over a mapping: refused, and with overwrite replaced by zeros */
+	*(uint32_t *)host(at) = 5;
+	put(g, out, at, 8);
+	memset(a, 0, sizeof a); n = 0; ARG(task); ARG(out); ARG64(0x1000); ARG(VM_FLAGS_FIXED);
+	CHECK(guest_mach_trap(g, 10, a) == KERN_NO_SPACE);
+	CHECK(*(uint32_t *)host(at) == 5);
+	a[n - 1] = VM_FLAGS_FIXED | VM_FLAGS_OVERWRITE;
+	CHECK(guest_mach_trap(g, 10, a) == KERN_SUCCESS && *(uint32_t *)host(at) == 0);
+	/* map with an alignment mask and read-only protection */
+	put(g, out, 0, 8);
+	memset(a, 0, sizeof a); n = 0; ARG(task); ARG(out); ARG64(0x1000); ARG64(0xfffff); ARG(VM_FLAGS_ANYWHERE); ARG(VM_PROT_READ);
+	CHECK(guest_mach_trap(g, 15, a) == KERN_SUCCESS);
+	const uint64_t al = get(g, out, 8);
+	CHECK(al && !(al & 0xfffff) && gmem_query((uint64_t)host(al)) == GMEM_PROT_READ);
+	memset(a, 0, sizeof a); n = 0; ARG(task); ARG64(at); ARG64(0x5000);
+	CHECK(guest_mach_trap(g, 12, a) == KERN_SUCCESS);
+	CHECK(gmem_query((uint64_t)host(at)) <= 0 && gmem_query((uint64_t)host(at + 0x4000)) <= 0);
+	/* outside the window, and a task that is not the guest's */
+	memset(a, 0, sizeof a); n = 0; ARG(task); ARG64(WIN_SIZE); ARG64(0x1000);
+	CHECK(guest_mach_trap(g, 12, a) == KERN_INVALID_ADDRESS);
+	memset(a, 0, sizeof a); n = 0; ARG(engine_port()); ARG(out); ARG64(0x1000); ARG(VM_FLAGS_ANYWHERE);
+	CHECK(guest_mach_trap(g, 10, a) == KERN_INVALID_TASK);
+}
+
 static void self_rows(struct gmc *g, enum guest_mach_abi abi)
 {
 	const mach_port_t task = mach_task_self();
@@ -154,6 +195,7 @@ int main(void)
 		CHECK(g != NULL);
 		self_rows(g, abis[i]);
 		port_rows(g);
+		vm_rows(g);
 		guest_mach_free(g);
 	}
 	printf("guest_mach_calls_unit: %d failed\n", g_fail);

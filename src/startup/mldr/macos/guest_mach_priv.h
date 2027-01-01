@@ -46,6 +46,13 @@ bool gmc_has(struct gmc *g, mach_port_name_t name); /* null, dead or a name of t
 void gmc_give(struct gmc *g, mach_port_name_t name, enum gmc_kind kind); /* the guest now has it */
 void gmc_prune(struct gmc *g, mach_port_name_t name); /* after a drop: forget a name the host no longer has */
 
+/* The trap families in their own files; c stands before the first argument word. */
+kern_return_t gmc_vm_trap(struct gmc *g, unsigned nr, struct gmc_args *c);
+/* The same memory rules for the traps and for the kernel messages that ask for the same. */
+kern_return_t gmc_vm_map(struct gmc *g, uint64_t *io, uint64_t len, uint64_t mask, uint64_t flags, unsigned prot);
+kern_return_t gmc_vm_deallocate(struct gmc *g, uint64_t addr, uint64_t len);
+kern_return_t gmc_vm_protect(struct gmc *g, uint64_t addr, uint64_t len, uint64_t set_max, unsigned prot);
+
 #define gmc_die(g, ...) ((g)->gs->die_fn(__VA_ARGS__), abort())
 
 #endif

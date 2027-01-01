@@ -9,7 +9,7 @@ SRC="$REPO/src/startup/mldr/macos"
 . "$SRC/host/host_arch.sh"
 OUT="${OUT:-$REPO/build-macos/tests}/guest_mach_calls"
 mkdir -p "$OUT"
-FILES=(guest_mach_calls.c gmem.c guest_sys.c winalloc.c)
+FILES=(guest_mach_calls.c guest_mach_vm.c gmem.c guest_sys.c winalloc.c)
 unit() { # SRC_DIR NAME: build against that source dir and run; output in $OUT/NAME.out
 	local objs=() f
 	for f in "${FILES[@]}"; do
@@ -49,5 +49,8 @@ probe host_kind $C 'gmc_give(g, g->host, GMC_HOST);' 'gmc_give(g, g->host, GMC_P
 probe foreign_name $C 'if (!gmc_has(g, name)) return KERN_INVALID_NAME;' '(void)0;'
 probe self_dropped $C 'if (self) return KERN_SUCCESS;' '(void)0;'
 probe second_word $C 'return be_of(c->g) ? first << 32 | second : second << 32 | first;' 'return second << 32 | first;'
+probe vm_overwrite guest_mach_vm.c 'if (!anywhere && (flags & VM_FLAGS_OVERWRITE)) {' 'if (!anywhere) {'
+probe vm_mask guest_mach_vm.c 'const uint64_t align = mask + 1 > GMEM_PAGE ? mask + 1 : 0;' 'const uint64_t align = 0;'
+probe vm_task guest_mach_vm.c 'if ((mach_port_name_t)gmc_word(c) != mach_task_self()) return KERN_INVALID_TASK;' '(void)gmc_word(c);'
 [ "$nfail" = 0 ] || { echo "FAIL: $nfail planted defects were not caught"; exit 6; }
 echo "guest_mach_calls_unit OK"
