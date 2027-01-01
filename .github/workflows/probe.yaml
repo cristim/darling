@@ -1,10 +1,10 @@
-name: SwiftUI covers, taps and kept state on a Mac
+name: SwiftUI content over a field or a list on a Mac
 
-# CI proof branch only. Public SwiftUI and AppKit API on our own views; prints yes or no, numbers and class names.
+# CI proof branch only. Public SwiftUI and AppKit API on our own views; prints roles and yes or no.
 
 on:
   push:
-    branches: ['ci-proof/swiftui-risks-mac']
+    branches: ['ci-proof/overlay-taps-mac']
 
 permissions:
   contents: read
@@ -20,11 +20,10 @@ jobs:
       - name: Build and run
         run: |
           sw_vers
-          swiftc -swift-version 5 -parse-as-library risks.swift -o risks
-          vtool -set-build-version macos 14.0 14.0 -replace -output risks14 risks
-          codesign -f -s - risks14
-          for p in risks risks14; do
-            vtool -show-build $p
-            ./$p | sed "s/^/$p: /"
-            echo "$p rc ${PIPESTATUS[0]}"
+          swiftc -w -swift-version 5 -parse-as-library overlay.swift -o overlay
+          for v in 14.0 15.0; do
+            vtool -set-build-version macos $v $v -replace -output overlay$v overlay
+            codesign -f -s - overlay$v
+            ./overlay$v | sed "s/^/sdk$v /"
+            echo "sdk$v rc ${PIPESTATUS[0]}"
           done
