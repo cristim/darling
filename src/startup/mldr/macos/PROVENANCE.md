@@ -853,3 +853,14 @@ Clean-room GPL-3.0-only work; zero APSL-2.0 source touched, zero Apple private S
 ## Thread port names (`guest_thr.*`, checked 2027-01-01)
 
 Clean-room GPL-3.0-only work; zero APSL-2.0 source touched, zero Apple private SDK headers, zero disassembly. Our own design and text. No host behaviour is assumed: a port name is an opaque number here and the caller says which ones are still live.
+## Mach message conversion for guests (`src/startup/mldr/macos/guest_mach.{h,c}`, `tests/mldr/macos/guest_mach_unit.{c,sh}`, checked 2027-01-01)
+
+Clean-room GPL-3.0-only work; zero APSL-2.0 source, zero private SDK headers, zero disassembly.
+
+- The layouts come from the public `mach/message.h` types `mach_msg_*32_t` and `mach_msg_*64_t` (descriptor, trailer and header sizes are checked by the byte images in the test, which are written by hand from those types), not from any Apple source.
+- Measured on macOS 26.1 arm64 and under Rosetta, not copied from any source:
+  - QUIRK: a port array of 16384 names or more is refused with `MACH_SEND_TOO_LARGE` whatever its address (`OOL_PORTS_MAX`).
+  - QUIRK: a send that fails at a bad descriptor has already taken the `deallocate` ranges of the descriptors before it (`MACH_SEND_INVALID_MEMORY`), and after `MACH_SEND_INVALID_RIGHT` those before the first descriptor with a right.
+  - QUIRK: a physical copy is refused from 8 MiB (`MACH_MSG_VM_KERNEL`), a send with `deallocate` is not, so the module sends a virtual copy.
+  - QUIRK: a timed-out send hands the message back with its rights under new names.
+- Proven by `tests/mldr/macos/guest_mach_unit.sh` (arm64 and x86_64 under Rosetta at `-O2`, one run under AddressSanitizer and UBSan, and planted defects on a scratch copy of the module, each of which must print a FAIL line).
