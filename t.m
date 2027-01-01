@@ -134,8 +134,9 @@ static void testItems(void)
 
     [document setOutlineRoot:node(@"root", nil, nil)];
     CHECK([itemOf(document, @"carried") isEqualToString:@"root"]);
-    [document setOutlineRoot:nil];
-    CHECK([document outlineItemForSelection:word(document, @"carried")] == nil);
+
+    PDFDocument *bare = documentOf([PDFDocument class], [NSArray arrayWithObject:@"BT /F1 10 Tf 20 50 Td (bare) Tj ET"], @"");
+    CHECK([bare outlineRoot] == nil && [bare outlineItemForSelection:word(bare, @"bare")] == nil);
 }
 
 static BOOL inSight(PDFView *view, NSRect rect, PDFPage *page)

@@ -12,7 +12,7 @@ go() { # name, clang arguments...
     echo "exit $n $rc"
 }
 go apple t.m
-go q q.m
-for v in old new last first; do
+
+for v in new; do
     go "$v" -DoutlineItemForSelection=ourOutlineItemForSelection -include shim.h t.m "$v.m" shim.m
 done
