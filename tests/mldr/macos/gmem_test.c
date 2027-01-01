@@ -1259,9 +1259,25 @@ static void t_host_errors(void)
 	inject(2);
 	EQ(gmem_map(pg(0), 8 * P, R | W, PRIV, -1, 0), GMEM_EINVAL);
 	inject(0);
-	*(volatile uint8_t *)pg(0) = 0x44; /* the first one has its scratch memory, open to the host */
+	EQ(host_prot(pg(0)), 0); /* the first one is closed again */
+	inject(2 | 4);
+	EQ(gmem_map(pg(0), 8 * P, R | W, PRIV, -1, 0), GMEM_EIO);
+	inject(0);
+	*(volatile uint8_t *)pg(0) = 0x44; /* it kept its scratch memory, open to the host */
 	EQ(gmem_map(pg(0), 8 * P, R, PRIV, -1, 0), (long)pg(0));
 	EQ(*(volatile uint8_t *)pg(0), 0);
+	teardown();
+
+	setup(); /* mapped pages: a map that cannot prepare the second leaves the first as it was */
+	EQ(gmem_map(pg(0), 8 * P, R, PRIV, -1, 0), (long)pg(0));
+	inject(3);
+	EQ(gmem_unmap(pg(3), 2 * P), GMEM_EIO);
+	inject(2);
+	EQ(gmem_map(pg(3), 2 * P, R, PRIV, -1, 0), GMEM_EINVAL);
+	EQ(host_prot(pg(0)), PROT_READ);
+	inject(2 | 4);
+	EQ(gmem_map(pg(3), 2 * P, R, PRIV, -1, 0), GMEM_EIO);
+	inject(0);
 	teardown();
 
 	setup(); /* a file copy beside a mapped page: the final mprotect fails, then the rollback's too */

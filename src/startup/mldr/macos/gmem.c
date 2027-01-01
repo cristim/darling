@@ -320,18 +320,24 @@ static long map_copy(const struct op *o, uint64_t a, uint64_t len, long fd, long
 	uint64_t h0 = o->i0 / HP_PAGES, h1 = (o->i1 - 1) / HP_PAGES + 1;
 	long r = 0;
 	/* a raised page may have taken late writes into the holes this map fills */
-	for (uint64_t h = h0; h < h1; h++) {
+	uint64_t h;
+	for (h = h0; h < h1; h++) {
 		if (!g_pend[h] && !g_stale[h]) continue;
 		unsigned n;
 		hunion(h, 0, 0, &n);
 		if (g_stale[h] && !n) { /* never zeroed in place: it may still be a shared file, so it is replaced */
 			r = scratch(h);
-			if (r) return r;
+			if (r) break;
 		} else { /* mapped 4K pages keep the host page private (shared maps go whole), so clearing the holes is safe */
 			r = sys_mprotect((void *)haddr(h), GMEM_HOST_PAGE, PROT_READ | PROT_WRITE);
-			if (is_err(r)) return r;
+			if (is_err(r)) break;
 			zero_unmapped(h, 0);
 		}
+	}
+	if (is_err(r)) { /* the pages prepared before the failing one get their protection back */
+		for (uint64_t k = h0; k < h; k++)
+			if ((g_pend[k] || g_stale[k]) && sync_prot(k, k + 1, 0, 0)) r = GMEM_EIO;
+		return r;
 	}
 	r = 0;
 	if (!anon) {
