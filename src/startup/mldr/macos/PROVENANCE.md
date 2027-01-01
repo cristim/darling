@@ -67,6 +67,9 @@ links Moira needs the MIT notice added there (follow-up, not done in this PR).
 | `fex_host.cpp` | structure follows Darling's `emu/fex/darling_fexcore_adapter.cpp` (thread, call-return stack, CS setup, syscall handler contract). That adapter file carries no licence header, so the GPL-3.0-or-later header follows the sibling `src/startup/mldr/emu/ppc/macos/darwin_ppc.cpp` | GPL-3.0-or-later |
 | `mkguest.py`, `run.sh`, `fetch.sh` | written for this fork from the public x86-64 opcode encodings and the Darwin x86_64 syscall convention | GPL-3.0-only |
 | `fex_mem_emu.h` | written for this fork from the public ARMv8-A instruction encodings for mixed 4K/16K host-page fault emulation | GPL-3.0-only |
+| `fex_threads.h` | written for this fork; per-thread setup as in `fex_host.cpp` above | GPL-3.0-or-later |
+| `../../../macos/guest_bsdthread.{c,h}` | written for this fork; behaviour of `bsdthread_register` and `bsdthread_create` and the entry registers from XNU's pthread kext (`libpthread/kern/kern_support.c`, facts only, no code copied) | GPL-3.0-only |
+| `../../../macos/guest_sync.{c,h}` | written for this fork; call numbers, argument order and ulock operation bits from XNU `bsd/kern/syscalls.master` and `bsd/sys/ulock.h` (facts only) | GPL-3.0-only |
 
 MIT code linked into a GPL-3 executable is compatible; the MIT notice must travel with any shipped binary
 (add FEX, SoftFloat, cephes, tiny-json, fmt, xxHash, unordered_dense and range-v3 to Darling's `THIRD-PARTY-NOTICES.md`, follow-up, not done in this PR). Rejected forks: `willfaust/FEX` (its

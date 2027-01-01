@@ -53,10 +53,12 @@ extern "C" mach_port_t mach_reply_port(void);
 extern "C" {
 #include "binder.h"
 #include "gmem.h"
+#include "guest_bsdthread.h"
 #include "guest_commpage.h"
 #include "host/ha_clock.h"
 #include "host/ha_cpu.h"
 #include "guest_stop.h"
+#include "guest_sync.h"
 #include "guest_sys.h"
 #include "guest_thr.h"
 #include "macho_map.h"
@@ -1423,6 +1425,11 @@ public:
     const uint64_t a[6] = {s.gregs[FEXCore::X86State::REG_RDI], s.gregs[FEXCore::X86State::REG_RSI], s.gregs[FEXCore::X86State::REG_RDX],
                            s.gregs[FEXCore::X86State::REG_R10], s.gregs[FEXCore::X86State::REG_R8], s.gregs[FEXCore::X86State::REG_R9]};
     __atomic_fetch_add(&g_syscalls, 1, __ATOMIC_RELAXED);
+    bool leave = false;
+    if (fex_thread_call(Frame, nr, a, s.rip, &leave)) { // guest threads
+      if (!leave) s.rip = s.gregs[FEXCore::X86State::REG_RCX];
+      return leave;
+    }
     if ((nr >> 24) != 2 && nr != kTrapSwtchPri) die("unsupported guest syscall 0x%llx at rip 0x%llx", (unsigned long long)nr, (unsigned long long)s.rip);
     const SysResult r = bsd_call(nr == kTrapSwtchPri ? nr : nr & 0xffffff, a, s.rip);
     set_carry(Frame->Thread, r.err != 0);
