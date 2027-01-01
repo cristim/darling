@@ -1,0 +1,21 @@
+name: image-edges
+on: push
+permissions:
+  contents: read
+jobs:
+  probe:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-26, macos-15-intel]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          sw_vers -productVersion
+          if clang -w -framework CoreGraphics -framework CoreFoundation probe.c -o probe >build.txt 2>&1; then
+            echo "build ok"
+          else
+            echo "build failed"; grep -oE '^probe\.c:[0-9]+' build.txt; exit 1
+          fi
+          ./probe
