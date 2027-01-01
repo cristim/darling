@@ -9,7 +9,7 @@
 #import <AppKit/AppKit.h>
 #import <PDFKit/PDFKit.h>
 #import <objc/message.h>
-#import "pdfkit_text_helpers.h"
+#import "pdfkit_page_helpers.h"
 
 static int redraws;
 @interface Watcher : NSObject
@@ -201,6 +201,76 @@ static void marks(void)
     [shown close];
 }
 
+// The corners follow the text, not the turn of the page. By hand: at size 10 a glyph is 5 along the text, and
+// reaches 8 above its baseline and 2 below. Written from (10, 50) to the right, three glyphs lie from x 10 to 25
+// and y 48 to 58. Up from (50, 10), their top to the left: x 42 to 52, y 10 to 25. Upside down from (50, 50):
+// x 35 to 50, y 42 to 52. Down from (50, 50), their top to the right: x 48 to 58, y 35 to 50.
+static void turned(void)
+{
+    NSWindow *shown = window();
+    PDFDocument *document = documentOf([PDFDocument class], [NSArray arrayWithObjects:
+        @"BT /F1 10 Tf 10 50 Td (ABC) Tj ET",
+        @"BT /F1 10 Tf 0 1 -1 0 50 10 Tm (ABC) Tj ET",
+        @"BT /F1 10 Tf -1 0 0 -1 50 50 Tm (ABC) Tj ET",
+        @"BT /F1 10 Tf 0 -1 1 0 50 50 Tm (ABC) Tj ET",
+        // painted from right to left, each glyph left of the one before
+        @"BT /F1 10 Tf 20 50 Td (C) Tj -5 0 Td (B) Tj -5 0 Td (A) Tj ET",
+        // a raised digit drawn back over its letter: almost straight above it
+        @"BT /F1 10 Tf 10 50 Td [(i) 400] TJ 4 Ts (2) Tj ET", nil], @"/Rotate 90");
+    PDFView *view = viewIn(shown, document);
+    NSView *holder = container();
+    put(holder, shown);
+    NSSegmentedControl *control = [[holder subviews] lastObject];
+    selectAll(view);
+    press(control, 0);
+    PDFAnnotation *right = last(document, 0), *up = last(document, 1), *over = last(document, 2),
+        *down = last(document, 3), *backwards = last(document, 4), *raised = last(document, 5);
+    CHECK(corner(right, 0, 10, 58) && corner(right, 1, 25, 58) && corner(right, 2, 10, 48) && corner(right, 3, 25, 48));
+    CHECK(corner(up, 0, 42, 10) && corner(up, 1, 42, 25) && corner(up, 2, 52, 10) && corner(up, 3, 52, 25));
+    CHECK(corner(over, 0, 50, 42) && corner(over, 1, 35, 42) && corner(over, 2, 50, 52) && corner(over, 3, 35, 52));
+    CHECK(corner(down, 0, 58, 50) && corner(down, 1, 58, 35) && corner(down, 2, 48, 50) && corner(down, 3, 48, 35));
+    CHECK(corner(backwards, 0, 10, 58) && corner(backwards, 1, 25, 58) && corner(backwards, 2, 10, 48));
+    CHECK(corner(raised, 0, 10, 62) && corner(raised, 1, 16, 62) && corner(raised, 2, 10, 48) && corner(raised, 3, 16, 48));
+    // one glyph
+    [view setCurrentSelection:[[document pageAtIndex:1] selectionForRange:NSMakeRange(0, 1)]];
+    press(control, 0);
+    PDFAnnotation *one = last(document, 1);
+    CHECK(corner(one, 0, 42, 10) && corner(one, 1, 42, 15) && corner(one, 2, 52, 10) && corner(one, 3, 52, 15));
+    [shown close];
+}
+
+// A mark that the file has is recoloured as it is: it keeps its note, its pop-up and who made it.
+static void recolored(void)
+{
+    NSWindow *shown = window();
+    PDFPage *page = annotatedPage(@"/Resources << /Font << /F1 5 0 R >> >> /Annots [6 0 R 7 0 R]",
+        @"BT /F1 10 Tf 10 50 Td (ABC) Tj ET", [NSArray arrayWithObjects:font(@"/Encoding /WinAnsiEncoding"),
+        @"<< /Type /Annot /Subtype /Highlight /Rect [10 48 25 58] /QuadPoints [10 58 25 58 10 48 25 48] "
+        @"/C [1 0 0] /Contents (note) /T (someone) /Popup 7 0 R >>",
+        @"<< /Type /Annot /Subtype /Popup /Rect [0 0 10 10] /Parent 6 0 R >>", nil]);
+    PDFDocument *document = [page document];
+    PDFView *view = viewIn(shown, document);
+    NSView *holder = container();
+    put(holder, shown);
+    NSUInteger had = count(document, 0);
+    PDFAnnotation *mark = [[page annotations] objectAtIndex:0];
+    PDFAnnotation *popup = [mark popup];
+    CHECK(popup != nil);
+    spin();
+    selectAll(view);
+    choose([[holder subviews] lastObject], 1);
+    CHECK(count(document, 0) == had && [[page annotations] objectAtIndex:0] == mark);
+    CHECK([[mark color] greenComponent] > [[mark color] redComponent]);
+    CHECK([[mark contents] isEqualToString:@"note"] && [[mark userName] isEqualToString:@"someone"] && [mark popup] == popup);
+    spin();
+    [[shown undoManager] undo];
+    CHECK(count(document, 0) == had && [[mark color] redComponent] > 0.9 && [[mark color] greenComponent] < 0.1);
+    [[shown undoManager] redo];
+    CHECK(count(document, 0) == had && [[mark color] greenComponent] > [[mark color] redComponent]);
+    CHECK([[mark contents] isEqualToString:@"note"] && [mark popup] == popup);
+    [shown close];
+}
+
 static void undoAndRedo(void)
 {
     NSWindow *shown = window();
@@ -326,6 +396,8 @@ int main(void)
         [NSApplication sharedApplication];
         ((void (*)(id, SEL))objc_msgSend)([PDFView class], sel_registerName("EnableAnnotationKit"));
         @autoreleasepool { marks(); }
+        @autoreleasepool { turned(); }
+        @autoreleasepool { recolored(); }
         @autoreleasepool { undoAndRedo(); }
         @autoreleasepool { twoWindows(); }
         @autoreleasepool { redrawnAndReleased(); }
