@@ -37,6 +37,7 @@ static char sControllerKey;
 @interface NSObject (DarlingAnnotationController)
 - (void)_darlingSetPageCount:(NSUInteger)count;
 - (void)_darlingSetCurrentPageIndex:(NSUInteger)index;
+- (void)_darlingAddPDFView:(NSView *)view;
 @end
 
 // AnnotationKit is a private framework that may be absent; nil then.
@@ -81,6 +82,8 @@ static Class controllerClass(void)
 			return;
 		objc_setAssociatedObject(document, &sControllerKey, controller, OBJC_ASSOCIATION_RETAIN);
 	}
+	// for its markup control, which looks for the view in the control's window
+	[controller _darlingAddPDFView:self];
 	[controller _darlingSetPageCount:[document pageCount]];
 	PDFPage *page = [self currentPage];
 	if (page != nil) {

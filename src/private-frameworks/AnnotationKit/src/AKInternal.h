@@ -3,6 +3,10 @@
 
 #import <AnnotationKit/AnnotationKit.h>
 #import <darling-stub-forwarding.h>
+#import <objc/runtime.h>
+
+// AKMarkup.m: gives the two segment control its target and its menu.
+__attribute__((visibility("hidden"))) void AKConnectMarkupControl(NSSegmentedControl *control, NSInteger tag);
 
 #if __has_feature(objc_arc)
 #error "AnnotationKit must be compiled with MRC (-fno-objc-arc)"

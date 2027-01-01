@@ -5,7 +5,7 @@
 
 // Classes, order, hidden state and tags were recorded on macOS 26.7.3, and which controls have a tool tip and a label.
 // All texts are Darling's own wording. Frames were recorded too ({{0,0},{0,0}}), and are deliberately different here,
-// because there are no images. What a click does was not recorded: GUESS.
+// because there are no images. What a click does was not recorded: GUESS. Only Highlight does something (AKMarkup.m).
 
 // Highlight has a segmented control instead of buttons.
 static const NSUInteger kHighlightType = 12;
@@ -89,10 +89,6 @@ static NSView *highlightView(void)
 	const CGFloat mainWidth = 31, menuWidth = 17, width = mainWidth + menuWidth + 4;
 	NSView *view = [[[NSView alloc] initWithFrame:NSMakeRect(0, 0, width, kHeight)] autorelease];
 	NSSegmentedControl *control = [[[NSSegmentedControl alloc] initWithFrame:[view bounds]] autorelease];
-	NSMenu *menu = [[[NSMenu alloc] initWithTitle:@""] autorelease];
-	NSMenuItem *item = [menu addItemWithTitle:kHighlightLabel action:@selector(toolClicked:) keyEquivalent:@""];
-	[item setTarget:toolbarTarget()];
-	[item setTag:kHighlightTag];
 
 	[control setSegmentCount:2];
 	[control setTrackingMode:NSSegmentSwitchTrackingMomentary];
@@ -100,8 +96,9 @@ static NSView *highlightView(void)
 	[control setWidth:menuWidth forSegment:1];
 	[control setLabel:@"H" forSegment:0];
 	[control setLabel:@"v" forSegment:1];
-	[control setMenu:menu forSegment:1];
-	connect(control, kHighlightTag, kHighlightLabel);
+	[control setTag:kHighlightTag];
+	[control setAccessibilityLabel:kHighlightLabel];
+	AKConnectMarkupControl(control, kHighlightTag);
 	// Recorded: the control has one plain view in it. Its purpose is unknown; empty, it takes no clicks.
 	[control addSubview:[[[NSView alloc] initWithFrame:NSZeroRect] autorelease]];
 	[view addSubview:control];
