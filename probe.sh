@@ -31,48 +31,9 @@ series() {
 }
 
 build macos macosx x86_64-apple-macos11.0 || exit 1
-echo "## method check"
-a=$(one macos 11.0 14.0 env); echo "$a"
-b=$(one macos 11.0 14.3 env); echo "$b"
-case "$a" in *sdkset=0x07e70901*) ;; *) echo "METHOD CHECK FAILED for 14.0"; exit 1 ;; esac
-case "$b" in *sdkset=0x07e70e01*) ;; *) echo "METHOD CHECK FAILED for 14.3"; exit 1 ;; esac
-echo "## the newest set this system knows"
-one macos 11.0 99.0 env
-echo "## macos"
-series macos 11.0 "$MAC" env
-
-echo "## mac-catalyst"
-if build mac-catalyst macosx x86_64-apple-ios14.0-macabi; then
-    one mac-catalyst 14.0 99.0 env
-    series mac-catalyst 14.0 "$IOS" env
-fi
-
-echo "## simulators"
-xcrun simctl list runtimes
-# sim NAME SDKNAME TARGET LOWEST VERSIONS RUNTIME-PREFIX
-sim() {
-    local udid
-    udid=$(xcrun simctl list -j devices available | python3 -I -c '
-import json, re, sys
-found = []
-for runtime, devices in json.load(sys.stdin)["devices"].items():
-    m = re.search(r"SimRuntime\." + sys.argv[1] + r"-([\d-]+)$", runtime)
-    if m and devices:
-        found.append(([int(x) for x in m[1].split("-")], devices[0]["udid"], runtime))
-if found:
-    version, udid, runtime = max(found)
-    print(udid)
-    print("runtime", runtime, file=sys.stderr)
-' "$6")
-    [ -n "$udid" ] || { echo "$1: no simulator runtime with a device"; return; }
-    build "$1" "$2" "$3" || { echo "$1: build failed"; return; }
-    xcrun simctl boot "$udid" && xcrun simctl bootstatus "$udid" >/dev/null || { echo "$1: boot failed"; return; }
-    one "$1" "$4" 99.0 xcrun simctl spawn "$udid"
-    series "$1" "$4" "$5" xcrun simctl spawn "$udid"
-    xcrun simctl shutdown "$udid"
-}
-sim ios-simulator iphonesimulator x86_64-apple-ios14.0-simulator 14.0 "$IOS" iOS
-sim tvos-simulator appletvsimulator x86_64-apple-tvos14.0-simulator 14.0 "$IOS" tvOS
-sim watchos-simulator watchsimulator x86_64-apple-watchos7.0-simulator 7.0 "$WATCH" watchOS
-sim visionos-simulator xrsimulator x86_64-apple-xros1.0-simulator 1.0 "$VISION" xrOS
+echo "## macos gaps"
+for v in 14.3 14.6.1 14.7 14.8 14.9 15.6.1 15.8 15.9 26.7; do one macos 11.0 "$v" env; done
+echo "## mac-catalyst gaps"
+build mac-catalyst macosx x86_64-apple-ios14.0-macabi || exit 1
+for v in 17.3 17.6.1 17.7 17.8 17.9 18.8 18.9 26.7; do one mac-catalyst 14.0 "$v" env; done
 echo "## end"
