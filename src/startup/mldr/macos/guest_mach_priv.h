@@ -15,6 +15,7 @@ struct gmc {
 	struct guest_sys *gs;
 	enum guest_mach_abi abi;
 	mach_port_t host;  /* one send right, taken once */
+	void *guard;       /* a page no one can read, for guest_mach */
 	pthread_mutex_t mu; /* the name table */
 	struct gmc_name {
 		mach_port_name_t name;
@@ -52,6 +53,10 @@ kern_return_t gmc_vm_trap(struct gmc *g, unsigned nr, struct gmc_args *c);
 kern_return_t gmc_vm_map(struct gmc *g, uint64_t *io, uint64_t len, uint64_t mask, uint64_t flags, unsigned prot);
 kern_return_t gmc_vm_deallocate(struct gmc *g, uint64_t addr, uint64_t len);
 kern_return_t gmc_vm_protect(struct gmc *g, uint64_t addr, uint64_t len, uint64_t set_max, unsigned prot);
+
+kern_return_t gmc_msg_trap(struct gmc *g, unsigned nr, struct gmc_args *c);
+/* A message to a kernel port of the guest's: answered here, the reply written at rmsg. */
+kern_return_t gmc_kernel_call(struct gmc *g, enum gmc_kind to, const uint8_t *msg, uint32_t size, uint64_t rmsg, uint32_t rcv_size);
 
 #define gmc_die(g, ...) ((g)->gs->die_fn(__VA_ARGS__), abort())
 

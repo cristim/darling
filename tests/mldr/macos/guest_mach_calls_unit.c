@@ -161,6 +161,95 @@ static void vm_rows(struct gmc *g)
 	CHECK(guest_mach_trap(g, 10, a) == KERN_INVALID_TASK);
 }
 
+/* the guest's mach_msg (trap 31) on one buffer */
+static kern_return_t msg(struct gmc *g, uint64_t buf, uint32_t option, uint32_t ssize, uint32_t rsize, mach_port_name_t rcv, uint32_t timeout)
+{
+	return (kern_return_t)T(g, 31, buf, option, ssize, rsize, rcv, timeout, 0);
+}
+
+static void header(struct gmc *g, uint64_t at, uint32_t bits, uint32_t size, mach_port_name_t to, mach_port_name_t reply, uint32_t id)
+{
+	memset(host(at), 0, 256);
+	put(g, at, bits, 4);
+	put(g, at + 4, size, 4);
+	put(g, at + 8, to, 4);
+	put(g, at + 12, reply, 4);
+	put(g, at + 20, id, 4);
+}
+
+#define SEND_BITS MACH_MSGH_BITS(MACH_MSG_TYPE_COPY_SEND, 0)
+
+/* A complex message of three descriptors to port p: a send right of q, out-of-line bytes, and an out-of-line array of one
+ * port. Returns its size in the guest's layout. */
+static uint32_t rich(struct gmc *g, uint64_t at, mach_port_name_t p, mach_port_name_t q, uint64_t ool, uint32_t len, uint64_t names)
+{
+	const bool wide = g->abi == GM_ABI_X86_64;
+	const uint32_t dsize = wide ? 16 : 12, size = 24 + 4 + 12 + 2 * dsize + 4;
+	header(g, at, SEND_BITS | MACH_MSGH_BITS_COMPLEX, size, p, 0, 77);
+	put(g, at + 24, 3, 4);
+	uint8_t *d = host(at + 28);
+	put(g, at + 28, q, 4);
+	d[10] = MACH_MSG_TYPE_MAKE_SEND;
+	d += 12;
+	put(g, at + 40, ool, wide ? 8 : 4);
+	put(g, at + 40 + (wide ? 12 : 4), len, 4);
+	d[9] = MACH_MSG_VIRTUAL_COPY;
+	d[11] = MACH_MSG_OOL_DESCRIPTOR;
+	d += dsize;
+	put(g, at + 40 + dsize, names, wide ? 8 : 4);
+	put(g, at + 40 + dsize + (wide ? 12 : 4), 1, 4);
+	d[10] = MACH_MSG_TYPE_MAKE_SEND;
+	d[11] = MACH_MSG_OOL_PORTS_DESCRIPTOR;
+	put(g, at + size - 4, 0xcafe, 4);
+	return size;
+}
+
+static void msg_rows(struct gmc *g)
+{
+	const bool wide = g->abi == GM_ABI_X86_64;
+	const mach_port_t task = mach_task_self(), mine = engine_port();
+	CHECK(mach_port_insert_right(task, mine, mine, MACH_MSG_TYPE_MAKE_SEND) == KERN_SUCCESS);
+	const mach_port_name_t p = guest_port(g), q = guest_port(g);
+	const uint64_t buf = gmalloc(4096), big = gmalloc(65536), names = gmalloc(4096);
+	for (unsigned i = 0; i < 40000; i += 4) put(g, big + i, i, 4);
+	put(g, names, q, 4);
+	const uint32_t size = rich(g, buf, p, q, big, 40000, names);
+	CHECK(msg(g, buf, MACH_SEND_MSG | MACH_RCV_MSG | MACH_RCV_TIMEOUT, size, 512, p, 1000) == MACH_MSG_SUCCESS);
+	CHECK(get(g, buf + 20, 4) == 77 && get(g, buf + 12, 4) == p && get(g, buf + 24, 4) == 3);
+	CHECK(get(g, buf + 28, 4) == q);
+	const uint32_t dsize = wide ? 16 : 12;
+	const uint64_t got = get(g, buf + 40, wide ? 8 : 4);
+	CHECK(got && got != big && !memcmp(host(got), host(big), 40000));
+	const uint64_t arr = get(g, buf + 40 + dsize, wide ? 8 : 4);
+	CHECK(arr && arr != names && get(g, arr, 4) == q);
+	CHECK(get(g, buf + size - 4, 4) == 0xcafe);
+	/* a receive with nothing there */
+	CHECK(msg(g, buf, MACH_RCV_MSG | MACH_RCV_TIMEOUT, 0, 512, p, 10) == MACH_RCV_TIMED_OUT);
+	/* too large: the header comes back, the message stays for a larger receive */
+	header(g, buf, SEND_BITS, 224, p, 0, 88);
+	CHECK(msg(g, buf, MACH_SEND_MSG, 224, 0, 0, 0) == MACH_MSG_SUCCESS);
+	CHECK(msg(g, buf, MACH_RCV_MSG | MACH_RCV_LARGE | MACH_RCV_TIMEOUT, 0, 64, p, 100) == MACH_RCV_TOO_LARGE);
+	CHECK(get(g, buf + 4, 4) == 224);
+	CHECK(msg(g, buf, MACH_RCV_MSG | MACH_RCV_TIMEOUT, 0, 512, p, 100) == MACH_MSG_SUCCESS && get(g, buf + 20, 4) == 88);
+	/* the engine's port: not a destination, not a reply port, not in a descriptor or a port array, not to receive on */
+	header(g, buf, SEND_BITS, 24, mine, 0, 1);
+	CHECK(msg(g, buf, MACH_SEND_MSG, 24, 0, 0, 0) == MACH_SEND_INVALID_DEST);
+	header(g, buf, MACH_MSGH_BITS(MACH_MSG_TYPE_COPY_SEND, MACH_MSG_TYPE_MAKE_SEND), 24, p, mine, 1);
+	CHECK(msg(g, buf, MACH_SEND_MSG, 24, 0, 0, 0) == MACH_SEND_INVALID_REPLY);
+	uint32_t n = rich(g, buf, p, mine, big, 100, names);
+	CHECK(msg(g, buf, MACH_SEND_MSG, n, 0, 0, 0) == MACH_SEND_INVALID_RIGHT);
+	put(g, names, mine, 4);
+	n = rich(g, buf, p, q, big, 100, names);
+	CHECK(msg(g, buf, MACH_SEND_MSG, n, 0, 0, 0) == MACH_SEND_INVALID_RIGHT);
+	CHECK(msg(g, buf, MACH_RCV_MSG | MACH_RCV_TIMEOUT, 0, 512, p, 10) == MACH_RCV_TIMED_OUT);
+	CHECK(msg(g, buf, MACH_RCV_MSG | MACH_RCV_TIMEOUT, 0, 512, mine, 10) == MACH_RCV_INVALID_NAME);
+	CHECK(refs_of(mine, MACH_PORT_RIGHT_SEND) == 1);
+	/* outside the window */
+	CHECK(msg(g, WIN_SIZE - 16, MACH_SEND_MSG, 24, 0, 0, 0) == MACH_SEND_INVALID_DATA);
+	mach_port_deallocate(task, mine);
+	mach_port_mod_refs(task, mine, MACH_PORT_RIGHT_RECEIVE, -1);
+}
+
 static void self_rows(struct gmc *g, enum guest_mach_abi abi)
 {
 	const mach_port_t task = mach_task_self();
@@ -196,6 +285,7 @@ int main(void)
 		self_rows(g, abis[i]);
 		port_rows(g);
 		vm_rows(g);
+		msg_rows(g);
 		guest_mach_free(g);
 	}
 	printf("guest_mach_calls_unit: %d failed\n", g_fail);

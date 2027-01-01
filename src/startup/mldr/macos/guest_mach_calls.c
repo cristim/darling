@@ -6,6 +6,7 @@
 
 #include <mach/mach_port.h>
 #include <mach/mach_time.h>
+#include <sys/mman.h>
 #include <sched.h>
 #include <stdlib.h>
 #include <string.h>
@@ -137,6 +138,11 @@ struct gmc *guest_mach_new(struct guest_sys *gs, enum guest_mach_abi abi)
 	g->abi = abi;
 	pthread_mutex_init(&g->mu, NULL);
 	g->host = mach_host_self();
+	g->guard = mmap(NULL, 1, PROT_NONE, MAP_PRIVATE | MAP_ANON, -1, 0);
+	if (g->guard == MAP_FAILED) {
+		guest_mach_free(g);
+		return NULL;
+	}
 	gmc_give(g, mach_task_self(), GMC_TASK);
 	gmc_give(g, g->host, GMC_HOST);
 	return g;
@@ -145,6 +151,7 @@ struct gmc *guest_mach_new(struct guest_sys *gs, enum guest_mach_abi abi)
 void guest_mach_free(struct gmc *g)
 {
 	if (!g) return;
+	if (g->guard != MAP_FAILED) munmap(g->guard, 1);
 	mach_port_deallocate(mach_task_self(), g->host);
 	pthread_mutex_destroy(&g->mu);
 	free(g->names);
@@ -278,6 +285,9 @@ int guest_mach_trap_words(const struct gmc *g, unsigned nr)
 	case 24: case 25: case 41: return 4 + w;
 	case 42: return 3 + w;
 	case 77: return 7;
+	case 31: return 7;
+	case 32: return 8;
+	case 47: return 8;
 	case 12: return 3 + 2 * w;
 	case 14: return 5 + 2 * w;
 	case 10: return 4 + w;
@@ -317,6 +327,7 @@ uint64_t guest_mach_trap(struct gmc *g, unsigned nr, const uint64_t a[GMC_ARGS])
 	default:
 		if (guest_mach_trap_words(g, nr) < 0) gmc_die(g, "unsupported mach trap %u", nr);
 		if (nr >= 10 && nr <= 15) return (uint32_t)gmc_vm_trap(g, nr, &c);
+		if (nr == 31 || nr == 32 || nr == 47) return (uint32_t)gmc_msg_trap(g, nr, &c);
 		return (uint32_t)port_trap(g, nr, &c);
 	}
 }

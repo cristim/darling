@@ -9,7 +9,7 @@ SRC="$REPO/src/startup/mldr/macos"
 . "$SRC/host/host_arch.sh"
 OUT="${OUT:-$REPO/build-macos/tests}/guest_mach_calls"
 mkdir -p "$OUT"
-FILES=(guest_mach_calls.c guest_mach_vm.c gmem.c guest_sys.c winalloc.c)
+FILES=(guest_mach_calls.c guest_mach_vm.c guest_mach_msg.c guest_mach.c gmem.c guest_sys.c winalloc.c)
 unit() { # SRC_DIR NAME: build against that source dir and run; output in $OUT/NAME.out
 	local objs=() f
 	for f in "${FILES[@]}"; do
@@ -52,5 +52,8 @@ probe second_word $C 'return be_of(c->g) ? first << 32 | second : second << 32 |
 probe vm_overwrite guest_mach_vm.c 'if (!anywhere && (flags & VM_FLAGS_OVERWRITE)) {' 'if (!anywhere) {'
 probe vm_mask guest_mach_vm.c 'const uint64_t align = mask + 1 > GMEM_PAGE ? mask + 1 : 0;' 'const uint64_t align = 0;'
 probe vm_task guest_mach_vm.c 'if ((mach_port_name_t)gmc_word(c) != mach_task_self()) return KERN_INVALID_TASK;' '(void)gmc_word(c);'
+probe dest_unchecked guest_mach_msg.c 'if (to == GMC_NONE) goto out;' '(void)0;'
+probe rights_unchecked guest_mach_msg.c 'if (c.bad) {' 'if (0) {'
+probe retried_in_host guest_mach_msg.c 'MACH_RCV_MSG | MACH_RCV_INTERRUPT |' 'MACH_RCV_MSG |'
 [ "$nfail" = 0 ] || { echo "FAIL: $nfail planted defects were not caught"; exit 6; }
 echo "guest_mach_calls_unit OK"
