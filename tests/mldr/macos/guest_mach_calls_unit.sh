@@ -54,6 +54,7 @@ probe vm_mask guest_mach_vm.c 'const uint64_t align = mask + 1 > GMEM_PAGE ? mas
 probe vm_task guest_mach_vm.c 'if ((mach_port_name_t)gmc_word(c) != mach_task_self()) return KERN_INVALID_TASK;' '(void)gmc_word(c);'
 probe dest_unchecked guest_mach_msg.c 'if (to == GMC_NONE) goto out;' '(void)0;'
 probe rights_unchecked guest_mach_msg.c 'if (c.bad) {' 'if (0) {'
+probe msg2_header guest_mach_msg.c 'if (m->hdr) {' 'if (0) {'
 probe retried_in_host guest_mach_msg.c 'MACH_RCV_MSG | MACH_RCV_INTERRUPT |' 'MACH_RCV_MSG |'
 [ "$nfail" = 0 ] || { echo "FAIL: $nfail planted defects were not caught"; exit 6; }
 echo "guest_mach_calls_unit OK"

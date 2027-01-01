@@ -246,6 +246,7 @@ out:
 kern_return_t gmc_msg_trap(struct gmc *g, unsigned nr, struct gmc_args *c)
 {
 	struct msg_call m = { 0 };
+	uint32_t hdr[5];
 	if (nr != 47) {
 		m.smsg = m.rmsg = gmc_word(c);
 		m.option = (uint32_t)gmc_word(c);
@@ -260,5 +261,27 @@ kern_return_t gmc_msg_trap(struct gmc *g, unsigned nr, struct gmc_args *c)
 		}
 		return call(g, &m);
 	}
-	gmc_die(g, "mach_msg2 is not served yet");
+	if (g->abi != GM_ABI_X86_64) gmc_die(g, "mach_msg2 is not served for a 32-bit guest");
+	const uint64_t data = gmc_word(c), option = gmc_word(c), bits_send = gmc_word(c), ports = gmc_word(c), voucher_id = gmc_word(c),
+	    desc_name = gmc_word(c), rcv_prio = gmc_word(c), timeout = gmc_word(c);
+	hdr[0] = (uint32_t)bits_send;
+	hdr[1] = (uint32_t)ports;
+	hdr[2] = (uint32_t)(ports >> 32);
+	hdr[3] = (uint32_t)voucher_id;
+	hdr[4] = (uint32_t)(voucher_id >> 32);
+	m = (struct msg_call){ data, data, (uint32_t)option, (uint32_t)(bits_send >> 32), (uint32_t)rcv_prio,
+		(uint32_t)(desc_name >> 32), (uint32_t)timeout, hdr };
+	if (option & OPT64_VECTOR) {
+		/* send and receive sizes count the vector's entries: the message, then auxiliary data */
+		const uint32_t n_send = m.send_size, n_rcv = m.rcv_size;
+		struct { uint64_t data, rcv; uint32_t ssize, rsize; } v[2] = { { 0 } };
+		const uint32_t n = n_send > n_rcv ? n_send : n_rcv;
+		if (n < 1 || n > 2 || !gmc_read(g, data, v, n * sizeof v[0])) return (m.option & MACH_SEND_MSG) ? MACH_SEND_INVALID_DATA : MACH_RCV_INVALID_DATA;
+		if ((m.option & MACH_SEND_MSG) && v[1].ssize) gmc_die(g, "mach_msg2: auxiliary data is not served");
+		m.smsg = v[0].data;
+		m.rmsg = v[0].rcv ? v[0].rcv : v[0].data;
+		m.send_size = v[0].ssize;
+		m.rcv_size = v[0].rsize;
+	}
+	return call(g, &m);
 }

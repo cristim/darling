@@ -7,6 +7,9 @@
 
 #include <mach/mach.h>
 #include <mach/mach_time.h>
+#include <pthread.h>
+#include <signal.h>
+#include <sys/wait.h>
 #include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -250,6 +253,74 @@ static void msg_rows(struct gmc *g)
 	mach_port_mod_refs(task, mine, MACH_PORT_RIGHT_RECEIVE, -1);
 }
 
+/* trap 47: the header is in the registers; with the vector option the buffers are */
+static void msg2_rows(struct gmc *g)
+{
+	const mach_port_name_t p = guest_port(g);
+	const uint64_t buf = gmalloc(4096), rbuf = gmalloc(4096), vec = gmalloc(4096);
+	header(g, buf, 0, 0, 0, 0, 0);
+	put(g, buf + 24, 0xabcd, 4);
+	const uint64_t bits = SEND_BITS, opt = MACH_SEND_MSG | MACH_RCV_MSG | MACH_RCV_TIMEOUT | (2ull << 32);
+	CHECK(T(g, 47, buf, opt, bits | 28ull << 32, p, 91ull << 32, (uint64_t)p << 32, 256, 100) == MACH_MSG_SUCCESS);
+	CHECK(get(g, buf + 20, 4) == 91 && get(g, buf + 24, 4) == 0xabcd);
+	struct { uint64_t data, rcv; uint32_t ssize, rsize; } v = { buf, rbuf, 28, 256 };
+	memcpy(host(vec), &v, sizeof v);
+	put(g, buf + 24, 0x1234, 4);
+	CHECK(T(g, 47, vec, opt | 0x100000000ull, bits | 1ull << 32, p, 92ull << 32, (uint64_t)p << 32, 1, 100) == MACH_MSG_SUCCESS);
+	CHECK(get(g, rbuf + 20, 4) == 92 && get(g, rbuf + 24, 4) == 0x1234);
+}
+
+static void on_signal(int s) { (void)s; }
+struct waiter { struct gmc *g; uint64_t buf; mach_port_name_t p; kern_return_t kr; _Atomic int done; };
+static void *wait_msg(void *arg)
+{
+	struct waiter *w = arg;
+	w->kr = msg(w->g, w->buf, MACH_RCV_MSG | MACH_RCV_TIMEOUT, 0, 256, w->p, 5000);
+	w->done = 1;
+	return NULL;
+}
+
+/* a signal ends a receive with the code the guest's library restarts on */
+static void interrupt_rows(struct gmc *g)
+{
+	struct sigaction sa = { .sa_handler = on_signal };
+	sigaction(SIGUSR1, &sa, NULL);
+	struct waiter w = { .g = g, .buf = gmalloc(4096), .p = guest_port(g) };
+	pthread_t t;
+	CHECK(pthread_create(&t, NULL, wait_msg, &w) == 0);
+	for (int i = 0; i < 400 && !w.done; i++) {
+		usleep(5000);
+		pthread_kill(t, SIGUSR1);
+	}
+	pthread_join(t, NULL);
+	CHECK(w.kr == MACH_RCV_INTERRUPTED);
+}
+
+struct rpc { struct gmc *g; uint32_t id; int bad; };
+static void *rpc_loop(void *arg)
+{
+	struct rpc *r = arg;
+	const uint64_t buf = gmalloc(4096);
+	const mach_port_name_t p = guest_port(r->g);
+	for (int i = 0; i < 300; i++) {
+		header(r->g, buf, SEND_BITS, 28, p, 0, r->id);
+		put(r->g, buf + 24, r->id * 1000 + i, 4);
+		if (msg(r->g, buf, MACH_SEND_MSG | MACH_RCV_MSG, 28, 256, p, 0) || get(r->g, buf + 24, 4) != r->id * 1000 + i) r->bad++;
+	}
+	return NULL;
+}
+
+static void thread_rows(struct gmc *g)
+{
+	struct rpc r[3] = { { g, 1, 0 }, { g, 2, 0 }, { g, 3, 0 } };
+	pthread_t t[3];
+	for (int i = 0; i < 3; i++) CHECK(pthread_create(&t[i], NULL, rpc_loop, &r[i]) == 0);
+	for (int i = 0; i < 3; i++) {
+		pthread_join(t[i], NULL);
+		CHECK(r[i].bad == 0);
+	}
+}
+
 static void self_rows(struct gmc *g, enum guest_mach_abi abi)
 {
 	const mach_port_t task = mach_task_self();
@@ -286,6 +357,9 @@ int main(void)
 		port_rows(g);
 		vm_rows(g);
 		msg_rows(g);
+		if (abis[i] == GM_ABI_X86_64) msg2_rows(g);
+		interrupt_rows(g);
+		thread_rows(g);
 		guest_mach_free(g);
 	}
 	printf("guest_mach_calls_unit: %d failed\n", g_fail);
