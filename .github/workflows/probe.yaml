@@ -25,6 +25,8 @@ jobs:
           codesign -f -s - probe14
           for p in probe probe14; do
             vtool -show-build $p
-            ./$p | sed "s/^/$p: /"
-            echo "$p rc ${PIPESTATUS[0]}"
+            for c in vstack grid listPlain listSidebar growingStack growingList; do
+              ./$p $c | sed "s/^/$p: /"
+              echo "$p $c rc ${PIPESTATUS[0]}"
+            done
           done

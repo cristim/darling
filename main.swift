@@ -30,6 +30,8 @@ enum Log {
     static var objects: [Int: Int] = [:]
     static var add: [Int: () -> Void] = [:]
     static var scrollTo: (Int) -> Void = { _ in }
+    /// Rows are twice as high from onAppear to onDisappear.
+    static var grows = false
 
     static func note(_ kind: String, _ row: Int) {
         events.append((kind, row))
@@ -107,6 +109,7 @@ struct Row: View {
     /// Another number for each new state, so a row that was made again shows.
     @State private var token = Log.token()
     @State private var count = 0
+    @State private var isGrown = false
     @StateObject private var object: RowObject
 
     init(row: Int, isTall: Bool) {
@@ -118,14 +121,18 @@ struct Row: View {
     var body: some View {
         let _ = Log.bodies += 1
         Text("\(row)")
-            .frame(width: 40, height: isTall ? 120 : 40)
+            .frame(width: 40, height: isTall ? 120 : isGrown ? 80 : 40)
             .background(Color.green)
             .background(Marker(row: object.row, token: token, count: count))
             .onAppear {
                 Log.note("A", row)
                 Log.add[row] = { count += 1 }
+                if Log.grows { isGrown = true }
             }
-            .onDisappear { Log.note("D", row) }
+            .onDisappear {
+                Log.note("D", row)
+                if Log.grows { isGrown = false }
+            }
             .task {
                 Log.note("T", row)
                 do { try await Task.sleep(nanoseconds: 3_600_000_000_000) } catch { Log.note("C", row) }
@@ -134,7 +141,7 @@ struct Row: View {
 }
 
 enum Container: String, CaseIterable {
-    case vstack, hstack, grid, listPlain, listSidebar, listSections, navigationStack, tabView, sections, plainStack
+    case vstack, hstack, grid, listPlain, listSidebar, listSections, navigationStack, tabView, sections, plainStack, growingStack, growingList
 }
 
 struct Rows: View {
@@ -157,10 +164,10 @@ struct Root: View {
 
     @ViewBuilder private var content: some View {
         switch container {
-        case .vstack: column
+        case .vstack, .growingStack: column
         case .hstack: ScrollView(.horizontal) { LazyHStack(spacing: 0) { rows } }
         case .grid: ScrollView { LazyVGrid(columns: Array(repeating: GridItem(.fixed(60), spacing: 0), count: 3), spacing: 0) { rows } }
-        case .listPlain: List { rows }.listStyle(.plain)
+        case .listPlain, .growingList: List { rows }.listStyle(.plain)
         case .listSidebar: List { rows }.listStyle(.sidebar)
         case .listSections:
             List { ForEach(0 ..< 10, id: \.self) { number in Section(header: Text("s\(number)")) { section(number) } } }.listStyle(.plain)
@@ -193,6 +200,7 @@ struct Root: View {
 
     init(_ container: Container) {
         self.container = container
+        Log.grows = container == .growingStack || container == .growingList
         let size = NSSize(width: 400, height: 400)
         window = NSWindow(contentRect: NSRect(origin: NSPoint(x: 100, y: 100), size: size),
                           styleMask: [.titled, .resizable], backing: .buffered, defer: false)
