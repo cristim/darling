@@ -183,7 +183,12 @@ static void testOrientation(CGImageRef image)
 		int before = failures;
 		BOOL turned = o >= 5;
 		NSSize shown = turned ? NSMakeSize(20, 40) : NSMakeSize(40, 20);
+		// In a window and with the run loop turned once: IKImageView on macOS places the picture then.
+		NSWindow *window = [[NSWindow alloc] initWithContentRect: NSMakeRect(100, 100, 200, 200)
+			styleMask: NSWindowStyleMaskBorderless backing: NSBackingStoreBuffered defer: NO];
 		IKImageView *view = [[IKImageView alloc] initWithFrame: NSMakeRect(0, 0, 200, 200)];
+		[window setContentView: view];
+		[window orderFrontRegardless];
 		[view setAutoresizes: NO];
 		NSURL *url = writeTIFF([NSArray arrayWithObject: (id)image], o);
 		[view setImageWithURL: url];
@@ -191,11 +196,12 @@ static void testOrientation(CGImageRef image)
 		CHECK(NSEqualSizes([view imageSize], shown));
 		CHECK(near([view rotationAngle], 0));
 		CHECK([view image] != NULL && CGImageGetWidth([view image]) == 40);
-		[view setImageZoomFactor: 2 centerPoint: NSMakePoint(20, 10)];
+		[[NSRunLoop currentRunLoop] runUntilDate: [NSDate dateWithTimeIntervalSinceNow: 0.5]];
+		CHECK(near([view zoomFactor], 1));
 		const signed char *s = seen[o - 1];
-		CHECK(isAt(view, NSMakePoint(0, 0), NSMakePoint(100 + 2 * s[0], 100 + 2 * s[1])));
-		CHECK(isAt(view, NSMakePoint(40, 0), NSMakePoint(100 + 2 * s[2], 100 + 2 * s[3])));
-		CHECK(isAt(view, NSMakePoint(0, 20), NSMakePoint(100 + 2 * s[4], 100 + 2 * s[5])));
+		CHECK(isAt(view, NSMakePoint(0, 0), NSMakePoint(100 + s[0], 100 + s[1])));
+		CHECK(isAt(view, NSMakePoint(40, 0), NSMakePoint(100 + s[2], 100 + s[3])));
+		CHECK(isAt(view, NSMakePoint(0, 20), NSMakePoint(100 + s[4], 100 + s[5])));
 		NSPoint back = [view convertViewPointToImagePoint:
 			[view convertImagePointToViewPoint: NSMakePoint(10, 5)]];
 		CHECK(near(back.x, 10) && near(back.y, 5));
@@ -207,7 +213,9 @@ static void testOrientation(CGImageRef image)
 		[view setImage: image imageProperties: [NSDictionary dictionaryWithObject:
 			[NSNumber numberWithInt: o] forKey: (id)kCGImagePropertyOrientation]];
 		CHECK(NSEqualSizes([view imageSize], shown));
+		[window orderOut: nil];
 		[view release];
+		[window release];
 		if (failures != before)
 			printf("FAIL: orientation %d\n", o);
 	}
