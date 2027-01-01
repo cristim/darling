@@ -246,3 +246,10 @@ before. The `plan` job and the main `collect` job stay on the runner.
 containers of Ubuntu 26.04, Debian 13, Fedora 44 and 45 and Arch, on x86_64 and arm64. It builds the commit of the
 run, when started by hand or called by another workflow. Each job uploads `core_native.tar` (a tar keeps the file
 modes) as the artifact `native-<distro>-<X64|ARM64>`.
+
+## Suites of the macOS host port
+
+`.github/workflows/macos-host.yaml` runs them on a hosted arm64 Mac with `macos-host.sh quick|guests|lookups`, every
+night, by hand, and for pull requests that touch the port (there without `lookups`). The script switches each suite on by
+its file, and the summary of each job names the suites and rows that did not run, with the reason. `test-macos-host.sh`
+tests the script itself.
