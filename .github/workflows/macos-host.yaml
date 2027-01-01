@@ -4,6 +4,8 @@ name: macOS host
 # cannot run on a hosted Mac, is decided in tools/ci/macos-host.sh; the summary of each job names both. Reusable.
 
 on:
+  push:
+    branches: ['integration/macos-ci*']
   workflow_call:
   workflow_dispatch:
   schedule:
