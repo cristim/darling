@@ -24,7 +24,7 @@
 {
 @private
     NSString *_string;
-    NSData *_bounds;
+    NSData *_bounds, *_angles;
 }
 
 - (instancetype)initWithPage:(CGPDFPageRef)page;
@@ -32,5 +32,7 @@
 @property (nonatomic, readonly) NSString *string;
 // CGRectZero for an index past the end.
 - (CGRect)boundsAtIndex:(NSUInteger)index;
+// The writing angle in radians, counterclockwise; 0 for an index past the end.
+- (CGFloat)angleAtIndex:(NSUInteger)index;
 
 @end

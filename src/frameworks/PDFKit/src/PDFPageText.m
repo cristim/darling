@@ -51,7 +51,7 @@ typedef struct {
     size_t formBytes;
     PDFTextFont *noFont;
     NSMutableString *string;
-    NSMutableData *bounds;
+    NSMutableData *bounds, *angles;
     CGPDFDictionaryRef activeForms[PDFTextMaxFormDepth];
     NSUInteger depth, forms, operators, glyphs;
     BOOL stopped;
@@ -73,7 +73,7 @@ static BOOL popNumbers(CGPDFScannerRef scanner, CGFloat *numbers, int count)
     return YES;
 }
 
-static void appendUnit(Reader *r, unichar unit, CGRect bounds)
+static void appendUnit(Reader *r, unichar unit, CGRect bounds, CGFloat angle)
 {
     if ([r->string length] >= PDFTextMaxCharacters) {
         r->stopped = YES;
@@ -82,8 +82,11 @@ static void appendUnit(Reader *r, unichar unit, CGRect bounds)
     if (!isfinite(bounds.origin.x) || !isfinite(bounds.origin.y) || !isfinite(bounds.size.width) ||
             !isfinite(bounds.size.height))
         bounds = CGRectZero;
+    if (!isfinite(angle))
+        angle = 0;
     CFStringAppendCharacters((CFMutableStringRef)r->string, &unit, 1);
     [r->bounds appendBytes:&bounds length:sizeof(bounds)];
+    [r->angles appendBytes:&angle length:sizeof(angle)];
 }
 
 static CGRect boundsOfPoints(const CGPoint *points, int count)
@@ -115,10 +118,10 @@ static void separate(Reader *r, unichar next, CGPoint origin, CGPoint bottom, CG
     CGPoint corners[4] = { r->endBottom, r->endTop, bottom, top };
     if (across > PDFTextLineShift * size) {
         if (last != '\n')
-            appendUnit(r, '\n', boundsOfPoints(corners, 2));
+            appendUnit(r, '\n', boundsOfPoints(corners, 2), atan2(r->direction.dy, r->direction.dx));
     } else if ((along > PDFTextWordGap * em || along < -em) && ![white characterIsMember:last] &&
             ![white characterIsMember:next]) {
-        appendUnit(r, ' ', boundsOfPoints(corners, 4));
+        appendUnit(r, ' ', boundsOfPoints(corners, 4), atan2(r->direction.dy, r->direction.dx));
     }
 }
 
@@ -155,7 +158,7 @@ static void showString(Reader *r, CGPDFStringRef string)
                 CGPointApplyAffineTransform(CGPointMake(0, ascent), rendering), emWidth, height);
             CGRect bounds = CGRectApplyAffineTransform(CGRectMake(0, descent, width, ascent - descent), rendering);
             for (NSUInteger u = 0; u < [text length] && !r->stopped; u++)
-                appendUnit(r, [text characterAtIndex:u], bounds);
+                appendUnit(r, [text characterAtIndex:u], bounds, atan2(rendering.b, rendering.a));
             r->hasPrevious = YES;
             r->endBottom = CGPointApplyAffineTransform(CGPointMake(width, descent), rendering);
             r->endTop = CGPointApplyAffineTransform(CGPointMake(width, ascent), rendering);
@@ -443,6 +446,7 @@ static CGPDFOperatorTableRef createOperatorTable(void)
     @autoreleasepool {
         reader.string = [NSMutableString string];
         reader.bounds = [NSMutableData data];
+        reader.angles = [NSMutableData data];
         reader.saved = [NSMutableData data];
         reader.fonts = [NSMutableDictionary dictionary];
         reader.shared.cMaps = [NSMutableDictionary dictionary];
@@ -462,6 +466,7 @@ static CGPDFOperatorTableRef createOperatorTable(void)
         }
         _string = [reader.string copy];
         _bounds = [reader.bounds copy];
+        _angles = [reader.angles copy];
     }
     return self;
 }
@@ -470,6 +475,7 @@ static CGPDFOperatorTableRef createOperatorTable(void)
 {
     [_string release];
     [_bounds release];
+    [_angles release];
     [super dealloc];
 }
 
@@ -483,6 +489,13 @@ static CGPDFOperatorTableRef createOperatorTable(void)
     if (index >= [_bounds length] / sizeof(CGRect))
         return CGRectZero;
     return ((const CGRect *)[_bounds bytes])[index];
+}
+
+- (CGFloat)angleAtIndex:(NSUInteger)index
+{
+    if (index >= [_angles length] / sizeof(CGFloat))
+        return 0;
+    return ((const CGFloat *)[_angles bytes])[index];
 }
 
 @end
