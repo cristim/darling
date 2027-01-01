@@ -334,6 +334,41 @@ func inner(_ outer: Int, _ row: Int) -> Int { innerRow + 100 * outer + row }
     scrolled.end()
 }
 
+/// A row without height after the last row, at the real end of the content, and jumps away from a container in sight.
+@MainActor func moreCases(_ kind: Kind) {
+    for zero in [Zero.clear0, .clear1] {
+        // 10 lines fill the visible area exactly, 9 do not, 11 and 60 scroll.
+        for lines in [9, 10, 11, 60] {
+            let run = Case("end.\(zero.rawValue).\(lines)lines.\(kind.rawValue)", ScrollView {
+                Lazy(kind: kind) {
+                    ForEach(0 ..< lines * kind.columns, id: \.self) { Row(row: $0) }
+                    ZeroRow(row: endRow, zero: zero)
+                }
+            })
+            if lines > 10 {
+                // Guessed heights change on the way, so the end is asked for again.
+                func toEnd(minus distance: CGFloat = 0) { run.move(run.documentHeight - 400 - distance) }
+                toEnd(minus: 30); toEnd(minus: 1); toEnd(); toEnd(); toEnd(minus: 1); toEnd(); toEnd(minus: 30); toEnd()
+                run.move(0); toEnd(); toEnd(); run.move(0)
+            }
+            run.end()
+        }
+    }
+    // The container is from 1000 to 1000 + 40 * lines.
+    for lines in [1, 2, 3, 60] {
+        let run = Case("jump.\(lines)lines.\(kind.rawValue)", ScrollView {
+            VStack(spacing: 0) {
+                Color.blue.frame(width: 100, height: 1000)
+                Lazy(kind: kind) { ForEach(0 ..< lines * kind.columns, id: \.self) { Row(row: $0) } }
+                Color.blue.frame(width: 100, height: 1000)
+            }
+        })
+        let far = 1000 + 40 * lines + 600
+        for y in [800, far, 800, 0, 800, 500, 800] { run.move(CGFloat(y)) }
+        run.end()
+    }
+}
+
 setvbuf(stdout, nil, _IOLBF, 0)
 DispatchQueue.global().asyncAfter(deadline: .now() + 720) {
     print("no end after 12 minutes")
@@ -345,9 +380,13 @@ MainActor.assumeIsolated {
     app.finishLaunching()
     pump(1)
     for kind in Kind.allCases {
-        zeroCases(kind)
-        outOfSightCases(kind)
-        nestedCases(kind)
+        if CommandLine.arguments.contains("more") {
+            moreCases(kind)
+        } else {
+            zeroCases(kind)
+            outOfSightCases(kind)
+            nestedCases(kind)
+        }
     }
     print("done")
     exit(0)

@@ -25,7 +25,7 @@ jobs:
           codesign -f -s - probe14
           for run in 1 2 3; do
             for p in probe26 probe14; do
-              ./$p | sed "s/^/$p.$run: /"
+              ./$p more | sed "s/^/$p.$run: /"
               echo "$p.$run rc ${PIPESTATUS[0]}"
             done
           done
