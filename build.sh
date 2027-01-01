@@ -1,7 +1,7 @@
 #!/bin/bash
 # One program per case, so a case that does not compile loses only itself. Compiler output never
 # reaches the log: only counts and line numbers of our own files do.
-S="swiftc -w -parse-as-library -swift-version 5"
+S="swiftc -suppress-warnings -parse-as-library -swift-version 5"
 command -v xcrun > /dev/null && S="xcrun $S"
 # The kind of a failure, as yes/no answers to our own guesses. No part of a message is printed.
 where() {
