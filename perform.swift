@@ -1,3 +1,4 @@
+import AppIntents
 func empty() -> some IntentResult { .result() }
 let intent = open()
 do {
