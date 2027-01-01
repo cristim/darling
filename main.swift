@@ -180,6 +180,48 @@ struct Row: View {
     }
 }
 
+// Which of several siblings does an item show, and what becomes of a stack that is higher than its control?
+struct Block: View {
+    let tag: String
+    let width: CGFloat
+    var body: some View { Color.blue.frame(width: width, height: 10).seen(as: tag) }
+}
+
+struct Pair: View {
+    var body: some View { Press(); Press(tag: "second") }
+}
+
+enum Order: String, CaseIterable {
+    case spacerFirst, zeroFirst, emptyTextFirst, emptyViewFirst, falseFirst, blocks, wordFirst, pairInView, pairInGroup, forEach
+    case inHStack, overSpacer, overZero, overBlock
+}
+
+struct OrderBar: View {
+    let order: Order
+    let off = false
+    var body: some View {
+        let page = Color.gray.frame(width: 900, height: 200)
+        switch order {
+        case .spacerFirst: page.toolbar { ToolbarItem { Spacer().seen(as: "first"); Press() } }
+        case .zeroFirst: page.toolbar { ToolbarItem { Color.clear.frame(width: 0, height: 0).seen(as: "first"); Press() } }
+        case .emptyTextFirst: page.toolbar { ToolbarItem { Text("").seen(as: "first"); Press() } }
+        case .emptyViewFirst: page.toolbar { ToolbarItem { EmptyView(); Press() } }
+        case .falseFirst: page.toolbar { ToolbarItem { if off { Text("no") }; Press() } }
+        case .blocks: page.toolbar { ToolbarItem { Block(tag: "first", width: 30); Block(tag: "second", width: 50) } }
+        case .wordFirst: page.toolbar { ToolbarItem { Text("our label").seen(as: "first"); Press() } }
+        case .pairInView: page.toolbar { ToolbarItem { Pair() } }
+        case .pairInGroup: page.toolbar { ToolbarItem { Group { Press(); Press(tag: "second") } } }
+        case .forEach: page.toolbar { ToolbarItem { ForEach(0..<2, id: \.self) { Press(tag: "button\($0)") } } }
+        case .inHStack: page.toolbar { ToolbarItem { HStack { Press(); Press(tag: "second") } } }
+        case .overSpacer: page.toolbar { ToolbarItem { VStack { Press(); Spacer().seen(as: "second") }.seen(as: "stack") } }
+        case .overZero:
+            page.toolbar { ToolbarItem { VStack { Press(); Color.clear.frame(width: 0, height: 0).seen(as: "second") }.seen(as: "stack") } }
+        case .overBlock:
+            page.toolbar { ToolbarItem { VStack(spacing: 2) { Block(tag: "first", width: 30); Block(tag: "second", width: 50) }.seen(as: "stack") } }
+        }
+    }
+}
+
 // MARK: - Showing them
 
 @MainActor func bar<Content: View>(_ name: String, _ root: Content) {
@@ -253,6 +295,7 @@ struct Row: View {
     bar("group", GroupBar())
     for (kind, name) in ["twoItems", "emptyItem", "falseItem", "spacerItem"].enumerated() { bar(name, EmptyItems(kind: kind)) }
     bar("row", Row())
+    for order in Order.allCases { bar(order.rawValue, OrderBar(order: order)) }
 
     for which in Case.allCases.prefix(8) { plain(which.rawValue, which.content.fixedSize()) }
     plain("text", Text("our label").fixedSize())
