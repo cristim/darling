@@ -24,6 +24,7 @@ struct guest_sys {
 	uint64_t slot, slot_len, alias;
 	/* Called after guest-visible memory changed (guest addresses): the emulator drops translations of it. NULL: none. */
 	void (*invalidate)(uint64_t addr, uint64_t len);
+	bool vchroot; /* guest paths are mapped into the root given to guest_sys_set_root() */
 	bool fds[256];
 	uint8_t stdio_dup[256]; /* 0, or 1 + the stdio descriptor this one is a dup of */
 	void (*die_fn)(const char *fmt, ...) __attribute__((format(printf, 1, 2)));
@@ -99,5 +100,13 @@ void guest_sys_invalidate(const struct guest_sys *gs, uint64_t addr, uint64_t le
  * gmem as R. Without gmem it is the host's mprotect. */
 int guest_sys_mprotect(struct guest_sys *gs, uint64_t addr, uint64_t len, uint64_t prot);
 int guest_sys_mmap(struct guest_sys *gs, uint64_t addr, uint64_t len, uint64_t prot, uint64_t flags, int32_t fd, int64_t off, uint64_t *ret);
+
+/* --root and --vchroot. Every int result is 0 or an errno. The engines take each guest path through guest_sys_vpath()
+ * or guest_sys_vopen(), never through guest_sys_path(). */
+enum { GS_PATH_FOLLOW = 1, GS_PATH_DEV = 2, GS_PATH_NOTROOT = 4 }; /* follow a last link; let /dev/null through; not the root itself */
+int guest_sys_set_root(const char *dir);
+int guest_sys_enter_root(void); /* chdir into the root if the working folder is outside it */
+int guest_sys_vpath(const struct guest_sys *gs, uint64_t g, unsigned how, char *out, size_t cap);
+int guest_sys_vopen(struct guest_sys *gs, uint64_t dirfd_arg, uint64_t g, int flags, int mode, uint64_t *ret);
 
 #endif
