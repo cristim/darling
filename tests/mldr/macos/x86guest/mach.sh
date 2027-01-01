@@ -10,7 +10,7 @@ HOST="${HOST:?set HOST to a built fex_host}"
 rm -rf "$OUT/lib"; mkdir -p "$OUT/lib/tbd"
 "$LIBSYS_DIR/build.sh" "$LIBSYS_DIR" "$OUT/lib" x86_64 > "$OUT/lib/build.log" 2>&1 || { cat "$OUT/lib/build.log"; exit 1; }
 cp "$LIBSYS_DIR/libSystem_x86_64.tbd" "$OUT/lib/tbd/libSystem.tbd"
-clang -arch x86_64 -O1 -Wall -Wextra -Werror -fno-stack-protector -ffreestanding -fno-builtin -nostdlib -Wl,-e,_main \
+clang -arch x86_64 -O1 -Wall -Wextra -Werror -fno-stack-protector -ffreestanding -fno-builtin -mno-red-zone -nostdlib -Wl,-e,_main \
 	-Wl,-no_fixup_chains -Wl,-bind_at_load -L"$OUT/lib/tbd" -lSystem "$HERE/mach.c" -o "$OUT/mach"
 codesign -s - -f "$OUT/mach" 2> /dev/null
 run() { rc=0; perl -e 'alarm 25; exec @ARGV' "$HOST" --alarm 20 --libsystem "$OUT/lib/libSystem.B.dylib" "$OUT/mach" "$@" > "$OUT/o.out" 2> "$OUT/o.err" || rc=$?; }

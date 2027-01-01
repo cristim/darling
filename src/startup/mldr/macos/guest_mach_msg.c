@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 /* mach_msg, mach_msg_overwrite and mach_msg2 of a guest. Each message is a private copy, converted by guest_mach, checked
- * against the guest's names, and sent or received by the host's own mach_msg_overwrite; a message to the task, thread,
+ * against the guest's names, and sent or received by the host's own mach_msg; a message to the task, thread,
  * host or clock port never reaches the host kernel (guest_mach_kmsg.c). Send and receive are two host calls. A signal
  * ends either with the *_INTERRUPTED code, and the guest's libsystem_kernel decides whether to go on, as on XNU.
  * Argument layouts: XNU's mach_traps.h and message.h (facts only). */
@@ -157,7 +157,7 @@ static kern_return_t send_host(struct gmc *g, const struct msg_call *m, uint8_t 
 		kr = MACH_SEND_INVALID_RIGHT;
 	} else {
 		const mach_msg_option_t opt = MACH_SEND_MSG | MACH_SEND_INTERRUPT | (m->option & MACH_SEND_TIMEOUT);
-		kr = mach_msg_overwrite((mach_msg_header_t *)hmsg, opt, hsize, 0, MACH_PORT_NULL, m->timeout, MACH_PORT_NULL, NULL, 0);
+		kr = mach_msg((mach_msg_header_t *)hmsg, opt, hsize, 0, MACH_PORT_NULL, m->timeout, MACH_PORT_NULL);
 		const kern_return_t code = kr & ~MACH_MSG_MASK;
 		const bool back = code == MACH_SEND_TIMED_OUT || code == MACH_SEND_INTERRUPTED;
 		if (back) { /* the kernel gave the rights back, under names of its choosing */
@@ -193,7 +193,7 @@ static kern_return_t receive(struct gmc *g, const struct msg_call *m)
 	if (h && out) {
 		const mach_msg_option_t opt = MACH_RCV_MSG | MACH_RCV_INTERRUPT |
 		    (m->option & (MACH_RCV_TIMEOUT | MACH_RCV_LARGE | MACH_RCV_LARGE_IDENTITY | 0xff000000u));
-		kr = mach_msg_overwrite(NULL, opt, 0, hcap, m->rcv_name, m->timeout, MACH_PORT_NULL, (mach_msg_header_t *)h, 0);
+		kr = mach_msg((mach_msg_header_t *)h, opt, 0, hcap, m->rcv_name, m->timeout, MACH_PORT_NULL);
 		if (kr == MACH_MSG_SUCCESS) {
 			uint32_t total = 0;
 			const uint32_t hsize = host32(h + 4) < hcap ? host32(h + 4) : hcap;
