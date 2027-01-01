@@ -6,6 +6,7 @@
 
 static long long ran;
 static int armed, didUndo, didRedo, willClose;
+static const char *inside; // what number 9 calls from inside its action
 
 @interface PTarget : NSObject {
 @public
@@ -23,6 +24,19 @@ static int armed, didUndo, didRedo, willClose;
 {
     ran = ran * 100 + [number intValue];
     [manager registerUndoWithTarget: self selector: @selector(act:) object: number];
+    if ([number intValue] == 9 && inside != NULL) {
+        int raised = 0;
+        @try {
+            if (strcmp(inside, "undo") == 0)
+                [manager undo];
+            else
+                [manager redo];
+        } @catch (NSException *e) {
+            raised = [[e name] isEqualToString: NSInternalInconsistencyException] ? 2 : 3;
+        }
+        printf("p: %s from inside raised %d, undoing %d, redoing %d, level %ld, ran %lld\n", inside, raised,
+            [manager isUndoing], [manager isRedoing], (long) [manager groupingLevel], ran);
+    }
     if ([number intValue] == 9 && armed)
         [NSException raise: @"PException" format: @"ours"];
 }
@@ -56,7 +70,8 @@ static void run(NSUndoManager *um, const char *what)
         else
             [um undoNestedGroup];
     } @catch (NSException *e) {
-        raised = [[e name] isEqualToString: @"PException"] ? 1 : 2;
+        raised = [[e name] isEqualToString: @"PException"] ? 1
+            : [[e name] isEqualToString: NSInternalInconsistencyException] ? 2 : 3;
     }
     printf("p: %s raised %d\n", what, raised);
     state(um, what);
@@ -97,14 +112,30 @@ int main(int argc, char **argv)
     if (strcmp(argv[2], "redo") == 0)
         run(um, "undo");
     state(um, "before");
-    armed = 1;
+    const char *next = argv[3];
+    if (strncmp(next, "in-", 3) == 0)
+        inside = next + 3;
+    else
+        armed = 1;
     didUndo = didRedo = willClose = 0;
     run(um, argv[2]);
     armed = 0;
+    inside = NULL;
     spin();
     state(um, "after a run loop turn");
-    if (strcmp(argv[3], "register") == 0) {
+    if (strcmp(next, "end") == 0 || strcmp(next, "clear") == 0 || strcmp(next, "endclear") == 0) {
         int raised = 0;
+        @try {
+            if (strncmp(next, "end", 3) == 0)
+                [um endUndoGrouping];
+            if (strstr(next, "clear") != NULL)
+                [um removeAllActions];
+        } @catch (NSException *e) {
+            raised = 1;
+        }
+        printf("p: %s raised %d\n", next, raised);
+        state(um, next);
+        raised = 0;
         @try {
             group(target, 4, 0, 0);
         } @catch (NSException *e) {
@@ -113,9 +144,6 @@ int main(int argc, char **argv)
         spin();
         printf("p: register raised %d\n", raised);
         state(um, "registered");
-        run(um, "undo");
-    } else {
-        run(um, argv[3]);
     }
     spin();
     run(um, "undo");

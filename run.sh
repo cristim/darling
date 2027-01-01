@@ -9,8 +9,8 @@ if ! clang -arch x86_64 -fno-objc-arc -framework Foundation p.m -o "$out/p" > "$
     exit 1
 fi
 for byEvent in 0 1; do
-    for op in undo redo nested; do
-        for next in undo redo register; do
+    for op in undo redo; do
+        for next in end clear endclear in-undo in-redo; do
             echo "== $byEvent $op $next"
             perl -e 'alarm shift; exec @ARGV' 20 "$out/p" $byEvent $op $next > "$out/run.log" 2>&1
             status=$?
