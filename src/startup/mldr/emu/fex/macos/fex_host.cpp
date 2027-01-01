@@ -55,6 +55,8 @@ extern "C" {
 #include "host/ha_cpu.h"
 #include "guest_sys.h"
 #include "macho_map.h"
+#include "guest_dyld.h"
+#include "guest_bsd.h"
 }
 #include "fex_mem_emu.h"
 #include "host/ha_fault.h"
@@ -157,6 +159,8 @@ int g_gargc;
 char** g_gargv; // guest argv, argv[0] first
 bool g_rooted; // --root: libraries and the program come from inside it
 const char* g_libsystem; // file bound for /usr/lib/libSystem.B.dylib
+guest_bsd g_bsd;    // more BSD calls, on for a guest that a dynamic linker started
+const char* g_dyld; // --dyld: the guest path of a dynamic linker that binds instead of this harness
 DylibMap g_dylibs[kMaxDylibs];
 size_t g_ndylibs;
 macho_image g_loaded[kMaxDylibs];
@@ -385,6 +389,7 @@ SysResult bsd_call(uint64_t nr, const uint64_t* a, uint64_t pc) {
   // flat guests keep the original surface: exit, write and mprotect
   if (!g_macho && nr != kSysExit && nr != kSysWrite && nr != kSysMprotect)
     die("unsupported guest syscall 0x%llx at %s 0x%llx", (unsigned long long)(g_is32 ? nr : (kBsdClass | nr)), g_is32 ? "eip" : "rip", (unsigned long long)pc);
+  if (g_bsd.gs) nr = guest_bsd_alias(nr);
   switch (nr) {
   case kSysExit:
     // 70 is the harness's own failure status, so a guest may not exit with it
@@ -858,7 +863,9 @@ SysResult bsd_call(uint64_t nr, const uint64_t* a, uint64_t pc) {
               (unsigned long long)a0, (unsigned long long)a1, strerror(err), kHostPage);
     break;
   }
-  default: die("unsupported guest syscall 0x%llx at %s 0x%llx", (unsigned long long)(g_is32 ? nr : (kBsdClass | nr)), g_is32 ? "eip" : "rip", (unsigned long long)pc);
+  default:
+    if (guest_bsd_call(&g_bsd, nr, a, &ret, &err)) break; // calls of a dyld start
+    die("unsupported guest syscall 0x%llx at %s 0x%llx", (unsigned long long)(g_is32 ? nr : (kBsdClass | nr)), g_is32 ? "eip" : "rip", (unsigned long long)pc);
   }
   return {err, ret, ret2};
 }
@@ -2054,6 +2061,32 @@ void load_image_deps(const macho_arch* arch, uint64_t base, const macho_image& i
   *ndep_ptrs = n;
 }
 
+// The dynamic linker that starts the program, null for the small binder: --dyld, and with --vchroot and no --libsystem
+// or --dylib the one the program names, if the root has it.
+const char* chosen_dyld(const macho_image& img) {
+  if (g_dyld) return g_dyld;
+  if (!g_sys.vchroot || g_is32 || g_ndylibs || !img.dylinker[0]) return nullptr;
+  char found[1024];
+  return guest_sys_root_lookup(img.dylinker, found, sizeof found) ? nullptr : img.dylinker;
+}
+
+// Start through a guest dynamic linker (guest_dyld.h): no binding, no glue, every register but the stack pointer is 0.
+uint64_t start_dyld(const macho_arch* arch, const char* path, const macho_image& img, const char* dyld) {
+  static macho_image linker;
+  char real[PATH_MAX], shown[1024];
+  const guest_dyld_in in {&g_sys, arch, &img, dyld, guest_sys_show(&g_sys, realpath(path, real) ? real : path, shown, sizeof shown),
+                          g_gargc, g_gargv, environ, kStack64Hi, kStartBudget};
+  uint64_t sp = 0;
+  const uint64_t entry = guest_dyld_start(&in, &linker, &sp);
+  g_start = {sp, 0, 0, 0, 0};
+  g_bsd.gs = &g_sys;
+  snprintf(g_bsd.exec_path, sizeof g_bsd.exec_path, "%s", in.exec_path);
+  g_bsd.usrstack = kStack64Hi;
+  report_span("exe", img);
+  report_span("dyld", linker);
+  return entry;
+}
+
 // Maps a Mach-O into a gmem window and its stack; returns the entry address (guest). The 4 GiB (i386) or 64 GiB
 // window has PROT_NONE space on both sides, so anything the JIT addresses past it faults.
 uint64_t load_macho(const char* path) {
@@ -2099,6 +2132,12 @@ uint64_t load_macho(const char* path) {
   int e = 0;
   for (int i = 0; i < img.nsegs; ++i)
     if (img.segs[i].mapped && (e = guest_sys_win_reserve(&g_sys, img.segs[i].vmaddr, img.segs[i].vmsize)) != 0) die("main image: cannot reserve the segment at 0x%llx (%d)", (unsigned long long)img.segs[i].vmaddr, e);
+  if (const char* dyld = chosen_dyld(img)) { // dynamic linker start
+    const uint64_t entry = start_dyld(arch, path, img, dyld);
+    if (gmem_set_strict(1) < 0) die("gmem_set_strict failed");
+    fprintf(stderr, "fex_host: window 0x%llx\n", (unsigned long long)base);
+    return entry;
+  }
   load_image_deps(arch, base, img, lib_ptrs, &nlibs);
   binder_link(&img, lib_ptrs, nlibs);
   report_span("exe", img);
@@ -2122,6 +2161,7 @@ void publish_commpage() {
   guest_commpage_host host {};
   if (guest_commpage_read_host(&host) != 0) die("cannot read the CPU counts and memory size");
   guest_commpage_fill(g_win + g_sys.slot, g_is32, &cpu, &host);
+  if (g_bsd.gs) g_win[g_sys.slot + 0x17] &= ~0x40; // dyld start: a Darling guest is not a translated process
   // The clock. CPUID 15h: ECX is the counter's frequency, EBX the factor FEX scales the guest's counter by.
   const auto tsc = g_ctx->RunCPUIDFunction(0x15, 0);
   const uint64_t freq = ha_clock_frequency();
@@ -2149,7 +2189,7 @@ int main(int argc, char** argv) {
   int i = 1;
   for (; i < argc && argv[i][0] == '-' && argv[i][1] == '-'; i += 2) {
     if (strcmp(argv[i], "--vchroot") == 0) { g_sys.vchroot = true; --i; continue; } // takes no value, as dmac passes it
-    if (i + 1 >= argc) die("usage: fex_host [--mode i386|x86_64] [--libsystem DYLIB] [--dylib GUEST_PATH=HOST_PATH]... [--root DIR [--vchroot]] [--alarm SECONDS] IMAGE [GUEST ARGS...]");
+    if (i + 1 >= argc) die("usage: fex_host [--mode i386|x86_64] [--libsystem DYLIB] [--dylib GUEST_PATH=HOST_PATH]... [--root DIR [--vchroot] [--dyld GUEST_PATH]] [--alarm SECONDS] IMAGE [GUEST ARGS...]");
     if (strcmp(argv[i], "--mode") == 0) {
       mode = argv[i + 1];
     } else if (strcmp(argv[i], "--libsystem") == 0) {
@@ -2157,6 +2197,8 @@ int main(int argc, char** argv) {
       g_libsystem = argv[i + 1];
     } else if (strcmp(argv[i], "--dylib") == 0) {
       parse_dylib_arg(argv[i + 1]);
+    } else if (strcmp(argv[i], "--dyld") == 0) {
+      g_dyld = argv[i + 1];
     } else if (strcmp(argv[i], "--root") == 0) {
       if (root) die("duplicate --root");
       root = argv[i + 1];
@@ -2174,9 +2216,10 @@ int main(int argc, char** argv) {
     g_gargc = argc - i;
     g_gargv = argv + i;
   }
-  if (!image || (strcmp(mode, "i386") != 0 && strcmp(mode, "x86_64") != 0)) die("usage: fex_host [--mode i386|x86_64] [--libsystem DYLIB] [--dylib GUEST_PATH=HOST_PATH]... [--root DIR [--vchroot]] [--alarm SECONDS] IMAGE [GUEST ARGS...]");
+  if (!image || (strcmp(mode, "i386") != 0 && strcmp(mode, "x86_64") != 0)) die("usage: fex_host [--mode i386|x86_64] [--libsystem DYLIB] [--dylib GUEST_PATH=HOST_PATH]... [--root DIR [--vchroot] [--dyld GUEST_PATH]] [--alarm SECONDS] IMAGE [GUEST ARGS...]");
   g_is32 = strcmp(mode, "i386") == 0;
   if (g_sys.vchroot && !root) die("--vchroot needs --root");
+  if (g_dyld && (!root || g_is32 || g_ndylibs)) die("--dyld needs --root, an x86_64 guest and no --libsystem or --dylib");
   static char inside[1024], argv0[1024];
   if (root) {
     int e = guest_sys_set_root(root);

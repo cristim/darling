@@ -50,6 +50,9 @@ struct macho_image {
 	int nsegs; struct macho_seg segs[MACHO_MAX_SEGS];
 	int ndeps; char deps[MACHO_MAX_DEPS][MACHO_NAME_MAX]; /* bind ordinal n is deps[n-1] */
 	char id[MACHO_NAME_MAX];                              /* install name, empty for executables */
+	char dylinker[MACHO_NAME_MAX];                        /* LC_LOAD_DYLINKER of a program, else empty */
+	uint32_t filetype;                                    /* MH_EXECUTE, MH_DYLIB or MH_DYLINKER */
+	uint64_t header;                                      /* guest address of file offset 0, 0 if no segment has it */
 	uint32_t rebase_off, rebase_size, bind_off, bind_size, weak_bind_size, lazy_bind_size;
 	uint32_t symoff, nsyms, stroff, strsize, iextdefsym, nextdefsym;
 	int chained_fixups;

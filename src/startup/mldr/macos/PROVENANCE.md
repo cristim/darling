@@ -291,7 +291,7 @@ host's own `struct stat` for x86_64 (same ABI as the host's arm64 one; a `static
 field order), so no translation exists to get wrong. The same `libsystem_bsd.c` runs as the x86_64 guest and as an arm64 reference on the host libSystem
 and the two outputs must be identical.
 
-fex_host usage: `fex_host [--mode i386|x86_64] [--libsystem DYLIB] [--alarm SECONDS] IMAGE [GUEST ARGS...]`. IMAGE is a flat
+fex_host usage: `fex_host [--mode i386|x86_64] [--libsystem DYLIB] [--root DIR [--vchroot] [--dyld GUEST_PATH]] [--alarm SECONDS] IMAGE [GUEST ARGS...]`. IMAGE is a flat
 x86_64 image or a Mach-O mapped through gmem; a Mach-O (either width) is bound against DYLIB and gets argv, a start vector and BSD
 syscall forwarding. Both x86_64 (via `patches/0001-x86_64-guestbase-sandbox.patch`, above) and i386 are confined to their guest windows and `PROT_NONE` guards.
 
@@ -865,3 +865,18 @@ Clean-room GPL-3.0-only work; zero APSL-2.0 source, zero private SDK headers, ze
   - QUIRK: a physical copy is refused from 8 MiB (`MACH_MSG_VM_KERNEL`), a send with `deallocate` is not, so the module sends a virtual copy.
   - QUIRK: a timed-out send hands the message back with its rights under new names.
 - Proven by `tests/mldr/macos/guest_mach_unit.sh` (arm64 and x86_64 under Rosetta at `-O2`, one run under AddressSanitizer and UBSan, and planted defects on a scratch copy of the module, each of which must print a FAIL line).
+
+## Dynamic linker start (`guest_start.h`, `guest_dyld.h`, `tests/mldr/macos/x86guest/dyld*`, checked 2027-01-01)
+
+- `--dyld GUEST_PATH`, and with `--vchroot` (without `--libsystem` or `--dylib`) the program's `LC_LOAD_DYLINKER` if the root
+  has it, start the linker instead of binding. Otherwise the small binder runs as before.
+- Start stack and apple string names and formats: XNU `bsd/kern/kern_exec.c` (facts only); what Darling's dyld reads of it:
+  its `src/dyldStartup.S` and `src/dyldInitialization.cpp`. The canary's zero byte and the order of the strings follow our
+  reading of `kern_exec.c`; no guest library depends on the order. `th_port` is not passed (no host port name).
+- The `GUEST_`/`DYLD_` environment rule is that of `dyld-port/launch.c`.
+
+## BSD calls of a dynamic linker start (`guest_bsd.h`, checked 2027-01-01)
+
+- Numbers and argument order: XNU `bsd/kern/syscalls.master`; sysctl MIB numbers, `proc_info` call and flavor numbers,
+  `CS_OPS_STATUS`, signal numbers and `struct __sigaction`: XNU public headers (facts only).
+- Version strings: Darling's `emulation/CMakeLists.txt` (26.4, 25.4.0, 25E246).

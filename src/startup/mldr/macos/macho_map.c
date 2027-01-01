@@ -83,11 +83,13 @@ static void copy(void *dst, const void *src, size_t n)
 	for (size_t i = 0; i < n; i++) ((char *)dst)[i] = ((const char *)src)[i];
 }
 
-/* A dylib command's name must be a NUL-terminated string inside the command and fit the buffer. */
-static void copy_name(char *dst, const uint8_t *cmd, uint32_t cmdsize)
+/* A dylib or dylinker command's name must be a NUL-terminated string after the command's `fixed` bytes and inside the
+ * command, and fit the buffer. */
+static void copy_name(char *dst, const uint8_t *cmd, uint32_t cmdsize, uint32_t fixed)
 {
+	if (cmdsize < fixed) macho_die("short load command");
 	uint32_t off = f32(cmd + 8);
-	if (off < 24 || off >= cmdsize) macho_die("bad dylib name offset");
+	if (off < fixed || off >= cmdsize) macho_die("bad dylib name offset");
 	for (uint32_t i = 0; off + i < cmdsize; i++) {
 		if (i >= MACHO_NAME_MAX) macho_die("dylib name too long");
 		dst[i] = (char)cmd[off + i];
@@ -320,13 +322,15 @@ void macho_map_image_as(const struct macho_arch *arch, uint64_t host_base, const
 		} else if (c.cmd == LC_DYSYMTAB) {
 			if (c.cmdsize < 80) macho_die("short LC_DYSYMTAB");
 			img->iextdefsym = f32(p + 16); img->nextdefsym = f32(p + 20);
+		} else if (c.cmd == LC_LOAD_DYLINKER) {
+			copy_name(img->dylinker, p, c.cmdsize, 12);
 		} else if (c.cmd == LC_ID_DYLIB) {
-			copy_name(img->id, p, c.cmdsize);
+			copy_name(img->id, p, c.cmdsize, 24);
 		} else if (c.cmd == LC_LOAD_DYLIB || c.cmd == LC_LOAD_WEAK_DYLIB || c.cmd == LC_REEXPORT_DYLIB ||
 			   c.cmd == LC_LAZY_LOAD_DYLIB || c.cmd == LC_LOAD_UPWARD_DYLIB) {
 			/* every kind of dylib dependency takes a bind ordinal */
 			if (img->ndeps == MACHO_MAX_DEPS) macho_die("too many dylib dependencies");
-			copy_name(img->deps[img->ndeps++], p, c.cmdsize);
+			copy_name(img->deps[img->ndeps++], p, c.cmdsize, 24);
 		} else if (c.cmd == LC_DYLD_CHAINED_FIXUPS) {
 			img->chained_fixups = 1;
 		} else if (c.cmd == LC_MAIN) {
@@ -341,10 +345,10 @@ void macho_map_image_as(const struct macho_arch *arch, uint64_t host_base, const
 		p += c.cmdsize;
 	}
 	sys_close(fd);
-	if (have_main) { /* entry offset is from the image start: the file-backed segment at file offset 0 */
-		for (int i = 0; i < img->nsegs; i++)
-			if (img->segs[i].mapped && img->segs[i].fileoff == 0 && img->segs[i].filesize) { entry = img->segs[i].vmaddr + main_off; break; }
-	}
+	img->filetype = mh.filetype;
+	for (int i = 0; i < img->nsegs; i++)
+		if (img->segs[i].mapped && img->segs[i].fileoff == 0 && img->segs[i].filesize) { img->header = img->segs[i].vmaddr; break; }
+	if (have_main && img->header) entry = img->header + main_off; /* the entry offset is from the image start */
 	img->entry = entry;
 	if (mh.filetype == MH_DYLIB) return; /* libraries have no entry point */
 	int entry_exec = 0;
