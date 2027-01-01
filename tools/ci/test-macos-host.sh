@@ -1,0 +1,52 @@
+#!/bin/bash
+# Test of macos-host.sh, on a small tree of stand-in suites: the exit status, the states, and that everything that did not run
+# is named in the job summary. Then planted defects in a copy of the script; each must turn the test red. Needs a Mac.
+# usage: test-macos-host.sh
+set -uo pipefail
+here=$(cd "$(dirname "$0")" && pwd)
+work=$(mktemp -d "${TMPDIR:-/tmp}/test-macos-host.XXXXXX"); trap 'rm -rf -- "$work"' EXIT
+tree=$work/tree t=$work/tree/tests/mldr/macos
+mkdir -p "$tree/tools/ci" "$t/dmac"
+stand_in() { printf '#!/bin/bash\n%s\n' "$2" > "$t/$1.sh"; } # NAME BODY
+
+check() { # SCRIPT: 0 when it behaves; prints the first difference
+	local rc=0 s=$work/summary want
+	cp "$1" "$tree/tools/ci/macos-host.sh"; : > "$s"
+	stand_in arch_lint 'echo "ok: one"; echo "  SKIP: row-in-ok needs an engine"'
+	stand_in gmem_run 'echo "ok: one"; echo "SKIP row-in-fail: no engine"; echo "FAIL: planted"; exit 1'
+	stand_in binder_run 'echo nothing'                  # ends with 0, but shows no row
+	stand_in map32_run 'echo "ok: one"; echo "FAIL: x"' # ends with 0, but shows a FAIL
+	stand_in run 'echo "ok: one"; lldb || echo "FAIL: no region listing (lldb attach failed?)"; exit 2'
+	stand_in dmac/ci 'echo "ok: must not run"'
+	GITHUB_STEP_SUMMARY=$s bash "$tree/tools/ci/macos-host.sh" quick "$work/out" > "$work/log" 2>&1 || rc=$?
+	[ "$rc" = 1 ] || { echo "status $rc with failing suites"; return 1; }
+	for want in '### quick: 2 ok, 1 in part, 3 FAIL; 1 not run, ' '| ok | arch_lint | 1 |' '| FAIL | gmem_run | 1 |' \
+		'| FAIL | binder_run | 0 |' '| FAIL | map32_run | 1 |' '| part | mapper | 1 |' \
+		'| arch_lint | SKIP: row-in-ok needs an engine |' '| gmem_run | SKIP row-in-fail: no engine |' \
+		'| mapper | stopped at its lldb step' '| dmac/ci | probes for Rosetta' '| machsrv_unit | not in this tree |'; do
+		grep -qF -- "$want" "$s" || { echo "the summary lacks: $want"; return 1; }
+	done
+	stand_in gmem_run 'echo "ok: one"'; cp "$t/gmem_run.sh" "$t/binder_run.sh"; cp "$t/gmem_run.sh" "$t/map32_run.sh"; rc=0
+	GITHUB_STEP_SUMMARY=$s bash "$tree/tools/ci/macos-host.sh" quick "$work/out" > "$work/log" 2>&1 || rc=$?
+	[ "$rc" = 0 ] || { echo "status $rc without a failing suite"; return 1; }
+	rc=0; rm "$t"/*.sh
+	GITHUB_STEP_SUMMARY=$s bash "$tree/tools/ci/macos-host.sh" quick "$work/out" > "$work/log" 2>&1 || rc=$?
+	[ "$rc" = 1 ] || { echo "status $rc when no suite ran"; return 1; }
+}
+bad=0
+if why=$(check "$here/macos-host.sh"); then echo "ok: states, status and summary"; else echo "FAIL: $why"; bad=1; fi
+plant() { # NAME SED-EXPRESSION
+	sed -e "$2" "$here/macos-host.sh" > "$work/planted"
+	if cmp -s "$here/macos-host.sh" "$work/planted"; then echo "FAIL: $1 changed nothing"; bad=1
+	elif why=$(check "$work/planted"); then echo "FAIL: not caught: $1"; bad=1
+	else echo "ok: caught: $1 ($why)"; fi
+}
+plant "rows that a suite skips are dropped" '/"\$SKIPPED" "\$log"/d'
+plant "suites that do not run are dropped" '/case \$1 in part/d'
+plant "the summary has no list of what did not run" '/"\$out\/off"$/{/GITHUB/!s/^			sed.*$/:/;}'
+plant "a suite without a row passes" 's/ && \[ "\$rows" -gt 0 \] && \[ "\$fails" = 0 \]/ \&\& [ "$fails" = 0 ]/'
+plant "a FAIL line with status 0 passes" 's/ && \[ "\$fails" = 0 \]; then/; then/'
+plant "a failed suite does not count" 's/failed=\$((failed + 1))/:/'
+plant "a group without a suite passes" '/no suite of this group ran/d'
+[ $bad = 0 ] && echo "test-macos-host: all as expected"
+exit $bad

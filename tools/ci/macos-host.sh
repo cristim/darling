@@ -1,0 +1,183 @@
+#!/bin/bash
+# Runs the test suites of Darling's macOS host port on an arm64 Mac, one group per call.
+# usage: macos-host.sh quick|guests|lookups <output directory>
+#   quick    host tools and unit tests: clang only, nothing is fetched, no guest starts
+#   guests   builds the guest dyld and the private libSystem from pinned sources and runs arm64 guests
+#   lookups  arm64 guests that look names up in the launchd of this Mac (they register nothing)
+# A suite is switched on by its file, so the same script serves a tree that has only some of them. Each suite ends up in
+# one of five states, and only the first counts as passed:
+#   ok       ended with 0, printed at least one passed row and no FAIL line
+#   part     every row before its lldb step passed; that step and what follows it did not run
+#   FAIL     anything else, a suite without a single row included
+#   not run  it is in the tree, but cannot run here; the reason is printed
+#   absent   it is not in this tree
+# What did not run is listed by name and reason at the end of the output and in the summary of the job, whatever else happens:
+# suites of the last three states, and the rows that a suite itself reports as skipped, also when that suite fails.
+# Ends with 1 if a suite failed or if none ran. Needs no screen, no Rosetta, no lldb and no rights beyond the user's own.
+set -uo pipefail
+case $#:${1:-} in 2:quick | 2:guests | 2:lookups) ;; *) sed -n '3s/^# //p' "$0" >&2; exit 64 ;; esac
+group=$1
+src=$(cd "$(dirname "$0")/../.." && pwd -P); mkdir -p "$2"; out=$(cd "$2" && pwd -P); logs=$out/logs
+mkdir -p "$logs" "$out/bin"; : > "$out/table"; : > "$out/off"
+# the macOS port has moved once; both places are known
+t=tests/mldr/macos p=src/startup/mldr/macos emu=src/startup/mldr/emu engine=/macos
+[ -d "$src/$t" ] || { t=tests/mldr-macos p=src/startup/mldr-macos emu=src/startup/mldr-macos/emu engine=; }
+dh=src/desktop-integration/darlinghost bridge=src/desktop-integration/macos-bridge
+b=$src/build-macos # where the suites leave their output and look for the output of others
+passed=0 partly=0 failed=0
+export JOBS="${JOBS:-3}"
+
+# attaching a debugger needs a right that a runner should not need: a suite that tries gets this, and it leaves a mark
+printf '#!/bin/sh\n: > "%s/lldb-called"\necho "lldb is switched off in tools/ci/macos-host.sh" >&2\nexit 1\n' "$out/bin" > "$out/bin/lldb"
+chmod +x "$out/bin/lldb"; PATH=$out/bin:$PATH
+
+note() { # STATE NAME ROWS SECONDS TEXT
+	printf '%s\t%s\t%s\t%s\t%s\n' "$@" >> "$out/table"
+	printf '%-8s %-34s %5s rows %5s s  %s\n' "$@"
+	case $1 in part | "not run" | absent) printf '%s\t%s\n' "$2" "$5" >> "$out/off" ;; esac
+}
+in_tree() { # NAME FILE
+	[ -e "$src/$2" ] || { note absent "$1" - - "not in this tree"; return 1; }
+}
+not_run() { in_tree "$1" "$2" && note "not run" "$1" - - "$3"; } # NAME FILE REASON
+
+# bounded SECONDS COMMAND...: in a process group of its own, which is ended with the command
+bounded() {
+	perl -e '
+		my $s = shift; my $p = fork; die "fork: $!" unless defined $p;
+		if (!$p) { setpgrp(0, 0); exec @ARGV; exit 127 }
+		$SIG{ALRM} = sub { kill "TERM", -$p; sleep 2; kill "KILL", -$p; waitpid($p, 0); exit 142 };
+		alarm $s; waitpid($p, 0); my $r = $?; alarm 0; kill "KILL", -$p;
+		exit($r & 127 ? 128 + ($r & 127) : $r >> 8)' "$@"
+}
+# suite NAME SECONDS FILE [ARGUMENT...]: runs FILE with the shell or python. LLDB=1: it ends in an lldb step, see "part"
+suite() {
+	local name=$1 secs=$2 file=$3 log=$logs/$1.log rc=0 rows fails t0=$SECONDS state text run=(/bin/bash); shift 3
+	in_tree "$name" "$file" || return 0
+	case $file in *.py) run=(python3 -I) ;; esac
+	rm -f "$out/bin/lldb-called"
+	(cd "$src" && bounded "$secs" "${run[@]}" "$file" "$@") > "$log" 2>&1 < /dev/null || rc=$?
+	rows=$(grep -cE "$ROW" "$log"); fails=$(grep -cE '^[[:space:]]*FAIL' "$log")
+	if [ "$rc" = 0 ] && [ "$rows" -gt 0 ] && [ "$fails" = 0 ]; then
+		state=ok text=$(tail -1 "$log"); passed=$((passed + 1))
+	elif [ "${LLDB:-0}" = 1 ] && [ "$rows" -gt 0 ] && [ "$fails" = 1 ] && [ -e "$out/bin/lldb-called" ] &&
+		grep -q '^FAIL: no region listing (lldb attach failed?)$' "$log"; then
+		state=part text="stopped at its lldb step, which is not run here"; partly=$((partly + 1))
+	else
+		state=FAIL text="status $rc, $fails FAIL lines: $(grep -m1 -E '^[[:space:]]*FAIL' "$log" || tail -1 "$log")"; failed=$((failed + 1))
+		[ "$rc" != 142 ] || text="over $secs s"
+		echo "----- $name, the end of its log"; tail -60 "$log"; echo "-----"
+	fi
+	grep -iE "$SKIPPED" "$log" | grep -vx 'SKIPPED: none' | sed "s|^[[:space:]]*|$name	|" >> "$out/off"
+	note "$state" "$name" "$rows" $((SECONDS - t0)) "$(echo "$text" | tr '\t' ' ' | cut -c1-400)"
+	[ $state != FAIL ]
+}
+ROW='^[[:space:]]*(ok|caught|red)([[:space:]:]|$)|(^|[[:space:]])(OK|PASS)([[:space:]:(]|$)|[0-9]+ (rows|checks) passed'
+SKIPPED='^[[:space:]]*(skip(ped)?|not run)([[:space:]:]|$)|[^a-z]skipped([^a-z]|$)'
+
+# the guest dyld, the launcher and the private libSystem; run.sh runs the suites of its folder after deps.sh, which needs lldb,
+# so they are called one by one here
+build_guests() {
+	in_tree dyld "$p/dyld-port/run.sh" || return 1
+	suite musl 300 "$p/libsystem/libc/fetch.sh" "$b/musl" || return 1
+	suite dyld 1200 "$p/dyld-port/build.sh" || return 1
+	SKIP_BUILD=1 LLDB=1 suite dyld-port/run 900 "$p/dyld-port/run.sh"
+}
+
+quick() {
+	local n
+	suite arch_lint 120 "$t/arch_lint.sh"
+	suite arch_lint-self-test 300 "$t/arch_lint.sh" --self-test
+	for n in launcher_imports launchd_env_unit prefix_account_unit gmem_run binder_run map32_run machsrv_unit machsrv_dict_unit \
+		machsrv_table_unit machsrv_symgate shared_cache guest_sys_run guest_sys_mt guest_stop_run guest_thr_run guest_mach_unit; do
+		suite "$n" 600 "$t/$n.sh"
+	done
+	LLDB=1 suite mapper 300 "$t/run.sh"
+	export OUT="$out/dmac"
+	suite dmac/build 120 "$p/dmac/build.sh" && export DMAC="$OUT/dmac"
+	suite dmac/docs 60 "$t/dmac/docs_check.sh"
+	suite dmac/pick 120 "$t/dmac/pick.sh"
+	suite dmac/argv 300 "$t/dmac/argv_test.sh"
+	suite dmac/bplist 300 "$t/dmac/bplist_unit.sh"
+	PART=plist suite dmac/bundle-plist 300 "$t/dmac/bundle.sh"
+	suite dmac/prefix_start 600 "$t/dmac/prefix_start.sh"
+	unset OUT DMAC
+	suite bridge 600 "$bridge/run.sh"
+	suite darlinghost/channel 900 "$dh/tests/channel.sh" --host arm64 --quick
+	suite darlinghost/region 600 "$dh/tests/region.sh" --host arm64
+	suite darlinghost/log 300 "$dh/tests/log.sh"
+	suite darlinghost/shared 300 "$dh/tests/shared.sh" --host arm64
+	not_run darlinghost/window "$dh/tests/window/window.sh" "its planted defects take too long for every pull request"
+	not_run dmac/diff_test "$t/dmac/diff_test.sh" "up to two hours"
+	not_run dmac/probes "$t/dmac/probes.py" "its planted defects take too long for every pull request"
+	not_run dmac/ci "$t/dmac/ci.sh" "probes for Rosetta; its steps are called one by one"
+}
+
+guests() {
+	local n ready=0
+	LLDB=1 suite libsystem_run 600 "$t/libsystem_run.sh"
+	build_guests && ready=1
+	for n in lazy libc dl tlv threads lock pthread libc_threads mach_thread_np rwlock unwind_sections cxx libcxx libcxx_sys; do
+		guest_suite "dyld-port/$n" 2400 "$p/dyld-port/$n.sh"
+	done
+	for n in mach_m3 mach_m6 libsystem_mach libsystem_machmsg libsystem_dispatch_syms libsystem_dispatch_syms2 \
+		libsystem_dispatch_syms3 libsystem_helpers libsystem_zone libsystem_qos libdispatch_run; do
+		guest_suite "$n" 1200 "$t/$n.sh"
+	done
+	with_dmac
+	not_run sandbox_test "$t/first_window/sandbox_test.py" "needs dh-run and dh-provider, for its two memory rows"
+	not_run first_window "$t/first_window/first_window.sh" "needs a screen"
+	not_run x86guest "$t/x86guest/run.sh" "needs the FEX engine and lldb"
+	not_run i386guest "$t/i386guest/run.sh" "needs the FEX engine, a PowerPC and i386 linker and lldb"
+	not_run ppcguest "$t/ppcguest/run.sh" "needs the Dolphin engine, a PowerPC toolchain and lldb"
+	for n in fex m68k ppc; do not_run "engine $n" "$emu/$n$engine/run.sh" "fetches and builds an engine"; done
+}
+guest_suite() { # NAME SECONDS FILE [ARGUMENT...], for a suite that needs build_guests
+	in_tree "$1" "$3" || return 0
+	if [ "$ready" = 1 ]; then suite "$@"; else note "not run" "$1" - - "the guest dyld and launcher were not built"; fi
+}
+with_dmac() { # needs the engines folder that the suites above have filled
+	local lib=$b/dyld/out/libc/root/usr/lib/libSystem.B.dylib
+	in_tree "dmac with guests" "$p/dmac/build.sh" || return 0
+	OUT="$out/dmac" suite dmac/build 120 "$p/dmac/build.sh" || return 0
+	export DMAC="$out/dmac/dmac"
+	OUT="$out/dmac" REQUIRE=arm64 guest_suite dmac/run 300 "$t/dmac/run.sh"
+	OUT="$out/dmac" REQUIRE=arm64 guest_suite dmac/libsys 600 "$t/dmac/libsys.sh"
+	OUT="$out/dmac" REQUIRE=arm64 PART=run guest_suite dmac/bundle-run 300 "$t/dmac/bundle.sh"
+	OUT="$out/dmac" REQUIRE=arm64 guest_suite dmac/prefix_start 600 "$t/dmac/prefix_start.sh"
+	guest_suite mach_mode 300 "$t/mach_mode/run.sh" "$DMAC" "$b" "$lib" "$out/mach_mode"
+	unset DMAC
+}
+
+lookups() {
+	local n ready=0
+	build_guests && ready=1
+	for n in libsystem_bootstrap libsystem_bsd libsystem_m2 libsystem_mach_ext libsystem_machbs libsystem_thr_mach mach_m4 \
+		machlaunch_run machsrv_run machsrv_m1_run; do
+		guest_suite "$n" 600 "$t/$n.sh"
+	done
+}
+
+finish() { # also when the script is stopped half way
+	local rc=$? sum
+	trap - EXIT
+	sum="$group: $passed ok, $partly in part, $failed FAIL; $(grep -c '^not run' "$out/table") not run, $(grep -c '^absent' "$out/table") not in this tree"
+	[ $complete = 1 ] || { sum+="; STOPPED EARLY"; printf '%s\t%s\n' "the rest of the group" "stopped after $(tail -1 "$out/table" | cut -f2)" >> "$out/off"; }
+	echo; echo "macos-host: not run:"; sed 's/	/: /; s/^/  /' "$out/off"; echo "macos-host: $sum"
+	if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
+		{
+			echo "### $sum"; echo; echo '| state | suite | passed rows | seconds | |'; echo '|---|---|---|---|---|'
+			grep -E '^(ok|part|FAIL)' "$out/table" | sed 's/|/\\|/g; s/	/ | /g; s/^/| /; s/$/ |/'
+			echo; echo '#### Not run'; echo; echo '| suite | what and why |'; echo '|---|---|'
+			sed 's/|/\\|/g; s/	/ | /g; s/^/| /; s/$/ |/' "$out/off"
+		} >> "$GITHUB_STEP_SUMMARY"
+	fi
+	exit $rc
+}
+complete=0
+trap finish EXIT; trap 'exit 130' INT TERM
+echo "macos-host: $group on macOS $(sw_vers -productVersion) $(uname -m), $(clang --version | head -1)"
+"$group"
+complete=1
+[ $((passed + partly)) != 0 ] || { echo "macos-host: FAIL: no suite of this group ran"; exit 1; }
+[ "$failed" = 0 ]
