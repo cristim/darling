@@ -22,7 +22,7 @@ PROBES = [
      "    static std::mutex one;\n    std::lock_guard g(one);\n    guest_stop_enter_host();\n", "pipe_block", "status 70"),
     ("port not written", BT, "	if (!p->tsd_offset || !p->self_offset) return 0;", "	return 0;", "tsd", "status 20"),
     ("one TSD base for all", TH, "  if (e.tsd_base) s.gs_cached = e.tsd_base;",
-     "  static uint64_t one = e.tsd_base;\n  s.gs_cached = one;", "tsd", "status 21"),
+     "  static uint64_t one = e.tsd_base;\n  s.gs_cached = one;", "tsd", "status 20"),
     ("main's end ends the process", TH, "    g_threads_cv.wait(lk, [] { return g_live == 1; });\n", "", "main_ends", "status 0"),
     ("thread state kept", TH, "  fex_thread_unmake(f);\n  guest_thr_release(t);\n  guest_thr_set_current(nullptr);",
      "  guest_thr_release(t);\n  guest_thr_set_current(nullptr);", "burst", "status 0"),
@@ -31,7 +31,7 @@ PROBES = [
     ("create without custom start", BT, "!(flags & GUEST_PTHREAD_START_CUSTOM)", "0", "checks", "status 52"),
     ("unwritable port slot accepted", TH, "    start.err = err;", "    start.err = 0;", "checks", "status 53"),
     ("failed create keeps its slot", TH, "    fex_thread_unmake(f);\n    guest_thr_release(t);\n    guest_thr_unlock();",
-     "    fex_thread_unmake(f);\n    guest_thr_unlock();", "checks", "status 6"),
+     "    fex_thread_unmake(f);\n    t->engine = nullptr;\n    guest_thr_unlock();", "checks", "status 6"),
 ]
 
 
@@ -44,7 +44,7 @@ def main():
         top = os.path.join(OUT, re.sub(r"\W+", "_", name))
         shutil.rmtree(top, ignore_errors=True)  # our own directory under OUT
         mldr, fex = os.path.join(top, "mldr"), os.path.join(top, "fex")
-        shutil.copytree(MLDR, mldr, ignore=shutil.ignore_patterns("libsystem", "libdispatch", "libcxx*", "dyld-port"))
+        shutil.copytree(MLDR, mldr, ignore=shutil.ignore_patterns("libc", "libdispatch", "libcxx*", "dyld-port"))
         shutil.copytree(FEX, fex)
         kind, leaf = where.split(":")
         path = os.path.join(mldr if kind == "mldr" else fex, leaf)

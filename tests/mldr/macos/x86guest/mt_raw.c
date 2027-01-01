@@ -72,6 +72,7 @@ static void register_threads(void) {
 }
 
 void cstart(struct thread *t, u64 port, void (*func)(struct thread *), u64 arg, u64 sp, u64 flags) {
+	while (!(flags & 0x01000000u)) yield(); /* wrongly accepted: let the creator report it */
 	CHECK((u64)t == t->block + STACK, 60);
 	CHECK(sp == (u64)t && (u64)func == t->func && arg == t->arg, 61);
 	CHECK((flags & 0x10000000u) && (flags & ~0x10000000ul) == t->flags, 62);
