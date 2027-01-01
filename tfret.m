@@ -99,6 +99,9 @@ static NSString *taken(void) {
     return all;
 }
 
+// Controls for the default button: explicit sets the window's default cell, idle edits nothing.
+static BOOL explicitDefault, idle;
+
 static void run(int kind, int which, BOOL changed, BOOL hasAction, BOOL sendsOnEnd, BOOL moves, BOOL hasButton) {
     @autoreleasepool {
         Probe *p = [Probe new];
@@ -149,8 +152,17 @@ static void run(int kind, int which, BOOL changed, BOOL hasAction, BOOL sendsOnE
             p.button.keyEquivalent = @"\r";
             [content addSubview: p.button];
         }
+        if (hasButton && explicitDefault) p.window.defaultButtonCell = p.button.cell;
         [p.window makeKeyAndOrderFront: nil];
         spin(0.05);
+        if (idle) {
+            [p.window makeFirstResponder: nil];
+            key(p, @"\r", 36, 0);
+            printf("idle explicit=%d default-cell-is-button=%d events=%s\n", explicitDefault,
+                p.window.defaultButtonCell == p.button.cell, taken().UTF8String);
+            [p.window orderOut: nil];
+            return;
+        }
         if (kind == kViewTable) {
             [p.table layoutSubtreeIfNeeded];
             p.field = [p.table viewAtColumn: 0 row: 0 makeIfNecessary: YES];
@@ -211,20 +223,17 @@ int main(void) {
         [NSApp finishLaunching];
         [NSApp activateIgnoringOtherApps: YES];
         events = [NSMutableArray array];
-        for (int kind = 0; kind < kKinds; kind++) {
-            for (int which = 0; which < kKeys; which++)
-                for (int changed = 0; changed < 2; changed++)
-                    for (int action = 0; action < 2; action++)
-                        for (int ends = 0; ends < 2; ends++)
-                            run(kind, which, changed, action, ends, NO, NO);
-            for (int changed = 0; changed < 2; changed++)
-                for (int ends = 0; ends < 2; ends++)
-                    run(kind, kReturn, changed, YES, ends, YES, NO);
-            for (int which = 0; which < kKeys; which += kEscape)
-                for (int changed = 0; changed < 2; changed++)
-                    for (int action = 0; action < 2; action++)
-                        run(kind, which, changed, action, NO, NO, YES);
+        for (explicitDefault = 0; explicitDefault < 2; explicitDefault++) {
+            idle = YES;
+            run(kText, kReturn, NO, NO, NO, NO, YES);
+            idle = NO;
+            for (int kind = 0; kind < kKinds; kind++)
+                for (int action = 0; action < 2; action++) {
+                    printf("explicit=%d ", explicitDefault);
+                    run(kind, kReturn, YES, action, NO, NO, YES);
+                }
         }
+        explicitDefault = 0;
         printf("done\n");
     }
     return 0;
