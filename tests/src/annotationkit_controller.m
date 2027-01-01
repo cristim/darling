@@ -106,6 +106,14 @@ static void checkHighlight(id controller)
 	CHECK([s segmentCount] == 2 && [s trackingMode] == NSSegmentSwitchTrackingMomentary, "highlight: two momentary segments");
 	CHECK([s menuForSegment:0] == nil && [s menuForSegment:1] != nil, "highlight: menu on the second segment");
 	CHECK([s widthForSegment:0] == 31 && [s widthForSegment:1] == 17, "highlight: widths");
+	// Darling's own: a symbol, or a letter where there is no image of it
+	for (int i = 0; i < 2; i++) {
+		NSImage *image = [s imageForSegment:i];
+		CHECK(image != nil ? [[s labelForSegment:i] length] == 0 : [[s labelForSegment:i] length] > 0,
+			"highlight: segment %d shows an image or a letter", i);
+		CHECK(image == nil || ([[image accessibilityDescription] length] > 0 && [image size].width <= [s widthForSegment:i]),
+			"highlight: segment %d: the image fits and is described", i);
+	}
 	CHECK([s tag] == 764050 && [s target] != nil && [s action] != NULL && [s isEnabled], "highlight: tag, target, action");
 	CHECK([[s accessibilityLabel] length] > 0 && [s toolTip] == nil, "highlight: label");
 	CHECK([[s subviews] count] == 1, "highlight: one view inside the control");

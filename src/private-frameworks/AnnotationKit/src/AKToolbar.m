@@ -84,6 +84,15 @@ static void connect(id control, NSInteger tag, NSString *label)
 	[control setAccessibilityLabel:label];
 }
 
+// A segment shows the system symbol, or the letter where AppKit has no image of it: never neither.
+static void setSegment(NSSegmentedControl *control, NSInteger segment, NSString *symbol, NSString *description,
+	NSString *letter)
+{
+	NSImage *image = [NSImage imageWithSystemSymbolName:symbol accessibilityDescription:description];
+	[control setImage:image forSegment:segment];
+	[control setLabel:image != nil ? @"" : letter forSegment:segment];
+}
+
 static NSView *highlightView(void)
 {
 	const CGFloat mainWidth = 31, menuWidth = 17, width = mainWidth + menuWidth + 4;
@@ -94,8 +103,8 @@ static NSView *highlightView(void)
 	[control setTrackingMode:NSSegmentSwitchTrackingMomentary];
 	[control setWidth:mainWidth forSegment:0];
 	[control setWidth:menuWidth forSegment:1];
-	[control setLabel:@"H" forSegment:0];
-	[control setLabel:@"v" forSegment:1];
+	setSegment(control, 0, @"highlighter", kHighlightLabel, @"H");
+	setSegment(control, 1, @"chevron.down", @"Choose how to mark the words", @"v");
 	[control setTag:kHighlightTag];
 	[control setAccessibilityLabel:kHighlightLabel];
 	AKConnectMarkupControl(control, kHighlightTag);
