@@ -54,6 +54,9 @@ extern "C" {
 #include "binder.h"
 #include "gmem.h"
 #include "guest_bsdthread.h"
+extern "C" {
+#include "guest_mach_calls.h"
+}
 #include "guest_commpage.h"
 #include "host/ha_clock.h"
 #include "host/ha_cpu.h"
@@ -1268,6 +1271,19 @@ uint64_t handle_mach_trap32(int32_t trap_no, const uint32_t* args, uint64_t pc) 
   }
 }
 
+// Mach traps of an x86_64 guest (guest_mach_calls.h): six argument words in registers, the rest above the return address.
+uint64_t mach_trap64(unsigned nr, const uint64_t* a, uint64_t rsp) {
+  static struct gmc* mach = guest_mach_new(&g_sys, GM_ABI_X86_64); // once, also with several guest threads
+  if (!mach) die("no memory for the guest's Mach state");
+  uint64_t w[GMC_ARGS] = {a[0], a[1], a[2], a[3], a[4], a[5]};
+  const int words = guest_mach_trap_words(mach, nr); // -1: guest_mach_trap refuses the trap by name
+  if (words > 6) {
+    const uint64_t len = static_cast<uint64_t>(words - 6) * 8;
+    if (!guest_ok_safe(rsp + 8, len, GMEM_PROT_READ) || !read_guest_mem(rsp + 8, w + 6, len))
+      die("mach trap %u: its arguments on the stack are not readable", nr);
+  }
+  return guest_mach_trap(mach, nr, w);
+}
 void sync_fault(void*, FEXCore::Core::CpuStateFrame* f);
 #include "fex_threads.h"
 
@@ -1425,10 +1441,17 @@ public:
     const uint64_t a[6] = {s.gregs[FEXCore::X86State::REG_RDI], s.gregs[FEXCore::X86State::REG_RSI], s.gregs[FEXCore::X86State::REG_RDX],
                            s.gregs[FEXCore::X86State::REG_R10], s.gregs[FEXCore::X86State::REG_R8], s.gregs[FEXCore::X86State::REG_R9]};
     __atomic_fetch_add(&g_syscalls, 1, __ATOMIC_RELAXED);
+    // thread_self is the thread code's; the Mach module is told the same name too, so that it may be used in a message
+    if (g_macho && nr == ((1ull << 24) | 27)) (void)mach_trap64(27, a, s.gregs[FEXCore::X86State::REG_RSP]);
     bool leave = false;
     if (fex_thread_call(Frame, nr, a, s.rip, &leave)) { // guest threads
       if (!leave) s.rip = s.gregs[FEXCore::X86State::REG_RCX];
       return leave;
+    }
+    if (g_macho && (nr >> 24) == 1 && nr != kTrapSwtchPri) { // a Mach trap: guest_mach_calls
+      s.gregs[FEXCore::X86State::REG_RAX] = mach_trap64(static_cast<unsigned>(nr & 0xffffff), a, s.gregs[FEXCore::X86State::REG_RSP]);
+      s.rip = s.gregs[FEXCore::X86State::REG_RCX];
+      return false;
     }
     if ((nr >> 24) != 2 && nr != kTrapSwtchPri) die("unsupported guest syscall 0x%llx at rip 0x%llx", (unsigned long long)nr, (unsigned long long)s.rip);
     const SysResult r = bsd_call(nr == kTrapSwtchPri ? nr : nr & 0xffffff, a, s.rip);

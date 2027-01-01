@@ -111,7 +111,7 @@ PY
 	# shellcheck disable=SC2086
 	eval c++ "$FLAGS" -I'"$FEX_DIR"' -I'"$MLDR"' -Wno-unused-parameter -fno-color-diagnostics \
 		-o '"$bin"' '"$src"' '"$HOST_OUT/macho_map.o"' '"$HOST_OUT/gmem.o"' \
-		'"$HOST_OUT/binder.o"' '"$HOST_OUT/guest_sys.o"' $LIBS 2>"$bin.log" || { cat "$bin.log"; exit 6; }
+		'"$HOST_OUT/binder.o"' '"$HOST_OUT/guest_sys.o"' '"$HOST_OUT/guest_mach.a"' $LIBS 2>"$bin.log" || { cat "$bin.log"; exit 6; }
 	codesign -s - -f "$bin" 2>/dev/null
 }
 host_ref 3

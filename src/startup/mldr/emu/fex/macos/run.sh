@@ -81,9 +81,10 @@ clang -arch "$HOST_ARCH" -O2 -Wall -Wextra -Werror -I"$MLDR" -c "$MLDR/winalloc.
 for f in guest_thr guest_stop guest_bsdthread guest_sync; do # guest threads (fex_threads.h)
 	clang -arch "$HOST_ARCH" -O2 -Wall -Wextra -Werror -I"$MLDR" -c "$MLDR/$f.c" -o "$HOST_OUT/$f.o"
 done
+"$(dirname "$0")/mach_objs.sh" "$HOST_OUT" # guest_mach_calls and what it uses
 # FLAGS holds quoted defines (-DINLINE="static inline") as cmake wrote them for ninja: it needs eval
 # shellcheck disable=SC2086
-eval c++ "$FLAGS" -I'"$MLDR"' -Wno-unused-parameter -fno-color-diagnostics -o '"$HOST"' '"$HOST_SRC"' '"$HOST_OUT/macho_map.o"' '"$HOST_OUT/gmem.o"' '"$HOST_OUT/binder.o"' '"$HOST_OUT/guest_sys.o"' '"$HOST_OUT/winalloc.o"' '"$HOST_OUT/guest_thr.o"' '"$HOST_OUT/guest_stop.o"' '"$HOST_OUT/guest_bsdthread.o"' '"$HOST_OUT/guest_sync.o"' $LIBS 2>"$HOST_OUT/host-build.log" || { cat "$HOST_OUT/host-build.log"; exit 1; }
+eval c++ "$FLAGS" -I'"$MLDR"' -Wno-unused-parameter -fno-color-diagnostics -o '"$HOST"' '"$HOST_SRC"' '"$HOST_OUT/macho_map.o"' '"$HOST_OUT/gmem.o"' '"$HOST_OUT/binder.o"' '"$HOST_OUT/guest_sys.o"' '"$HOST_OUT/winalloc.o"' '"$HOST_OUT/guest_thr.o"' '"$HOST_OUT/guest_stop.o"' '"$HOST_OUT/guest_bsdthread.o"' '"$HOST_OUT/guest_sync.o"' '"$HOST_OUT/guest_mach.a"' $LIBS 2>"$HOST_OUT/host-build.log" || { cat "$HOST_OUT/host-build.log"; exit 1; }
 codesign -s - -f "$HOST"
 file "$HOST" | grep -q arm64 || { echo "FAIL: host is not arm64"; exit 1; }
 [ -z "${BUILD_ONLY:-}" ] || exit 0 # tests/mldr/macos/x86guest/run.sh wants only the harness

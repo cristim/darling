@@ -33,6 +33,7 @@ build_mldr() { # MLDR_DIR OUT_OBJ_DIR
 	done
 	clang -arch arm64 -O2 -Wall -Wextra -Werror -I"$mdir" -c "$mdir/guest_sys.c" -o "$odir/guest_sys.o"
 	clang -O2 -Wall -Wextra -Werror -I"$mdir" -c "$mdir/winalloc.c" -o "$odir/winalloc.o"
+	"$FEX_DIR/mach_objs.sh" "$odir"
 }
 
 build_host() { # MLDR_DIR HOST_SRC OUT_OBJ_DIR OUT_BIN [REUSE_OBJS]
@@ -43,7 +44,7 @@ build_host() { # MLDR_DIR HOST_SRC OUT_OBJ_DIR OUT_BIN [REUSE_OBJS]
 	# shellcheck disable=SC2086
 	eval c++ "$FLAGS" -I'"$FEX_DIR"' -I'"$mdir"' -Wno-unused-parameter -fno-color-diagnostics \
 		-o '"$hbin"' '"$hsrc"' '"$odir/macho_map.o"' '"$odir/gmem.o"' \
-		'"$odir/binder.o"' '"$odir/guest_sys.o"' '"$odir/winalloc.o"' $LIBS 2>"$hbin.log" || { tail -30 "$hbin.log"; return 1; }
+		'"$odir/binder.o"' '"$odir/guest_sys.o"' '"$odir/winalloc.o"' '"$odir/guest_mach.a"' $LIBS 2>"$hbin.log" || { tail -30 "$hbin.log"; return 1; }
 	codesign -s - -f "$hbin" 2>/dev/null
 }
 
