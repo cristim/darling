@@ -22,11 +22,30 @@ struct Nested<Content: View>: NSViewRepresentable {
     func updateNSView(_ nsView: NSHostingView<Content>, context: Context) {}
 }
 
+// A wrapper whose view answers no hit test, alone and with a plain view inside.
+final class NoHitView: NSView {
+    override func hitTest(_ point: NSPoint) -> NSView? { nil }
+}
+
+struct NoHit: NSViewRepresentable {
+    let child: Bool
+    func makeNSView(context: Context) -> NoHitView {
+        let view = NoHitView(frame: NSRect(x: 0, y: 0, width: 300, height: 240))
+        if child {
+            let inner = NSView(frame: view.bounds)
+            inner.autoresizingMask = [.width, .height]
+            view.addSubview(inner)
+        }
+        return view
+    }
+    func updateNSView(_ nsView: NoHitView, context: Context) {}
+}
+
 enum Cover: String, CaseIterable {
     case none, opaqueWhite, clear, clearShape, white0001, red0, stack0, stack001, composited0, colorNoHit
     case groupNoHitChildYes, rectClear, hidden, plain, plainNoHit, plain0, plainHidden
     case nestedClear, nestedEmpty, nestedText, canvasEmpty, gradientClear
-    case view005, view01, view02, view05, view1, view1in1, view1in1group, fill001, fill0005, fill0, plain01, plain1
+    case view005, view01, view02, view05, view1, view1in1, view1in1group, fill001, fill0005, fill0, plain01, plain1, nilHit, nilHitChild
 }
 
 struct Tap: ViewModifier {
@@ -56,6 +75,8 @@ struct Tap: ViewModifier {
     case .fill0: return AnyView(Color.red.opacity(0).modifier(tap))
     case .plain01: return AnyView(Plain().modifier(tap).opacity(0.01))
     case .plain1: return AnyView(Plain().modifier(tap).opacity(0.1))
+    case .nilHit: return AnyView(NoHit(child: false).modifier(tap))
+    case .nilHitChild: return AnyView(NoHit(child: true).modifier(tap))
     case .none: return AnyView(EmptyView())
     case .opaqueWhite: return AnyView(Color.white.modifier(tap))
     case .clear: return AnyView(Color.clear.modifier(tap))
@@ -220,10 +241,7 @@ app.finishLaunching()
 pump(1)
 print("trusted-for-posting=\(CGPreflightPostEventAccess())")
 
-let added: [Cover] = [
-    .none, .opaqueWhite, .view005, .view01, .view02, .view05, .view1, .view1in1, .view1in1group,
-    .fill001, .fill0005, .fill0, .plain01, .plain1,
-]
+let added: [Cover] = [.none, .opaqueWhite, .nilHit, .nilHitChild, .plain, .clear]
 var cases: [(Cover, Bool, Bool)] = []
 for kind in added {
     for overlay in [false, true] {
@@ -232,7 +250,6 @@ for kind in added {
         }
     }
 }
-for _ in 0..<3 { cases.append((.plainHidden, true, true)) }
 for (kind, overlay, tap) in cases {
             var line = "case=\(kind.rawValue) in=\(overlay ? "overlay" : "zstack") covertap=\(tap ? 1 : 0)"
             nested = nil
