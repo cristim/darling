@@ -3,10 +3,32 @@
 # reaches the log: only counts and line numbers of our own files do.
 S="swiftc -w -parse-as-library -swift-version 5"
 command -v xcrun > /dev/null && S="xcrun $S"
+# The kind of a failure, as yes/no answers to our own guesses. No part of a message is printed.
 where() {
-    echo "error lines: $(grep -c 'error:' "$1" || true)"
-    grep -oE '[a-z-]+[.]swift:[0-9]+:[0-9]+: error' "$1" | sort -u || true
+    echo "error lines: $(grep -c 'error:' "$1" || true), log lines: $(wc -l < "$1" | tr -d ' ')"
+    grep -oE '[a-z0-9-]+[.]swift:[0-9]+:[0-9]+: error' "$1" | sort -u || true
+    for g in '^error:' '^<unknown>:0: error' '[.]swiftinterface:[0-9]' '[.]h:[0-9]' '[.]swift:[0-9]' 'module' \
+        'SDK' 'toolchain' 'target' 'type-check' 'main' 'isolat' 'unavailable' 'plugin' 'macro' 'crash\|stack dump'; do
+        if grep 'error' "$1" | grep -qi -- "$g"; then echo "  an error line matches $g"; fi
+    done
 }
+# Controls from the smallest program up, to tell a broken invocation from our own mistake.
+control() {
+    printf '%s\n' "$2" > control.swift
+    if $3 -typecheck control.swift > build.log 2>&1; then
+        echo "control $1: ok"
+    else
+        echo "control $1: failed rc=$?"
+        where build.log
+    fi
+}
+plain="swiftc"
+command -v xcrun > /dev/null && plain="xcrun swiftc"
+control bare 'print(1)' "$plain"
+control foundation 'import Foundation' "$plain"
+control appkit 'import AppKit' "$plain"
+control swiftui 'import SwiftUI' "$plain"
+control flags "import SwiftUI" "$S"
 extra=()
 for c in relative interval format; do
     rest=()
