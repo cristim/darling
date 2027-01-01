@@ -1,0 +1,19 @@
+name: mac-probe
+on:
+  push:
+    branches: ['ci-proof/gamestorekit-protocol-sizes']
+concurrency:
+  group: ${{ github.ref }}
+  cancel-in-progress: true
+permissions: {}
+jobs:
+  probe:
+    runs-on: macos-26-intel
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          set +e
+          xcrun swiftc -module-name kindprobe probe.swift -o probe || echo "SY compile failed"
+          codesign -s - -f probe
+          perl -e 'alarm 120; exec @ARGV' ./probe; echo "SY exit $?"
