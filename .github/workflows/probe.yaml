@@ -1,0 +1,31 @@
+name: Stopping a busy IOProc on a Mac
+
+# CI proof branch only. Public CoreAudio and AudioToolbox API; prints numbers.
+
+on:
+  push:
+    branches: ['ci-proof/hal-stop-mac']
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: macos-26-intel
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Build and run
+        run: |
+          sw_vers
+          clang -w -O1 halstop.c -framework CoreAudio -framework AudioToolbox -framework CoreFoundation -o halstop 2> build.err || { grep -c error: build.err; grep -oE 'halstop.c:[0-9]+:[0-9]+: error' build.err; exit 1; }
+          for round in 1 2 3; do
+            for c in $(./halstop list); do
+              ./halstop $c 2> /dev/null | sed "s/^/r$round /"
+              rc=${PIPESTATUS[0]}
+              [ "$rc" -le 1 ] || echo "r$round $c rc $rc"
+            done
+          done
+          echo all-done
