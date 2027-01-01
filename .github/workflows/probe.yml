@@ -1,0 +1,89 @@
+name: probe
+on:
+  push:
+    branches: [ci-proof/menus-hits-probe]
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: macos-26-intel
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        timeout-minutes: 3
+        with:
+          persist-credentials: false
+      - name: versions
+        timeout-minutes: 2
+        run: |
+          echo "macOS $(sw_vers -productVersion)"
+          echo "sdk $(xcrun --sdk macosx --show-sdk-version)"
+      # Compiler and runtime messages are dropped: only our own lines reach the log.
+      - name: build
+        timeout-minutes: 8
+        run: |
+          sdk=$(xcrun --sdk macosx --show-sdk-path)
+          bundle() {
+            mkdir -p "$1.app/Contents/MacOS"
+            plist="$1.app/Contents/Info.plist"
+            plutil -create xml1 "$plist"
+            plutil -insert CFBundleIdentifier -string "org.example.$1" "$plist"
+            plutil -insert CFBundleExecutable -string "$1" "$plist"
+            plutil -insert CFBundlePackageType -string APPL "$plist"
+          }
+          check() {
+            source=$1; shift
+            "$@" > build.log 2>&1 && return 0
+            echo "build failed: $source"
+            grep -oE "^$source:[0-9]+:[0-9]+: error" build.log || true
+            return 1
+          }
+          failed=0
+          bundle menus
+          bundle catalyst
+          plutil -insert UIDeviceFamily -json '[2]' catalyst.app/Contents/Info.plist
+          plutil -insert UIApplicationSceneManifest -json '{"UIApplicationSupportsMultipleScenes":false}' \
+            catalyst.app/Contents/Info.plist
+          check foundation.m xcrun clang -fobjc-arc -framework Foundation foundation.m -o foundation || failed=1
+          check menus.m xcrun clang -fobjc-arc -framework AppKit menus.m -o menus.app/Contents/MacOS/menus || failed=1
+          check hit-catalyst.swift xcrun swiftc -sdk "$sdk" -target x86_64-apple-ios16.0-macabi \
+            -Fsystem "$sdk/System/iOSSupport/System/Library/Frameworks" \
+            hit-catalyst.swift -o catalyst.app/Contents/MacOS/catalyst || failed=1
+          check hit-mac.swift xcrun swiftc -sdk "$sdk" hit-mac.swift -o hit-mac || failed=1
+          codesign -f -s - menus.app > /dev/null 2>&1 || echo "codesign menus failed"
+          codesign -f -s - catalyst.app > /dev/null 2>&1 || echo "codesign catalyst failed"
+          exit $failed
+      - name: undo manager and formatter
+        if: ${{ !cancelled() }}
+        timeout-minutes: 2
+        run: |
+          rc=0; ./foundation 2>/dev/null || rc=$?
+          echo "rc=$rc"
+      - name: menus
+        if: ${{ !cancelled() }}
+        timeout-minutes: 9
+        run: |
+          rc=0; ./menus.app/Contents/MacOS/menus 2>/dev/null || rc=$?
+          echo "rc=$rc"
+      - name: hit testing, macOS
+        if: ${{ !cancelled() }}
+        timeout-minutes: 2
+        run: |
+          rc=0; ./hit-mac 2>/dev/null || rc=$?
+          echo "rc=$rc"
+      - name: hit testing, Catalyst
+        if: ${{ !cancelled() }}
+        timeout-minutes: 4
+        run: |
+          bin=catalyst.app/Contents/MacOS/catalyst
+          measure() {
+            echo "CASE linked-sdk-$1 = $(xcrun vtool -show-build "$bin" | awk '$1 == "sdk" { print $2 }')"
+            rc=0; "./$bin" "$1" 2>/dev/null || rc=$?
+            echo "rc=$rc"
+          }
+          measure newsdk
+          # Same code, only the recorded SDK of our own binary is older.
+          xcrun vtool -set-build-version maccatalyst 16.0 17.0 -replace -output older "$bin" > /dev/null 2>&1
+          cp older "$bin"
+          codesign -f -s - catalyst.app > /dev/null 2>&1
+          measure oldsdk
