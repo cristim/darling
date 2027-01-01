@@ -20,5 +20,5 @@ jobs:
       - name: Build and run
         run: |
           sw_vers
-          clang -w -fobjc-arc tfret.m -framework AppKit -framework CoreGraphics -o tfret
-          ./tfret
+          clang -w -fobjc-arc tfesc.m -framework AppKit -framework CoreGraphics -o tfesc
+          ./tfesc
