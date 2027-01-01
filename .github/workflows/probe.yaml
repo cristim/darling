@@ -1,0 +1,16 @@
+name: probe
+on:
+  push:
+    branches: ['ci-proof/fontbook-fbo7']
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: macos-26-intel
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          sw_vers
+          clang -Wall fbo7.c -framework CoreAudio -o fbo7
+          ./fbo7 || echo "rc=$?"
