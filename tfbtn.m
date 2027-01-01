@@ -58,7 +58,7 @@ static void spin(double seconds) {
     [NSApp run];
 }
 
-static void run(int kind, int action) {
+static void run(int kind, int action, BOOL sends) {
     @autoreleasepool {
         Probe *p = [Probe new];
         Deaf *deaf = [Deaf new];
@@ -107,6 +107,8 @@ static void run(int kind, int action) {
             field = [p.table viewAtColumn: 0 row: 0 makeIfNecessary: YES];
         }
         p.subject = kind == kCellTable ? p.table : field;
+        if (cell) cell.sendsActionOnEndEditing = sends;
+        else ((NSTextFieldCell *) field.cell).sendsActionOnEndEditing = sends;
         if (action != kNoAction) {
             p.subject.action = @selector(act:);
             if (action == kTargetAnswers) p.subject.target = p;
@@ -130,8 +132,8 @@ static void run(int kind, int action) {
         }
         spin(0.7);
         NSText *editor = p.subject.currentEditor;
-        printf("kind=%s action=%s key-window=%d edited-before=%d events=%s editing-after=%s selected=%lu\n",
-            kindNames[kind], actionNames[action], key, edited,
+        printf("sends-on-end=%d kind=%s action=%s key-window=%d edited-before=%d events=%s editing-after=%s selected=%lu\n",
+            sends, kindNames[kind], actionNames[action], key, edited,
             events.count ? [events componentsJoinedByString: @","].UTF8String : "-",
             editor ? "yes" : "no", editor ? editor.selectedRange.length : 0UL);
         fflush(stdout);
@@ -152,9 +154,10 @@ int main(void) {
         [NSApp activateIgnoringOtherApps: YES];
         events = [NSMutableArray array];
         printf("may-post-events=%d\n", CGPreflightPostEventAccess());
-        for (int kind = 0; kind < kKinds; kind++)
-            for (int action = 0; action < kActions; action++)
-                run(kind, action);
+        for (int sends = 0; sends < 2; sends++)
+            for (int kind = 0; kind < kKinds; kind++)
+                for (int action = 0; action < kActions; action++)
+                    run(kind, action, sends);
         printf("done\n");
     }
     return 0;
