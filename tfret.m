@@ -4,8 +4,8 @@
 
 enum { kText, kSecure, kSearch, kCombo, kViewTable, kCellTable, kKinds };
 static const char *kindNames[] = { "text", "secure", "search", "combo", "view-table", "cell-table" };
-enum { kReturn, kTab, kBacktab, kEscape, kKeys };
-static const char *keyNames[] = { "return", "tab", "shift-tab", "escape" };
+enum { kReturn, kTab, kBacktab, kEscape, kKeys, kFocusNext = kKeys, kFocusNil, kEndEditingFor, kAllEnds };
+static const char *keyNames[] = { "return", "tab", "shift-tab", "escape", "focus-to-next-field", "focus-to-nil", "window-endEditingFor" };
 
 static NSMutableArray<NSString *> *events;
 
@@ -31,6 +31,12 @@ static NSMutableArray<NSString *> *events;
     if (note.object != self.subject) return;
     NSNumber *movement = note.userInfo[@"NSTextMovement"];
     [events addObject: [NSString stringWithFormat: @"end(movement=%@,fieldEditorKey=%s)",
+        movement ? movement.stringValue : @"absent", note.userInfo[@"NSFieldEditor"] ? "yes" : "no"]];
+}
+- (void) editorEnded: (NSNotification *) note {
+    if (![note.object isKindOfClass: NSText.class] || ![(NSText *) note.object isFieldEditor]) return;
+    NSNumber *movement = note.userInfo[@"NSTextMovement"];
+    [events addObject: [NSString stringWithFormat: @"editor-end(movement=%@,fieldEditorKey=%s)",
         movement ? movement.stringValue : @"absent", note.userInfo[@"NSFieldEditor"] ? "yes" : "no"]];
 }
 - (void) act: (id) sender {
@@ -106,6 +112,8 @@ static void run(int kind, int which, BOOL changed, BOOL hasAction, BOOL sendsOnE
     @autoreleasepool {
         Probe *p = [Probe new];
         p.moves = moves;
+        [[NSNotificationCenter defaultCenter] addObserver: p selector: @selector(editorEnded:)
+            name: NSTextDidEndEditingNotification object: nil];
         p.window = [[NSWindow alloc] initWithContentRect: NSMakeRect(100, 100, 320, 240)
             styleMask: NSWindowStyleMaskTitled backing: NSBackingStoreBuffered defer: NO];
         p.window.releasedWhenClosed = NO;
@@ -198,7 +206,13 @@ static void run(int kind, int which, BOOL changed, BOOL hasAction, BOOL sendsOnE
             else if (which == kTab) key(p, @"\t", 48, 0);
             else if (which == kBacktab) key(p, [NSString stringWithFormat: @"%C", (unichar) 0x19], 48,
                 NSEventModifierFlagShift);
-            else key(p, [NSString stringWithFormat: @"%C", (unichar) 0x1b], 53, 0);
+            else if (which == kEscape) key(p, [NSString stringWithFormat: @"%C", (unichar) 0x1b], 53, 0);
+            else {
+                if (which == kFocusNext) [p.window makeFirstResponder: p.next];
+                else if (which == kFocusNil) [p.window makeFirstResponder: nil];
+                else [p.window endEditingFor: p.subject];
+                spin(0.05);
+            }
             NSText *now = p.subject.currentEditor;
             printf("  after: events=%s %s editor-object=%s\n", taken().UTF8String, state(p).UTF8String,
                 now == nil ? "none" : now == editor ? "same" : "other");
@@ -213,6 +227,7 @@ static void run(int kind, int which, BOOL changed, BOOL hasAction, BOOL sendsOnE
         p.table.delegate = nil;
         p.table.dataSource = nil;
         [p.window orderOut: nil];
+        [[NSNotificationCenter defaultCenter] removeObserver: p];
     }
 }
 
@@ -223,17 +238,11 @@ int main(void) {
         [NSApp finishLaunching];
         [NSApp activateIgnoringOtherApps: YES];
         events = [NSMutableArray array];
-        for (explicitDefault = 0; explicitDefault < 2; explicitDefault++) {
-            idle = YES;
-            run(kText, kReturn, NO, NO, NO, NO, YES);
-            idle = NO;
-            for (int kind = 0; kind < kKinds; kind++)
-                for (int action = 0; action < 2; action++) {
-                    printf("explicit=%d ", explicitDefault);
-                    run(kind, kReturn, YES, action, NO, NO, YES);
-                }
-        }
-        explicitDefault = 0;
+        for (int kind = 0; kind < kKinds; kind++)
+            for (int which = 0; which < kAllEnds; which++)
+                for (int changed = 0; changed < 2; changed++)
+                    for (int ends = 0; ends < 2; ends++)
+                        run(kind, which, changed, YES, ends, NO, NO);
         printf("done\n");
     }
     return 0;
