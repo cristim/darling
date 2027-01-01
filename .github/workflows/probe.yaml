@@ -20,7 +20,7 @@ jobs:
       - name: Build and run
         run: |
           sw_vers
-          swiftc -w -swift-version 5 -parse-as-library overlay.swift -o overlay
+          swiftc -suppress-warnings -swift-version 5 -parse-as-library overlay.swift -o overlay
           for v in 14.0 15.0; do
             vtool -set-build-version macos $v $v -replace -output overlay$v overlay
             codesign -f -s - overlay$v
