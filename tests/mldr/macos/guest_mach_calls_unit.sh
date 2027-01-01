@@ -44,7 +44,10 @@ PY
 }
 echo "== planted defects"
 C=guest_mach_calls.c
-probe reply_unlisted $C 'gmc_give(g, p, GMC_PORT);' '(void)0;'
+probe timebase_order $C 'gmc_store(g, b, tb.numer, 4);' 'memcpy(b, &tb.numer, 4);'
 probe host_kind $C 'gmc_give(g, g->host, GMC_HOST);' 'gmc_give(g, g->host, GMC_PORT);'
+probe foreign_name $C 'if (!gmc_has(g, name)) return KERN_INVALID_NAME;' '(void)0;'
+probe self_dropped $C 'if (self) return KERN_SUCCESS;' '(void)0;'
+probe second_word $C 'return be_of(c->g) ? first << 32 | second : second << 32 | first;' 'return second << 32 | first;'
 [ "$nfail" = 0 ] || { echo "FAIL: $nfail planted defects were not caught"; exit 6; }
 echo "guest_mach_calls_unit OK"

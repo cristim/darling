@@ -5,6 +5,8 @@
 #include "gmem.h"
 
 #include <mach/mach_port.h>
+#include <mach/mach_time.h>
+#include <sched.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -149,18 +151,140 @@ void guest_mach_free(struct gmc *g)
 	free(g);
 }
 
+/* A new right whose name goes to *out. A guest that cannot be told loses it. */
+static kern_return_t hand_out(struct gmc *g, kern_return_t kr, mach_port_name_t name, uint64_t out)
+{
+	if (kr) return kr;
+	gmc_give(g, name, GMC_PORT);
+	if (gmc_put(g, out, name, 4)) return KERN_SUCCESS;
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wdeprecated-declarations"
+	mach_port_destroy(mach_task_self(), name); /* whatever kind of right was just made */
+#pragma clang diagnostic pop
+	gmc_prune(g, name);
+	return KERN_MEMORY_ERROR;
+}
+
+/* Traps 16 to 25, 41, 42, 76 and 77: the first word is the task, which must be the guest's own. */
+static kern_return_t port_trap(struct gmc *g, unsigned nr, struct gmc_args *c)
+{
+	const mach_port_t task = mach_task_self();
+	if ((mach_port_name_t)gmc_word(c) != task) return KERN_INVALID_TASK;
+	if (nr == 16) { /* allocate: right, name out */
+		const mach_port_right_t right = (mach_port_right_t)gmc_word(c);
+		const uint64_t out = gmc_word(c);
+		mach_port_name_t name = MACH_PORT_NULL;
+		return hand_out(g, mach_port_allocate(task, right, &name), name, out);
+	}
+	if (nr == 24) { /* construct: options, context, name out */
+		const uint64_t at = gmc_word(c), context = gmc_u64(c), out = gmc_word(c);
+		uint8_t raw[24];
+		if (!gmc_read(g, at, raw, sizeof raw)) return KERN_MEMORY_ERROR;
+		mach_port_options_t o;
+		memset(&o, 0, sizeof o);
+		o.flags = (uint32_t)gmc_load(g, raw, 4);
+		o.mpl.mpl_qlimit = (mach_port_msgcount_t)gmc_load(g, raw + 4, 4);
+		/* the other flags give the union a meaning (a pointer, a port): none is served */
+		const uint32_t served = MPO_CONTEXT_AS_GUARD | MPO_QLIMIT | MPO_TEMPOWNER | MPO_IMPORTANCE_RECEIVER |
+		    MPO_INSERT_SEND_RIGHT | MPO_STRICT | MPO_DENAP_RECEIVER | MPO_IMMOVABLE_RECEIVE | MPO_REPLY_PORT;
+		if (o.flags & ~served) gmc_die(g, "mach_port_construct: flags 0x%x are not served", o.flags);
+		mach_port_name_t name = MACH_PORT_NULL;
+		return hand_out(g, mach_port_construct(task, &o, context, &name), name, out);
+	}
+	const mach_port_name_t name = (mach_port_name_t)gmc_word(c);
+	if (nr == 21) { /* insert_right: name, right, disposition */
+		const mach_port_name_t poly = (mach_port_name_t)gmc_word(c);
+		const mach_msg_type_name_t how = (mach_msg_type_name_t)gmc_word(c);
+		if (!gmc_has(g, poly)) return KERN_INVALID_NAME;
+		const enum gmc_kind k = gmc_kind_of(g, poly);
+		if (k != GMC_PORT && k != GMC_NONE && name != poly) return KERN_INVALID_CAPABILITY; /* no second name for self */
+		mach_port_type_t type;
+		if (!gmc_has(g, name) && mach_port_type(task, name, &type) == KERN_SUCCESS) return KERN_NAME_EXISTS;
+		const kern_return_t kr = mach_port_insert_right(task, name, poly, how);
+		if (!kr) gmc_give(g, name, GMC_PORT);
+		return kr;
+	}
+	if (!gmc_has(g, name)) return KERN_INVALID_NAME;
+	const enum gmc_kind kind = gmc_kind_of(g, name);
+	const bool self = kind != GMC_PORT && kind != GMC_NONE;
+	kern_return_t kr;
+	switch (nr) {
+	case 18: /* deallocate */
+		if (self) return KERN_SUCCESS;
+		kr = mach_port_deallocate(task, name);
+		break;
+	case 19: { /* mod_refs: right, delta */
+		const mach_port_right_t right = (mach_port_right_t)gmc_word(c);
+		const mach_port_delta_t delta = (mach_port_delta_t)gmc_word(c);
+		if (self) return right == MACH_PORT_RIGHT_SEND ? KERN_SUCCESS : KERN_INVALID_RIGHT;
+		kr = mach_port_mod_refs(task, name, right, delta);
+		break;
+	}
+	case 20: case 22: case 23: { /* move_member, insert_member, extract_member: member, set */
+		const mach_port_name_t set = (mach_port_name_t)gmc_word(c);
+		if (!gmc_has(g, set)) return KERN_INVALID_NAME;
+		return nr == 20 ? mach_port_move_member(task, name, set)
+		     : nr == 22 ? mach_port_insert_member(task, name, set) : mach_port_extract_member(task, name, set);
+	}
+	case 25: { /* destruct: send right delta, guard */
+		const mach_port_delta_t delta = (mach_port_delta_t)gmc_word(c);
+		const uint64_t guard = gmc_u64(c);
+		if (self) return KERN_INVALID_RIGHT;
+		kr = mach_port_destruct(task, name, delta, (mach_port_context_t)guard);
+		break;
+	}
+	case 41: { /* guard: context, strict */
+		const uint64_t guard = gmc_u64(c);
+		if (self) return KERN_INVALID_RIGHT;
+		return mach_port_guard(task, name, (mach_port_context_t)guard, (boolean_t)gmc_word(c));
+	}
+	case 42: /* unguard: context */
+		if (self) return KERN_INVALID_RIGHT;
+		return mach_port_unguard(task, name, (mach_port_context_t)gmc_u64(c));
+	case 76: { /* type: out */
+		mach_port_type_t type = 0;
+		kr = mach_port_type(task, name, &type);
+		if (!kr && !gmc_put(g, gmc_word(c), type, 4)) return KERN_MEMORY_ERROR;
+		return kr;
+	}
+	case 77: { /* request_notification: msgid, sync, notify, disposition, previous out */
+		const mach_msg_id_t id = (mach_msg_id_t)gmc_word(c);
+		const mach_port_mscount_t sync = (mach_port_mscount_t)gmc_word(c);
+		const mach_port_name_t notify = (mach_port_name_t)gmc_word(c);
+		const mach_msg_type_name_t how = (mach_msg_type_name_t)gmc_word(c);
+		const uint64_t out = gmc_word(c);
+		if (!gmc_has(g, notify)) return KERN_INVALID_CAPABILITY;
+		mach_port_t previous = MACH_PORT_NULL;
+		kr = mach_port_request_notification(task, name, id, sync, notify, how, &previous);
+		if (kr) return kr;
+		gmc_give(g, previous, GMC_PORT);
+		return gmc_put(g, out, previous, 4) ? KERN_SUCCESS : KERN_MEMORY_ERROR;
+	}
+	default: gmc_die(g, "unsupported mach trap %u", nr);
+	}
+	gmc_prune(g, name);
+	return kr;
+}
+
 int guest_mach_trap_words(const struct gmc *g, unsigned nr)
 {
-	(void)g;
+	const int w = g->abi == GM_ABI_X86_64 ? 0 : 1; /* the extra word of each 64-bit argument */
 	switch (nr) {
-	case 26: case 27: case 28: case 29: case 50: return 0;
+	case 26: case 27: case 28: case 29: case 50: case 60: return 0;
+	case 59: case 89: return 1;
+	case 18: return 2;
+	case 16: case 20: case 22: case 23: case 61: case 76: return 3;
+	case 19: case 21: return 4;
+	case 24: case 25: case 41: return 4 + w;
+	case 42: return 3 + w;
+	case 77: return 7;
 	default: return -1;
 	}
 }
 
 uint64_t guest_mach_trap(struct gmc *g, unsigned nr, const uint64_t a[GMC_ARGS])
 {
-	(void)a;
+	struct gmc_args c = { g, a, 0 };
 	switch (nr) {
 	case 26: case 50: { /* mach_reply_port, thread_get_special_reply_port */
 		const mach_port_t p = mach_reply_port();
@@ -174,7 +298,20 @@ uint64_t guest_mach_trap(struct gmc *g, unsigned nr, const uint64_t a[GMC_ARGS])
 	}
 	case 28: return mach_task_self();
 	case 29: return g->host;
+	case 59: case 60: case 61: /* swtch_pri, swtch, thread_switch: only a yield */
+		sched_yield();
+		return 0;
+	case 89: { /* mach_timebase_info: out */
+		mach_timebase_info_data_t tb;
+		const uint64_t out = gmc_word(&c);
+		if (mach_timebase_info(&tb)) return KERN_FAILURE;
+		uint8_t b[8];
+		gmc_store(g, b, tb.numer, 4);
+		gmc_store(g, b + 4, tb.denom, 4);
+		return gmc_write(g, out, b, sizeof b) ? KERN_SUCCESS : KERN_MEMORY_ERROR;
+	}
 	default:
-		gmc_die(g, "unsupported mach trap %u", nr);
+		if (guest_mach_trap_words(g, nr) < 0) gmc_die(g, "unsupported mach trap %u", nr);
+		return (uint32_t)port_trap(g, nr, &c);
 	}
 }

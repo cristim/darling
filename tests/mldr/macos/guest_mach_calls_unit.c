@@ -6,6 +6,7 @@
 #include "guest_mach_priv.h"
 
 #include <mach/mach.h>
+#include <mach/mach_time.h>
 #include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -31,6 +32,15 @@ static void die(const char *fmt, ...)
 	_exit(70);
 }
 
+/* A fresh guest region of n bytes, readable and writable; its guest address. */
+static uint64_t gmalloc(uint64_t n)
+{
+	uint64_t at = 0;
+	if (guest_sys_vm_alloc(&gs, true, 0, n, 0, &at)) die("gmalloc failed");
+	return at;
+}
+static void *host(uint64_t g) { return gs.win + g; }
+static uint32_t rd32(uint64_t g) { uint32_t v; memcpy(&v, host(g), 4); return v; }
 
 static uint64_t trap(struct gmc *g, unsigned nr, uint64_t a0, uint64_t a1, uint64_t a2, uint64_t a3, uint64_t a4,
     uint64_t a5, uint64_t a6, uint64_t a7, uint64_t a8)
@@ -41,7 +51,76 @@ static uint64_t trap(struct gmc *g, unsigned nr, uint64_t a0, uint64_t a1, uint6
 #define T(...) T9(__VA_ARGS__, 0, 0, 0, 0, 0, 0, 0, 0, 0)
 #define T9(g, nr, a, b, c, d, e, f, h, i, j, ...) trap(g, nr, a, b, c, d, e, f, h, i, j)
 
-static void self_rows(struct gmc *g)
+/* A port of the engine's own is one the guest was never given: no trap may reach it. */
+static mach_port_t engine_port(void)
+{
+	mach_port_t p = MACH_PORT_NULL;
+	CHECK(mach_port_allocate(mach_task_self(), MACH_PORT_RIGHT_RECEIVE, &p) == KERN_SUCCESS);
+	return p;
+}
+
+/* 4 or 8 bytes of guest memory in the guest's byte order */
+static void put(struct gmc *g, uint64_t at, uint64_t v, unsigned n) { gmc_store(g, host(at), v, n); }
+static uint64_t get(struct gmc *g, uint64_t at, unsigned n) { return gmc_load(g, host(at), n); }
+
+/* A port of the guest's with a send right of its own under the same name. */
+static mach_port_name_t guest_port(struct gmc *g)
+{
+	const uint64_t out = gmalloc(4096);
+	CHECK(T(g, 16, mach_task_self(), MACH_PORT_RIGHT_RECEIVE, out) == KERN_SUCCESS);
+	const mach_port_name_t p = (mach_port_name_t)get(g, out, 4);
+	CHECK(T(g, 21, mach_task_self(), p, p, MACH_MSG_TYPE_MAKE_SEND) == KERN_SUCCESS);
+	return p;
+}
+
+static mach_port_urefs_t refs_of(mach_port_t p, mach_port_right_t right)
+{
+	mach_port_urefs_t n = 0;
+	return mach_port_get_refs(mach_task_self(), p, right, &n) ? 0 : n;
+}
+
+static void port_rows(struct gmc *g)
+{
+	const mach_port_t task = mach_task_self(), mine = engine_port();
+	const uint64_t out = gmalloc(4096), opts = out + 256;
+	const mach_port_name_t p = guest_port(g);
+	mach_port_type_t type = 0;
+	CHECK(mach_port_type(task, p, &type) == KERN_SUCCESS && type == (MACH_PORT_TYPE_RECEIVE | MACH_PORT_TYPE_SEND));
+	CHECK(T(g, 16, task, MACH_PORT_RIGHT_PORT_SET, out) == KERN_SUCCESS);
+	const mach_port_name_t set = (mach_port_name_t)get(g, out, 4);
+	CHECK(T(g, 22, task, p, set) == KERN_SUCCESS);
+	CHECK(T(g, 23, task, p, set) == KERN_SUCCESS);
+	CHECK(T(g, 76, task, p, out) == KERN_SUCCESS && get(g, out, 4) == type);
+	CHECK(T(g, 19, task, p, MACH_PORT_RIGHT_SEND, (uint64_t)-1) == KERN_SUCCESS);
+	CHECK(T(g, 18, task, p) == KERN_INVALID_RIGHT);
+	/* construct with a send right and a queue limit; context is the 64-bit argument */
+	memset(host(opts), 0, 24);
+	put(g, opts, MPO_INSERT_SEND_RIGHT | MPO_QLIMIT, 4);
+	put(g, opts + 4, 7, 4);
+	const uint64_t context = 0x1122334455667788ull;
+	CHECK((g->abi == GM_ABI_X86_64 ? T(g, 24, task, opts, context, out)
+	    : g->abi == GM_ABI_PPC ? T(g, 24, task, opts, context >> 32, (uint32_t)context, out)
+	    : T(g, 24, task, opts, (uint32_t)context, context >> 32, out)) == KERN_SUCCESS);
+	const mach_port_name_t made = (mach_port_name_t)get(g, out, 4);
+	mach_port_context_t got = 0;
+	CHECK(mach_port_get_context(task, made, &got) == KERN_SUCCESS && got == context);
+	struct mach_port_limits lim = { 0 };
+	mach_msg_type_number_t n = MACH_PORT_LIMITS_INFO_COUNT;
+	CHECK(mach_port_get_attributes(task, made, MACH_PORT_LIMITS_INFO, (mach_port_info_t)&lim, &n) == KERN_SUCCESS && lim.mpl_qlimit == 7);
+	/* the engine's own port and another task do not exist for the guest */
+	CHECK(T(g, 18, task, mine) == KERN_INVALID_NAME);
+	CHECK(T(g, 19, task, mine, MACH_PORT_RIGHT_RECEIVE, (uint64_t)-1) == KERN_INVALID_NAME);
+	CHECK(T(g, 21, task, mine, mine, MACH_MSG_TYPE_MAKE_SEND) == KERN_INVALID_NAME);
+	CHECK(T(g, 21, task, mine, p, MACH_MSG_TYPE_MAKE_SEND) == KERN_NAME_EXISTS);
+	CHECK(refs_of(mine, MACH_PORT_RIGHT_RECEIVE) == 1 && refs_of(mine, MACH_PORT_RIGHT_SEND) == 0);
+	CHECK(T(g, 16, mine, MACH_PORT_RIGHT_RECEIVE, out) == KERN_INVALID_TASK);
+	/* the task and host ports cannot be dropped */
+	CHECK(T(g, 18, task, task) == KERN_SUCCESS && T(g, 18, task, T(g, 29)) == KERN_SUCCESS);
+	CHECK(refs_of(task, MACH_PORT_RIGHT_SEND) > 0);
+	mach_port_mod_refs(task, mine, MACH_PORT_RIGHT_RECEIVE, -1);
+}
+
+static void self_rows(struct gmc *g, enum guest_mach_abi abi)
 {
 	const mach_port_t task = mach_task_self();
 	CHECK(T(g, 28) == task);
@@ -51,6 +130,14 @@ static void self_rows(struct gmc *g)
 	CHECK(mach_port_type(task, reply, &type) == KERN_SUCCESS && (type & MACH_PORT_TYPE_RECEIVE));
 	CHECK(gmc_kind_of(g, reply) == GMC_PORT);
 	CHECK(gmc_kind_of(g, (mach_port_name_t)T(g, 29)) == GMC_HOST);
+	const uint64_t tb = gmalloc(4096);
+	CHECK(T(g, 89, tb) == KERN_SUCCESS);
+	mach_timebase_info_data_t want;
+	mach_timebase_info(&want);
+	const uint32_t numer = abi == GM_ABI_PPC ? __builtin_bswap32(rd32(tb)) : rd32(tb);
+	CHECK(numer == want.numer);
+	CHECK(T(g, 89, tb + 4096 - 4) == KERN_MEMORY_ERROR);
+	CHECK(T(g, 59, 0) == 0);
 }
 
 int main(void)
@@ -65,7 +152,8 @@ int main(void)
 	for (int i = 0; i < 3; i++) {
 		struct gmc *g = guest_mach_new(&gs, abis[i]);
 		CHECK(g != NULL);
-		self_rows(g);
+		self_rows(g, abis[i]);
+		port_rows(g);
 		guest_mach_free(g);
 	}
 	printf("guest_mach_calls_unit: %d failed\n", g_fail);
