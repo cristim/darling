@@ -5,12 +5,13 @@
 #   guests   builds the guest dyld and the private libSystem from pinned sources and runs arm64 guests
 #   lookups  arm64 guests that look names up in the launchd of this Mac (they register nothing)
 # A suite is switched on by its file, so the same script serves a tree that has only some of them. Each suite ends up in
-# one of five states, and only the first counts as passed:
+# one of these states, and only the first counts as passed:
 #   ok       ended with 0, printed at least one passed row and no FAIL line
 #   part     every row before its lldb step passed; that step and what follows it did not run
 #   FAIL     anything else, a suite without a single row included
 #   not run  it is in the tree, but cannot run here; the reason is printed
 #   absent   it is not in this tree
+# A build that suites need is no suite: it is "built", which counts as nothing, or FAIL.
 # What did not run is listed by name and reason at the end of the output and in the summary of the job, whatever else happens:
 # suites of the last three states, and the rows that a suite itself reports as skipped, also when that suite fails.
 # Ends with 1 if a suite failed or if none ran. Needs no screen, no Rosetta, no lldb and no rights beyond the user's own.
@@ -50,27 +51,41 @@ bounded() {
 		alarm $s; waitpid($p, 0); my $r = $?; alarm 0; kill "KILL", -$p;
 		exit($r & 127 ? 128 + ($r & 127) : $r >> 8)' "$@"
 }
+FAILED='^[[:space:]]*FAIL'
+failure() { # NAME SECONDS STATUS ROWS T0 LOG
+	local text
+	text="status $3, $(grep -cE "$FAILED" "$6") FAIL lines: $(grep -m1 -E "$FAILED" "$6" || tail -1 "$6")"
+	[ "$3" != 142 ] || text="over $2 s"
+	echo "----- $1, the end of its log"; tail -60 "$6"; echo "-----"
+	failed=$((failed + 1)); note FAIL "$1" "$4" $((SECONDS - $5)) "$(echo "$text" | tr '\t' ' ' | cut -c1-400)"
+}
+# build NAME SECONDS FILE [ARGUMENT...]: a step without rows that others need
+build() {
+	local name=$1 secs=$2 file=$3 log=$logs/${1//\//-}.log rc=0 t0=$SECONDS; shift 3
+	in_tree "$name" "$file" || return 1
+	(cd "$src" && bounded "$secs" /bin/bash "$file" "$@") > "$log" 2>&1 < /dev/null || rc=$?
+	[ "$rc" = 0 ] || { failure "$name" "$secs" "$rc" - "$t0" "$log"; return 1; }
+	note built "$name" - $((SECONDS - t0)) "$(tail -1 "$log")"
+}
 # suite NAME SECONDS FILE [ARGUMENT...]: runs FILE with the shell or python. LLDB=1: it ends in an lldb step, see "part"
 suite() {
-	local name=$1 secs=$2 file=$3 log=$logs/$1.log rc=0 rows fails t0=$SECONDS state text run=(/bin/bash); shift 3
+	local name=$1 secs=$2 file=$3 log=$logs/${1//\//-}.log rc=0 rows fails t0=$SECONDS state text run=(/bin/bash); shift 3
 	in_tree "$name" "$file" || return 0
 	case $file in *.py) run=(python3 -I) ;; esac
 	rm -f "$out/bin/lldb-called"
 	(cd "$src" && bounded "$secs" "${run[@]}" "$file" "$@") > "$log" 2>&1 < /dev/null || rc=$?
-	rows=$(grep -cE "$ROW" "$log"); fails=$(grep -cE '^[[:space:]]*FAIL' "$log")
+	rows=$(grep -cE "$ROW" "$log"); fails=$(grep -cE "$FAILED" "$log")
 	if [ "$rc" = 0 ] && [ "$rows" -gt 0 ] && [ "$fails" = 0 ]; then
 		state=ok text=$(tail -1 "$log"); passed=$((passed + 1))
 	elif [ "${LLDB:-0}" = 1 ] && [ "$rows" -gt 0 ] && [ "$fails" = 1 ] && [ -e "$out/bin/lldb-called" ] &&
 		grep -q '^FAIL: no region listing (lldb attach failed?)$' "$log"; then
 		state=part text="stopped at its lldb step, which is not run here"; partly=$((partly + 1))
 	else
-		state=FAIL text="status $rc, $fails FAIL lines: $(grep -m1 -E '^[[:space:]]*FAIL' "$log" || tail -1 "$log")"; failed=$((failed + 1))
-		[ "$rc" != 142 ] || text="over $secs s"
-		echo "----- $name, the end of its log"; tail -60 "$log"; echo "-----"
+		state=FAIL
 	fi
 	grep -iE "$SKIPPED" "$log" | grep -vx 'SKIPPED: none' | sed "s|^[[:space:]]*|$name	|" >> "$out/off"
+	[ $state != FAIL ] || { failure "$name" "$secs" "$rc" "$rows" "$t0" "$log"; return 1; }
 	note "$state" "$name" "$rows" $((SECONDS - t0)) "$(echo "$text" | tr '\t' ' ' | cut -c1-400)"
-	[ $state != FAIL ]
 }
 ROW='^[[:space:]]*(ok|caught|red)([[:space:]:]|$)|(^|[[:space:]])(OK|PASS)([[:space:]:(]|$)|[0-9]+ (rows|checks) passed'
 SKIPPED='^[[:space:]]*(skip(ped)?|not run)([[:space:]:]|$)|[^a-z]skipped([^a-z]|$)'
@@ -79,8 +94,8 @@ SKIPPED='^[[:space:]]*(skip(ped)?|not run)([[:space:]:]|$)|[^a-z]skipped([^a-z]|
 # so they are called one by one here
 build_guests() {
 	in_tree dyld "$p/dyld-port/run.sh" || return 1
-	suite musl 300 "$p/libsystem/libc/fetch.sh" "$b/musl" || return 1
-	suite dyld 1200 "$p/dyld-port/build.sh" || return 1
+	build musl 300 "$p/libsystem/libc/fetch.sh" "$b/musl" || return 1
+	build dyld 1200 "$p/dyld-port/build.sh" || return 1
 	SKIP_BUILD=1 LLDB=1 suite dyld-port/run 900 "$p/dyld-port/run.sh"
 }
 
@@ -94,7 +109,7 @@ quick() {
 	done
 	LLDB=1 suite mapper 300 "$t/run.sh"
 	export OUT="$out/dmac"
-	suite dmac/build 120 "$p/dmac/build.sh" && export DMAC="$OUT/dmac"
+	build dmac/build 120 "$p/dmac/build.sh" && export DMAC="$OUT/dmac"
 	suite dmac/docs 60 "$t/dmac/docs_check.sh"
 	suite dmac/pick 120 "$t/dmac/pick.sh"
 	suite dmac/argv 300 "$t/dmac/argv_test.sh"
@@ -139,7 +154,7 @@ guest_suite() { # NAME SECONDS FILE [ARGUMENT...], for a suite that needs build_
 with_dmac() { # needs the engines folder that the suites above have filled
 	local lib=$b/dyld/out/libc/root/usr/lib/libSystem.B.dylib
 	in_tree "dmac with guests" "$p/dmac/build.sh" || return 0
-	OUT="$out/dmac" suite dmac/build 120 "$p/dmac/build.sh" || return 0
+	OUT="$out/dmac" build dmac/build 120 "$p/dmac/build.sh" || return 0
 	export DMAC="$out/dmac/dmac"
 	OUT="$out/dmac" REQUIRE=arm64 guest_suite dmac/run 300 "$t/dmac/run.sh"
 	OUT="$out/dmac" REQUIRE=arm64 guest_suite dmac/libsys 600 "$t/dmac/libsys.sh"
@@ -167,7 +182,7 @@ finish() { # also when the script is stopped half way
 	if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
 		{
 			echo "### $sum"; echo; echo '| state | suite | passed rows | seconds | |'; echo '|---|---|---|---|---|'
-			grep -E '^(ok|part|FAIL)' "$out/table" | sed 's/|/\\|/g; s/	/ | /g; s/^/| /; s/$/ |/'
+			grep -E '^(ok|part|FAIL|built)' "$out/table" | sed 's/|/\\|/g; s/	/ | /g; s/^/| /; s/$/ |/'
 			echo; echo '#### Not run'; echo; echo '| suite | what and why |'; echo '|---|---|'
 			sed 's/|/\\|/g; s/	/ | /g; s/^/| /; s/$/ |/' "$out/off"
 		} >> "$GITHUB_STEP_SUMMARY"
