@@ -109,6 +109,7 @@ static void checkHighlight(id controller)
 	// Darling's own: a symbol, or a letter where there is no image of it
 	for (int i = 0; i < 2; i++) {
 		NSImage *image = [s imageForSegment:i];
+		CHECK(image != nil, "highlight: Darling has the symbol of segment %d", i);
 		CHECK(image != nil ? [[s labelForSegment:i] length] == 0 : [[s labelForSegment:i] length] > 0,
 			"highlight: segment %d shows an image or a letter", i);
 		CHECK(image == nil || ([[image accessibilityDescription] length] > 0 && [image size].width <= [s widthForSegment:i]),
