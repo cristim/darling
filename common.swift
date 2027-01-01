@@ -2,14 +2,17 @@
 import AppKit
 import SwiftUI
 
-_ = NSApplication.shared
-
 func say(_ items: Any...) {
     print(items.map { "\($0)" }.joined(separator: " "))
     fflush(stdout)
 }
 
+let en = Locale(identifier: "en_US")
+let others = ["de_DE", "ar", "en_US@hours=h23"].map(Locale.init(identifier:))
+
 @MainActor func spin(_ seconds: Double) { RunLoop.main.run(until: Date(timeIntervalSinceNow: seconds)) }
+
+@MainActor var windows: [NSWindow] = []
 
 @MainActor func window(_ view: NSView) {
     view.frame = NSRect(x: 0, y: 0, width: 420, height: 40)
@@ -18,7 +21,6 @@ func say(_ items: Any...) {
     window.orderFrontRegardless()
     windows.append(window)
 }
-@MainActor var windows: [NSWindow] = []
 
 @MainActor func framed(_ text: Text, _ locale: Locale, _ alignment: TextAlignment = .leading) -> AnyView {
     AnyView(text.monospacedDigit().multilineTextAlignment(alignment)
@@ -58,17 +60,14 @@ func candidates(_ date: Date, _ locale: Locale) -> [String] {
     calendar.locale = locale
     let plain = DateFormatter()
     plain.locale = locale
-    for (d, t) in [(DateFormatter.Style.none, DateFormatter.Style.short), (.none, .medium), (.long, .none), (.medium, .none), (.full, .none), (.short, .none)] {
+    let styles: [(DateFormatter.Style, DateFormatter.Style)] =
+        [(.none, .short), (.none, .medium), (.long, .none), (.medium, .none), (.full, .none), (.short, .none)]
+    for (d, t) in styles {
         plain.dateStyle = d
         plain.timeStyle = t
         out.append(plain.string(from: date))
     }
-    let relative = RelativeDateTimeFormatter()
-    relative.locale = locale
-    for style in [RelativeDateTimeFormatter.UnitsStyle.full, .short, .abbreviated, .spellOut] {
-        relative.unitsStyle = style
-        out.append(relative.localizedString(for: date, relativeTo: Date()))
-    }
+    out += relativeStrings(date, locale)
     let parts = DateComponentsFormatter()
     parts.calendar = calendar
     let distance = abs(date.timeIntervalSinceNow)
@@ -77,7 +76,8 @@ func candidates(_ date: Date, _ locale: Locale) -> [String] {
         parts.unitsStyle = style
         let time: NSCalendar.Unit = [.hour, .minute, .second]
         let minutes: NSCalendar.Unit = [.minute, .second]
-        let variants: [(NSCalendar.Unit, Int, Bool)] = [(all, 1, false), (all, 2, false), (time, 3, false), (minutes, 2, false), (time, 3, true), (minutes, 2, true)]
+        let variants: [(NSCalendar.Unit, Int, Bool)] = [(all, 1, false), (all, 2, false), (time, 3, false),
+                                                        (minutes, 2, false), (time, 3, true), (minutes, 2, true)]
         for (units, most, pad) in variants {
             parts.allowedUnits = units
             parts.maximumUnitCount = most
@@ -87,18 +87,8 @@ func candidates(_ date: Date, _ locale: Locale) -> [String] {
         }
     }
     let end = date.addingTimeInterval(3)
-    let interval = DateIntervalFormatter()
-    interval.locale = locale
-    for (d, t) in [(DateIntervalFormatter.Style.none, DateIntervalFormatter.Style.short), (.short, .short), (.medium, .none), (.long, .none), (.short, .none)] {
-        interval.dateStyle = d
-        interval.timeStyle = t
-        out.append(interval.string(from: date, to: end))
-    }
-    out.append(date.formatted(Date.FormatStyle(date: .omitted, time: .shortened).locale(locale)))
-    out.append(date.formatted(Date.FormatStyle(date: .long, time: .omitted).locale(locale)))
-    out.append(date.formatted(Date.FormatStyle(date: .abbreviated, time: .omitted).locale(locale)))
-    out.append((date ..< end).formatted(Date.IntervalFormatStyle(date: .omitted, time: .shortened).locale(locale)))
-    out.append((date ..< end).formatted(Date.IntervalFormatStyle(date: .abbreviated, time: .omitted).locale(locale)))
+    out += intervalStrings(date, end, locale)
+    out += formatStrings(date, end, locale)
     return out
 }
 
@@ -138,74 +128,34 @@ func candidates(_ date: Date, _ locale: Locale) -> [String] {
     say(name, locale.identifier, "changes", changes, "widths", sizes, "end", matches(last, date, locale))
 }
 
-@MainActor func run() {
-    let en = Locale(identifier: "en_US")
-    say("legend: 1-11 own strings; 12-17 DateFormatter; 18-21 RelativeDateTimeFormatter; 22-81 DateComponentsFormatter, five styles of twelve; 82-86 DateIntervalFormatter; 87-91 FormatStyle")
-
+@MainActor func begin() {
+    _ = NSApplication.shared
     subject.set(framed(Text(verbatim: "12:34"), en), wait: 0.3)
     reference.set(framed(Text(verbatim: "12:34"), en), wait: 0.3)
     say("control-same", subject.shot() == reference.shot())
     reference.set(framed(Text(verbatim: "12:35"), en), wait: 0.3)
     say("control-differs", subject.shot() != reference.shot())
+}
 
-    let styles: [(String, Text.DateStyle)] = [("time", .time), ("date", .date), ("relative", .relative), ("offset", .offset), ("timer", .timer)]
-    let offsets = [("now", 0.0), ("1m", -59.0), ("1h", -3599.0), ("1d", -86399.0), ("+1m", 61.0), ("+1h", 3601.0), ("+1d", 86401.0)]
+let offsets = [("now", 0.0), ("1m", -59.0), ("1h", -3599.0), ("1d", -86399.0), ("+1m", 61.0), ("+1h", 3601.0), ("+1d", 86401.0)]
 
-    say("# ends")
+// The end from future to past, every offset's timing in en_US, then still pictures in the other locales.
+@MainActor func measure(_ styles: [(String, Text.DateStyle)]) {
+    begin()
     for (name, style) in styles {
         let date = Date(timeIntervalSinceNow: 2)
         timed("\(name) future-to-past", en, date, 5, Text(date, style: style))
-    }
-    for down in [true, false] {
-        for hours in [true, false] {
-            let r = Date() ... Date().addingTimeInterval(3)
-            timed("interval-to-end down=\(down) hours=\(hours)", en, r.upperBound, 5, Text(timerInterval: r, countsDown: down, showsHours: hours))
-        }
-    }
-    let past = Date().addingTimeInterval(-100) ... Date().addingTimeInterval(-40)
-    let later = Date().addingTimeInterval(60) ... Date().addingTimeInterval(120)
-    for down in [true, false] {
-        still("interval-past down=\(down)", en, past.upperBound, Text(timerInterval: past, countsDown: down))
-        still("interval-not-begun down=\(down)", en, later.upperBound, Text(timerInterval: later, countsDown: down))
-        let r = Date() ... Date().addingTimeInterval(60)
-        for (where_, pause) in [("inside", 10.0), ("before", -10.0), ("after", 70.0)] {
-            timed("pause-\(where_) down=\(down)", en, r.upperBound, 2, Text(timerInterval: r, pauseTime: r.lowerBound.addingTimeInterval(pause), countsDown: down))
-        }
-    }
-    let long = Date() ... Date().addingTimeInterval(36000)
-    still("interval-ten-hours", en, long.upperBound, Text(timerInterval: long))
-    let short = Date() ... Date().addingTimeInterval(9)
-    still("interval-nine-seconds", en, short.upperBound, Text(timerInterval: short))
-
-    say("# timing")
-    for (name, style) in styles {
         for (label, offset) in offsets {
             let date = Date(timeIntervalSinceNow: offset)
             timed("\(name) \(label)", en, date, 3, Text(date, style: style))
         }
     }
-    let shots = [TextAlignment.leading, .center, .trailing].map { alignment -> Data in
-        subject.set(framed(Text(Date(timeIntervalSinceNow: -5), style: .timer), en, alignment), wait: 0.2)
-        return subject.shot()
-    }
-    say("timer-alignment leading=center", shots[0] == shots[1], "leading=trailing", shots[0] == shots[2])
-
-    say("# locales")
-    for locale in ["de_DE", "ar", "en_US@hours=h23"].map(Locale.init(identifier:)) {
+    for locale in others {
         for (name, style) in styles {
             for (label, offset) in [("now", 0.0), ("1h", -3599.0), ("+1d", 86401.0)] {
                 let date = Date(timeIntervalSinceNow: offset)
                 still("\(name) \(label)", locale, date, Text(date, style: style))
             }
         }
-        let range = Date() ... Date().addingTimeInterval(3)
-        still("closed-range", locale, range.lowerBound, Text(range))
-        still("date-interval", locale, range.lowerBound, Text(DateInterval(start: range.lowerBound, end: range.upperBound)))
     }
-    let range = Date() ... Date().addingTimeInterval(3)
-    still("closed-range", en, range.lowerBound, Text(range))
-    still("date-interval", en, range.lowerBound, Text(DateInterval(start: range.lowerBound, end: range.upperBound)))
-    say("done")
 }
-
-MainActor.assumeIsolated { run() }
