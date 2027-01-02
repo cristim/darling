@@ -1,4 +1,4 @@
-#import <CoreMIDI/MIDIServices.h>
+#include <CoreMIDI/MIDIServices.h>
 
 // The string values are those macOS reports for the public constants (black-box observation, see the
 // test); the headers do not document them. The values listed in the test as unchanged equal the

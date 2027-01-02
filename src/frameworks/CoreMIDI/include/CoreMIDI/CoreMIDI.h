@@ -21,9 +21,11 @@
 #ifndef _CoreMIDI_H_
 #define _CoreMIDI_H_
 
+#include <CoreMIDI/MIDIServices.h>
+
+#ifdef __OBJC__
 #import <Foundation/Foundation.h>
 
-#import <CoreMIDI/MIDIServices.h>
 #import <CoreMIDI/MIDICIProfile.h>
 #import <CoreMIDI/MIDICIProfileState.h>
 #import <CoreMIDI/MIDICISession.h>
@@ -31,6 +33,7 @@
 #import <CoreMIDI/MIDINetworkSession.h>
 #import <CoreMIDI/MIDINetworkHost.h>
 #import <CoreMIDI/MIDINetworkConnection.h>
+#endif
 
 void* MIDIConfigCheckVirginState(void);
 void* MIDIConfigDelete(void);

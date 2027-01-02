@@ -157,7 +157,9 @@ static inline MIDIPacket * _Nonnull MIDIPacketNext(const MIDIPacket * _Nonnull p
 #else
 static inline MIDIPacket * _Nonnull MIDIPacketNext(const MIDIPacket * _Nonnull pkt)
 {
-    return (MIDIPacket *)&(pkt)->data[(pkt)->length];
+    UInt16 len = 0;
+    __builtin_memcpy(&len, &pkt->length, sizeof(len));
+    return (MIDIPacket *)&(pkt)->data[len];
 }
 #endif
 

@@ -33,3 +33,12 @@ add_framework(CoreMIDI
         objc
         Foundation
 )
+
+if (DARLING_PPC)
+    darling_ppc_framework(CoreMIDI
+        SOURCES
+            src/CoreMIDI.m
+            src/MIDIServices.m
+        INCLUDE_DIRECTORIES "${CMAKE_CURRENT_SOURCE_DIR}/include"
+        LIBRARIES CoreFoundation)
+endif ()
