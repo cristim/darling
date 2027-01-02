@@ -252,7 +252,7 @@ enum {
 typedef UInt32                          ThemeCursor;
 // Makes the cursor the one the pointer shows over the application
 OSStatus SetThemeCursor(ThemeCursor inCursor);
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 // Whether the current theme draws in color in a port of the depth, on a device that is color or not
 Boolean IsThemeInColor(SInt16 inDepth, Boolean inIsColorDevice);
 // Registers the process as an Appearance client; a second call gives appearanceProcessRegisteredErr
@@ -324,7 +324,7 @@ enum {
   kThemeMenuItemAlignRight      = 0x2000
 };
 typedef UInt16                          ThemeMenuItemType;
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 typedef void (*MenuTitleDrawingProcPtr)(const Rect *inBounds, SInt16 inDepth, Boolean inIsColorDevice, SInt32 inUserData);
 typedef void (*MenuItemDrawingProcPtr)(const Rect *inBounds, SInt16 inDepth, Boolean inIsColorDevice, SInt32 inUserData);
 typedef MenuTitleDrawingProcPtr MenuTitleDrawingUPP;
@@ -708,7 +708,7 @@ struct ThemeButtonDrawInfo {
 };
 typedef struct ThemeButtonDrawInfo      ThemeButtonDrawInfo;
 typedef ThemeButtonDrawInfo *           ThemeButtonDrawInfoPtr;
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 typedef void (*ThemeEraseProcPtr)(const Rect *bounds, UInt32 eraseData, SInt16 depth, Boolean isColorDev);
 typedef ThemeEraseProcPtr ThemeEraseUPP;
 typedef void (*ThemeButtonDrawProcPtr)(const Rect *bounds, ThemeButtonKind kind,

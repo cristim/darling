@@ -121,7 +121,7 @@ typedef TEDoTextProcPtr TEDoTextUPP;
 typedef TEClickLoopProcPtr TEClickLoopUPP;
 typedef WordBreakProcPtr WordBreakUPP;
 
-#if !__LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 HighHookUPP NewHighHookUPP(HighHookProcPtr userRoutine);
 void DisposeHighHookUPP(HighHookUPP userUPP);
 void InvokeHighHookUPP(const Rect* r, TEPtr pTE, HighHookUPP userUPP);
@@ -290,7 +290,7 @@ enum {
 	intInlineInputTSMTEPostUpdateHook = 9
 };
 
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 void TEInit(void);
 TEHandle TENew(const Rect* destRect, const Rect* viewRect);
 TEHandle TEStyleNew(const Rect* destRect, const Rect* viewRect);

@@ -47,7 +47,7 @@ typedef UInt32 ControlFeatures;
 typedef UInt16 ControlSize;
 typedef OSType ControlPropertyTag;
 typedef SInt16 ControlFocusPart;
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 // Keyboard focus: the control with the focus gets the keyboard events. A control keeps it while hidden or deactivated.
 // SetKeyboardFocus with kControlFocusNoPart clears the focus of that control.
 OSErr SetKeyboardFocus(WindowRef inWindow, ControlRef inControl, ControlFocusPart inPart);
@@ -109,7 +109,12 @@ enum {
 	autoTrack = 8, calcCntlRgn = 10, calcThumbRgn = 11, drawThumbOutline = 12,
 	kControlMsgApplyTextColor = 30
 };
-typedef SInt32 (*ControlDefProcPtr)(SInt16 varCode, ControlRef theControl, ControlDefProcMessage message, SInt32 param);
+#if defined(__LP64__) && defined(DARLING_CLASSIC_LP64)
+typedef long ControlDefParam;
+#else
+typedef SInt32 ControlDefParam;
+#endif
+typedef SInt32 (*ControlDefProcPtr)(SInt16 varCode, ControlRef theControl, ControlDefProcMessage message, ControlDefParam param);
 typedef ControlDefProcPtr ControlDefUPP;
 enum { kControlDefProcPtr = 0, kControlDefObjectClass = 1 };
 typedef UInt32 ControlDefType;
@@ -121,7 +126,7 @@ struct OpaqueCollection;
 typedef OSStatus (*ControlCNTLToCollectionProcPtr)(const Rect* bounds, SInt16 value, Boolean visible, SInt16 max,
 	SInt16 min, SInt16 procID, SInt32 refCon, ConstStr255Param title, struct OpaqueCollection* collection);
 typedef ControlCNTLToCollectionProcPtr ControlCNTLToCollectionUPP;
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 // A control whose definition ID (NewControl's procID, 16 times a resource ID plus a variation code) names inCDEFResID is drawn, hit
 // tested and disposed of by the registered function (kControlDefProcPtr), as one of a 'CDEF' resource would be
 OSStatus RegisterControlDefinition(SInt16 inCDEFResID, const ControlDefSpec* inControlDef, ControlCNTLToCollectionUPP inConversionProc);
@@ -209,7 +214,7 @@ enum {
 };
 
 // Making and disposing of controls
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 ControlRef NewControl(WindowRef owningWindow, const Rect* boundsRect, ConstStr255Param controlTitle, Boolean initiallyVisible, SInt16 initialValue, SInt16 minimumValue, SInt16 maximumValue, SInt16 procID, SInt32 controlReference);
 ControlRef GetNewControl(SInt16 resourceID, WindowRef owningWindow);
 void DisposeControl(ControlRef theControl);
@@ -218,7 +223,7 @@ void KillControls(WindowRef theWindow);
 OSStatus CreateRootControl(WindowRef inWindow, ControlRef* outControl);
 OSStatus GetRootControl(WindowRef inWindow, ControlRef* outControl);
 OSStatus GetControlByID(WindowRef inWindow, const ControlID* inID, ControlRef* outControl);
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 OSStatus GetControlID(ControlRef inControl, ControlID* outID);
 OSStatus SetControlID(ControlRef inControl, const ControlID* inID);
 #endif
@@ -229,29 +234,29 @@ OSStatus GetControlFeatures(ControlRef inControl, UInt32* outFeatures);
 // Values
 SInt16 GetControlValue(ControlRef theControl);
 void SetControlValue(ControlRef theControl, SInt16 newValue);
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 SInt32 GetControl32BitValue(ControlRef theControl);
 #endif
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 void SetControl32BitValue(ControlRef theControl, SInt32 newValue);
 SInt16 GetControlMinimum(ControlRef theControl);
 void SetControlMinimum(ControlRef theControl, SInt16 newMinimum);
 SInt16 GetControlMaximum(ControlRef theControl);
 void SetControlMaximum(ControlRef theControl, SInt16 newMaximum);
 #endif
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 SInt32 GetControl32BitMinimum(ControlRef theControl);
 #endif
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 void SetControl32BitMinimum(ControlRef theControl, SInt32 newMinimum);
 #endif
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 SInt32 GetControl32BitMaximum(ControlRef theControl);
 #endif
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 void SetControl32BitMaximum(ControlRef theControl, SInt32 newMaximum);
 #endif
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 SInt32 GetControlViewSize(ControlRef theControl);
 void SetControlViewSize(ControlRef theControl, SInt32 newViewSize);
 typedef struct AuxCtlRec AuxCtlRec;
@@ -273,7 +278,7 @@ void SetControlReference(ControlRef theControl, SInt32 data);
 #endif
 OSStatus SetControlTitleWithCFString(ControlRef inControl, CFStringRef inString);
 OSStatus CopyControlTitleAsCFString(ControlRef inControl, CFStringRef* outString);
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 void SetControlTitle(ControlRef theControl, ConstStr255Param title);
 void GetControlTitle(ControlRef theControl, Str255 title);
 #endif
@@ -281,13 +286,13 @@ void GetControlTitle(ControlRef theControl, Str255 title);
 // Data of a control (the tags are those of the control definition)
 OSStatus SetControlData(ControlRef inControl, ControlPartCode inPart, ResType inTagName, Size inSize, const void* inData);
 OSStatus GetControlData(ControlRef inControl, ControlPartCode inPart, ResType inTagName, Size inBufferSize, void* inBuffer, Size* outActualSize);
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 OSStatus GetControlDataSize(ControlRef inControl, ControlPartCode inPart, ResType inTagName, Size* outMaxSize);
 #endif
 
 // Geometry and state, in window coordinates
 Rect* GetControlBounds(ControlRef control, Rect* bounds);
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 void SetControlBounds(ControlRef control, const Rect* bounds);
 void MoveControl(ControlRef theControl, SInt16 h, SInt16 v);
 void SizeControl(ControlRef theControl, SInt16 w, SInt16 h);
@@ -300,11 +305,11 @@ OSStatus DeactivateControl(ControlRef inControl);
 Boolean IsControlActive(ControlRef inControl);
 OSStatus EnableControl(ControlRef inControl);
 OSStatus DisableControl(ControlRef inControl);
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 Boolean IsControlEnabled(ControlRef inControl);
 #endif
 ControlPartCode GetControlHilite(ControlRef inControl);
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 void HiliteControl(ControlRef theControl, ControlPartCode hiliteState);
 void Draw1Control(ControlRef theControl);
 void DrawControlInCurrentPort(ControlRef inControl);
@@ -315,7 +320,7 @@ void UpdateControls(WindowRef inWindow, RgnHandle inRegion);
 #endif
 
 // Mouse
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 ControlPartCode HandleControlClick(ControlRef inControl, Point inWhere, EventModifiers inModifiers, ControlActionUPP inAction);
 ControlPartCode TrackControl(ControlRef theControl, Point startPoint, ControlActionUPP actionProc);
 ControlPartCode TestControl(ControlRef theControl, Point testPoint);
@@ -324,7 +329,7 @@ ControlPartCode FindControl(Point testPoint, WindowRef theWindow, ControlRef* th
 ControlRef FindControlUnderMouse(Point inWhere, WindowRef inWindow, ControlPartCode* outPart);
 
 // Control action functions
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 ControlActionUPP NewControlActionUPP(ControlActionProcPtr userRoutine);
 void DisposeControlActionUPP(ControlActionUPP userUPP);
 void InvokeControlActionUPP(ControlRef theControl, ControlPartCode partCode, ControlActionUPP userUPP);
@@ -333,13 +338,13 @@ ControlActionUPP GetControlAction(ControlRef theControl);
 #endif
 
 // Embedding
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 OSStatus EmbedControl(ControlRef inControl, ControlRef inContainer);
 #endif
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 OSStatus AutoEmbedControl(ControlRef inControl, WindowRef inWindow);
 #endif
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 OSStatus CountSubControls(ControlRef inControl, UInt16* outNumChildren);
 #endif
 OSStatus GetIndexedSubControl(ControlRef inControl, UInt16 inIndex, ControlRef* outSubControl);
@@ -372,7 +377,7 @@ enum {
 };
 
 // Creating the standard controls. A window is optional: a control made without one is embedded later.
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 OSStatus CreateBevelButtonControl(WindowRef window, const Rect* boundsRect, CFStringRef title, UInt16 thickness, UInt16 behavior, ControlButtonContentInfoPtr info, SInt16 menuID, UInt16 menuBehavior, UInt16 menuPlacement, ControlRef* outControl);
 #endif
 OSStatus CreatePushButtonControl(WindowRef window, const Rect* boundsRect, CFStringRef title, ControlRef* outControl);
@@ -385,38 +390,38 @@ enum {
 };
 typedef UInt16 ControlDisclosureTriangleOrientation;
 OSStatus CreateDisclosureTriangleControl(WindowRef window, const Rect* boundsRect, ControlDisclosureTriangleOrientation orientation, CFStringRef title, SInt32 initialValue, Boolean drawTitle, Boolean autoToggles, ControlRef* outControl);
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 OSStatus CreateRadioButtonControl(WindowRef window, const Rect* boundsRect, CFStringRef title, SInt32 initialValue, Boolean autoToggle, ControlRef* outControl);
 #endif
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 OSStatus CreateSliderControl(WindowRef window, const Rect* boundsRect, SInt32 value, SInt32 minimum, SInt32 maximum, ControlSliderOrientation orientation, UInt16 numTickMarks, Boolean liveTracking, ControlActionUPP liveTrackingProc, ControlRef* outControl);
 #endif
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 OSStatus CreateScrollBarControl(WindowRef window, const Rect* boundsRect, SInt32 value, SInt32 minimum, SInt32 maximum, SInt32 viewSize, Boolean liveTracking, ControlActionUPP liveTrackingProc, ControlRef* outControl);
 #endif
 OSStatus CreateStaticTextControl(WindowRef window, const Rect* boundsRect, CFStringRef text, const ControlFontStyleRec* style, ControlRef* outControl);
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 OSStatus CreateGroupBoxControl(WindowRef window, const Rect* boundsRect, CFStringRef title, Boolean primary, ControlRef* outControl);
 #endif
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 OSStatus CreateSeparatorControl(WindowRef window, const Rect* boundsRect, ControlRef* outControl);
 #endif
 OSStatus CreateEditTextControl(WindowRef window, const Rect* boundsRect, CFStringRef text, Boolean isPassword, Boolean useInlineInput, const ControlFontStyleRec* style, ControlRef* outControl);
 OSStatus CreatePictureControl(WindowRef window, const Rect* boundsRect, const ControlButtonContentInfo* content, Boolean dontTrack, ControlRef* outControl);
 OSStatus CreateIconControl(WindowRef window, const Rect* boundsRect, const ControlButtonContentInfo* icon, Boolean dontTrack, ControlRef* outControl);
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 OSStatus CreateUserPaneControl(WindowRef window, const Rect* boundsRect, UInt32 features, ControlRef* outControl);
 #endif
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 OSStatus CreatePopupButtonControl(WindowRef window, const Rect* boundsRect, CFStringRef title, SInt16 menuID, Boolean variableWidth, SInt16 titleWidth, SInt16 titleJustification, UInt8 titleStyle, ControlRef* outControl);
 #endif
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 OSStatus CreateProgressBarControl(WindowRef window, const Rect* boundsRect, SInt32 value, SInt32 minimum, SInt32 maximum, Boolean indeterminate, ControlRef* outControl);
 #endif
 
 // Command IDs and properties
 OSStatus SetControlCommandID(ControlRef inControl, UInt32 inCommandID);
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 OSStatus GetControlCommandID(ControlRef inControl, UInt32* outCommandID);
 #endif
 OSStatus SetControlProperty(ControlRef control, OSType propertyCreator, OSType propertyTag, ByteCount propertySize, const void* propertyData);
@@ -427,14 +432,14 @@ OSStatus ChangeControlPropertyAttributes(ControlRef control, OSType propertyCrea
 OSStatus RemoveControlProperty(ControlRef control, OSType propertyCreator, OSType propertyTag);
 
 // Bevel button menus
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 SInt16 GetBevelButtonMenuValue(ControlRef inButton, MenuItemIndex* outValue);
 #endif
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 OSStatus SetBevelButtonMenuValue(ControlRef inButton, MenuItemIndex inValue);
 #endif
 
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 typedef SInt16 ControlKeyFilterResult;
 enum {
 	kControlKeyFilterBlockKey = 0,
@@ -454,7 +459,7 @@ enum {
 
 ControlDefUPP NewControlDefUPP(ControlDefProcPtr userRoutine);
 void DisposeControlDefUPP(ControlDefUPP userUPP);
-SInt32 InvokeControlDefUPP(SInt16 varCode, ControlRef theControl, ControlDefProcMessage message, SInt32 param, ControlDefUPP userUPP);
+SInt32 InvokeControlDefUPP(SInt16 varCode, ControlRef theControl, ControlDefProcMessage message, ControlDefParam param, ControlDefUPP userUPP);
 ControlKeyFilterUPP NewControlKeyFilterUPP(ControlKeyFilterProcPtr userRoutine);
 void DisposeControlKeyFilterUPP(ControlKeyFilterUPP userUPP);
 ControlKeyFilterResult InvokeControlKeyFilterUPP(ControlRef theControl, SInt16* keyCode, SInt16* charCode, EventModifiers* modifiers, ControlKeyFilterUPP userUPP);

@@ -218,7 +218,7 @@ typedef DataBrowserAcceptDragProcPtr DataBrowserAcceptDragUPP;
 typedef void (*DataBrowserPostProcessDragProcPtr)(ControlRef browser, DragRef theDrag, OSStatus trackDragResult);
 typedef DataBrowserPostProcessDragProcPtr DataBrowserPostProcessDragUPP;
 
-#if !__LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 typedef void (*DataBrowserItemHelpContentProcPtr)(ControlRef browser, DataBrowserItemID item, DataBrowserPropertyID property,
 	HMContentRequest inRequest, HMContentProvidedType* outContentProvided, HMHelpContentPtr ioHelpContent);
 typedef DataBrowserItemHelpContentProcPtr DataBrowserItemHelpContentUPP;
@@ -247,7 +247,7 @@ struct DataBrowserCallbacks {
 			DataBrowserAcceptDragUPP acceptDragCallback;
 			DataBrowserReceiveDragUPP receiveDragCallback;
 			DataBrowserPostProcessDragUPP postProcessDragCallback;
-#if !__LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 			DataBrowserItemHelpContentUPP itemHelpContentCallback;
 #else
 			void* itemHelpContentCallback;
@@ -291,7 +291,7 @@ enum {
 	kDataBrowserListViewAppendColumn = kDataBrowserTableViewLastColumn
 };
 
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 
 DataBrowserItemDataUPP NewDataBrowserItemDataUPP(DataBrowserItemDataProcPtr userRoutine);
 void DisposeDataBrowserItemDataUPP(DataBrowserItemDataUPP userUPP);

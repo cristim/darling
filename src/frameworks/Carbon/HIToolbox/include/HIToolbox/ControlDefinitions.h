@@ -31,7 +31,7 @@
 #include <HIServices/Icons.h>
 #include <CoreServices/CoreServices.h>
 
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 typedef UInt16 ControlPopupArrowOrientation;
 typedef UInt16 ControlPopupArrowSize;
 typedef UInt16 ControlPushButtonIconAlignment;
@@ -446,7 +446,7 @@ enum {
 	kControlRoundButtonLargeSize = kControlSizeLarge,
 };
 
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 OSStatus CreateTabsControl(WindowRef window, const Rect* boundsRect, ControlTabSize size, ControlTabDirection direction, UInt16 numTabs, const ControlTabEntry* tabArray, ControlRef* outControl);
 OSStatus CreateLittleArrowsControl(WindowRef window, const Rect* boundsRect, SInt32 value, SInt32 minimum, SInt32 maximum, SInt32 increment, ControlRef* outControl);
 OSStatus CreateChasingArrowsControl(WindowRef window, const Rect* boundsRect, ControlRef* outControl);
@@ -479,7 +479,7 @@ OSErr SetUpControlBackground(ControlRef inControl, SInt16 inDepth, Boolean inIsC
 OSErr SetControlFontStyle(ControlRef inControl, const ControlFontStyleRec* inStyle);
 #endif
 
-#if !__LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 OSStatus GetDataBrowserItemDataMinimum(DataBrowserItemDataRef itemData, SInt32* theData);
 OSStatus SetDataBrowserItemDataMinimum(DataBrowserItemDataRef itemData, SInt32 theData);
 OSStatus GetDataBrowserItemDataMaximum(DataBrowserItemDataRef itemData, SInt32* theData);

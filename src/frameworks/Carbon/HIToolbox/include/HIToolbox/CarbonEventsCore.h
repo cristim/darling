@@ -322,7 +322,7 @@ void ReleaseEvent(EventRef inEvent);
 OSType GetEventClass(EventRef inEvent);
 UInt32 GetEventKind(EventRef inEvent);
 EventTime GetEventTime(EventRef inEvent);
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 struct EventRecord;
 Boolean ConvertEventRefToEventRecord(EventRef inEvent, struct EventRecord* outEvent);
 #endif

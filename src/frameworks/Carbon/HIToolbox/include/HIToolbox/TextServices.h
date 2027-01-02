@@ -64,7 +64,7 @@ OSErr GetDefaultInputMethod(Component* ts, ScriptLanguageRecord* slRecordPtr);
 OSErr SetTextServiceLanguage(ScriptLanguageRecord* slRecordPtr);
 OSErr GetTextServiceLanguage(ScriptLanguageRecord* slRecordPtr);
 
-#if !__LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 typedef OSType TSMDocumentInterfaceType;
 typedef OSType TextServiceClass;
 typedef OSType TextServicePropertyTag;

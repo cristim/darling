@@ -11,7 +11,7 @@
 extern "C" {
 #endif
 
-#if !__LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 struct CursorDevice;
 typedef struct CursorDevice CursorDevice;
 typedef CursorDevice* CursorDevicePtr;

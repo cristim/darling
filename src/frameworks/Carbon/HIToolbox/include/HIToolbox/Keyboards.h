@@ -20,7 +20,7 @@ typedef OSType PhysicalKeyboardLayoutType;
 
 extern PhysicalKeyboardLayoutType KBGetLayoutType(SInt16 iKeyboardType);
 
-#if !__LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 typedef const struct OpaqueKeyboardLayoutRef* KeyboardLayoutRef;
 typedef SInt32 KeyboardLayoutIdentifier;
 typedef UInt32 KeyboardLayoutPropertyTag;

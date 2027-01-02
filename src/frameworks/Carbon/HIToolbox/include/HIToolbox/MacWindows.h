@@ -332,7 +332,7 @@ OSStatus RepositionWindow(WindowRef window, WindowRef parentWindow, WindowPositi
 void MoveWindow(WindowRef window, short hGlobal, short vGlobal, Boolean front);
 void SizeWindow(WindowRef window, short w, short h, Boolean fUpdate);
 OSStatus GetWindowGreatestAreaDevice(WindowRef inWindow, WindowRegionCode inRegion, void* outGreatestDevice, Rect* outGreatestDeviceRect);
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 OSStatus GetAvailableWindowPositioningBounds(GDHandle device, Rect* availableRect);
 #endif
 
@@ -354,7 +354,7 @@ WindowGroupRef GetWindowGroupOfClass(WindowClass a);
 OSStatus RetainWindowGroup(WindowGroupRef inGroup);
 OSStatus ReleaseWindowGroup(WindowGroupRef inGroup);
 
-#if !__LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 typedef OSStatus (*WindowPaintProcPtr)(GDHandle device, GrafPtr qdContext, WindowRef window,
 	RgnHandle inClientPaintRgn, RgnHandle outSystemPaintRgn, void* refCon);
 typedef WindowPaintProcPtr WindowPaintUPP;
@@ -576,7 +576,7 @@ WindowRef GetPreviousWindow(WindowRef inWindow);
 #endif
 
 // Where the structure of a window and the program are 32-bit only: the classic Window Manager
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 OSStatus GetWindowRegion(WindowRef window, WindowRegionCode inRegionCode, RgnHandle ioWinRgn);
 SInt16 GetWindowKind(WindowRef window);
 void SetWindowKind(WindowRef window, SInt16 wKind);
@@ -597,7 +597,7 @@ void HiliteWindow(WindowRef window, Boolean fHilite);
 long GrowWindow(WindowRef window, Point startPt, const Rect* bBox);
 void DrawGrowIcon(WindowRef window);
 WindowPartCode FindWindow(Point thePoint, WindowRef* window);
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 Boolean IsWindowPathSelectClick(WindowRef window, const struct EventRecord* event);
 OSStatus WindowPathSelect(WindowRef window, MenuRef menu, SInt32* outMenuResult);
 #endif
@@ -642,7 +642,7 @@ Boolean IsWindowModified(WindowRef window);
 
 // Proxy icons
 OSStatus SetWindowProxyCreatorAndType(WindowRef window, OSType fileCreator, OSType fileType, SInt16 vRefNum);
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 OSStatus SetWindowProxyFSSpec(WindowRef window, const FSSpec* inFile);
 OSStatus GetWindowProxyFSSpec(WindowRef window, FSSpec* outFile);
 OSStatus TrackWindowProxyDrag(WindowRef window, Point startPt);
@@ -679,7 +679,7 @@ OSStatus TransitionWindowWithOptions(WindowRef a, WindowTransitionEffect b, Wind
 
 // Invalidation. The window's update region collects what must be redrawn; the redraw is requested
 // of the window's event handlers (kEventWindowDrawContent, kEventWindowUpdate).
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 OSStatus InvalWindowRect(WindowRef window, const Rect* bounds);
 OSStatus InvalWindowRgn(WindowRef window, RgnHandle region);
 OSStatus ValidWindowRect(WindowRef window, const Rect* bounds);

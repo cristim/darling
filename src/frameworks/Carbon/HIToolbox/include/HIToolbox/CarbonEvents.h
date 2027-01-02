@@ -295,7 +295,7 @@ EventTargetRef GetControlEventTarget(ControlRef inControl);
 #define SendEventToWindow(event, window) SendEventToEventTarget((event), GetWindowEventTarget(window))
 #define SendEventToControl(event, control) SendEventToEventTarget((event), GetControlEventTarget(control))
 
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 // Tracking the mouse (32-bit only)
 typedef UInt16 MouseTrackingResult;
 enum {
@@ -329,18 +329,18 @@ enum {
 };
 OSStatus HIMouseTrackingGetParameters(OSType inSelector, EventTime* outTime, HISize* outDistance);
 
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 CFStringRef CreateTypeStringWithOSType(OSType inType);
 #endif
 // Whether the event asks to cancel: the Escape key, or Command-period
 Boolean IsUserCancelEventRef(EventRef event);
 
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 Boolean IsEventInMask(EventRef inEvent, EventMask inMask);
 EventTime GetLastUserEventTime(void);
 OSStatus CopyServicesMenuCommandKeys(CFArrayRef* outCommandKeyArray);
 
-#if !__LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 typedef struct OpaqueMouseTrackingRef* MouseTrackingRef;
 typedef UInt32 MouseTrackingOptions;
 
@@ -388,7 +388,7 @@ OSStatus EnableSecureEventInput(void);
 OSStatus DisableSecureEventInput(void);
 Boolean IsSecureEventInputEnabled(void);
 
-#if !__LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 enum {
 	kEventWindowDragHilite = 1006,
 	kEventClassAccessibility = 'acce',

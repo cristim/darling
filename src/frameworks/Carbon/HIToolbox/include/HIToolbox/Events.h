@@ -22,7 +22,7 @@ OSStatus SetEventMask(EventMask a);
 
 extern UInt8 LMGetKbdType(void);
 extern UInt8 LMGetKbdLast(void);
-#if !__LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 void LMSetKbdLast(UInt8 value);
 void LMSetKbdType(UInt8 value);
 #endif
@@ -275,7 +275,7 @@ enum {
 // Returns true if a Command-period or Escape is pending in the event queue.
 Boolean CheckEventQueueForUserCancel(void);
 
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 // The classic Event Manager (32-bit only): events one at a time as EventRecords. (The region of WaitNextEvent() is
 // declared as the pointer it is: QuickDraw's header is not included here, as the window system backends that
 // only want the key codes of this header also include the headers of X11, which QuickDraw's clash with.)

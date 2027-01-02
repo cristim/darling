@@ -31,7 +31,7 @@ typedef CGRect HIRect;
 extern "C" {
 #endif
 
-#if !__LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 typedef UInt32 HICoordinateSpace;
 enum {
 	kHICoordSpace72DPIGlobal = 1,

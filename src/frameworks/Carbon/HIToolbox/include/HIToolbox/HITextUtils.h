@@ -13,7 +13,7 @@
 extern "C" {
 #endif
 
-#if !__LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 OSStatus GetTextAndEncodingFromCFString(CFStringRef inString, BytePtr outText, ByteCount inTextMaxLength,
 	ByteCount* outTextLength, TextEncoding* outEncoding);
 #endif

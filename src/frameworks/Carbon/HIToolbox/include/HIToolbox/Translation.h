@@ -10,7 +10,7 @@
 extern "C" {
 #endif
 
-#if !__LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 #pragma pack(push, 2)
 typedef short DocOpenMethod;
 enum {

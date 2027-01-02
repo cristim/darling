@@ -34,7 +34,7 @@ enum {
 	kEventHIObjectEncode = 6,
 };
 
-#if !__LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 OSStatus HIObjectRegisterSubclass(CFStringRef inClassID, CFStringRef inBaseClassID, OptionBits inOptions,
 	EventHandlerUPP inConstructProc, UInt32 inNumEvents, const EventTypeSpec* inEventList,
 	void* inConstructData, HIObjectClassRef* outClassRef);

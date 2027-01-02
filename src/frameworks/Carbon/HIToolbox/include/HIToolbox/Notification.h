@@ -56,7 +56,7 @@ NMUPP NewNMUPP(NMProcPtr userRoutine);
 void DisposeNMUPP(NMUPP userUPP);
 void InvokeNMUPP(NMRecPtr nmReqPtr, NMUPP userUPP);
 
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 // Adds a request to the queue: nmTypErr if qType is not nmType. Removes it: nmTypErr if qType is not nmType, qErr if the
 // request is not in the queue.
 OSErr NMInstall(NMRecPtr nmReqPtr);

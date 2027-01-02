@@ -23,7 +23,7 @@
 #include <CoreFoundation/CoreFoundation.h>
 #include <CoreServices/MacTypes.h>
 #include <CoreServices/CoreServices.h>
-#if !__LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 #include <QD/QD.h>
 #include <AE/AEDataModel.h>
 #include <CarbonCore/Collections.h>
@@ -214,7 +214,7 @@ OSStatus GetMenuTitleIcon(MenuRef inMenu, UInt32* outType, void** outIcon);
 OSStatus SetApplicationDockTileMenu(MenuRef inMenu);
 MenuRef GetApplicationDockTileMenu(void);
 Boolean IsShowContextualMenuClick(const struct EventRecord* event);
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 OSStatus InitContextualMenus(void);
 Boolean ProcessIsContextualMenuClient(ProcessSerialNumber* inPSN);
 #endif
@@ -310,7 +310,7 @@ struct OpaqueControlRef;
 OSStatus HIMenuGetContentView(MenuRef inMenu, UInt16 inMenuType, struct OpaqueControlRef** outView);
 EventTargetRef GetMenuEventTarget(MenuRef menu);
 
-#if !__LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 // The calls that exist in the 32-bit Menu Manager only: Pascal strings, MENU and MBAR resources,
 // handles
 // The menu color information table: an array of MCEntry that ends with the entry of the menu ID mctLastIDIndic
@@ -442,7 +442,7 @@ OSStatus RegisterMenuDefinition(SInt16 inResID, MenuDefSpecPtr inDefSpec);
 
 enum { kMenuItemPropertyPersistent = 0x00000001 };
 
-#if !__LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 typedef UInt32 MenuItemID;
 typedef UInt64 MenuItemDataFlags;
 

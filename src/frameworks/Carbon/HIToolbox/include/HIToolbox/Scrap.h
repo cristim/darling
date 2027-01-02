@@ -49,7 +49,7 @@ enum {
 #define kScrapRefNone ((ScrapRef) NULL)
 #define kScrapClipboardScrap CFSTR("com.apple.scrap.clipboard")
 
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 OSStatus GetCurrentScrap(ScrapRef* scrap);
 OSStatus ClearCurrentScrap(void);
 OSStatus ClearScrap(ScrapRef* inOutScrap);

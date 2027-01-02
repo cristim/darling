@@ -202,7 +202,7 @@ OSErr InvokeDragInputUPP(Point* mouse, SInt16* modifiers, void* dragInputRefCon,
 OSErr InvokeDragDrawingUPP(DragRegionMessage message, RgnHandle showRegion, Point showOrigin, RgnHandle hideRegion,
 	Point hideOrigin, void* dragDrawingRefCon, DragRef theDrag, DragDrawingUPP userUPP);
 
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 
 OSErr InstallTrackingHandler(DragTrackingHandlerUPP trackingHandler, WindowRef theWindow, void* handlerRefCon);
 OSErr InstallReceiveHandler(DragReceiveHandlerUPP receiveHandler, WindowRef theWindow, void* handlerRefCon);

@@ -53,7 +53,7 @@ enum {
 extern OSStatus SetSystemUIMode(SystemUIMode inMode, SystemUIOptions inOptions);
 extern SystemUIMode GetSystemUIMode(SystemUIOptions* outOptions);
 
-#if !__LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 HIObjectRef HIApplicationGetCurrent(void);
 OSStatus SetApplicationDockTileImage(CGImageRef inImage);
 OSStatus OverlayApplicationDockTileImage(CGImageRef inImage);

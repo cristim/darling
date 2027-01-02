@@ -144,7 +144,7 @@ void InvokeUserItemUPP(DialogRef theDialog, DialogItemIndex itemNo, UserItemUPP 
 OSStatus GetStandardAlertDefaultParams(AlertStdCFStringAlertParamPtr param, UInt32 version);
 OSStatus CreateStandardAlert(AlertType alertType, CFStringRef error, CFStringRef explanation, const AlertStdCFStringAlertParamRec* param, DialogRef* outAlert);
 OSStatus RunStandardAlert(DialogRef inAlert, ModalFilterUPP filterProc, DialogItemIndex* outItemHit);
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 typedef Boolean (*ModalFilterYDProcPtr)(DialogRef theDialog, EventRecord* theEvent, short* itemHit, void* yourDataPtr);
 typedef ModalFilterYDProcPtr ModalFilterYDUPP;
 ModalFilterYDUPP NewModalFilterYDUPP(ModalFilterYDProcPtr userRoutine);
@@ -156,7 +156,7 @@ OSStatus CreateStandardSheet(AlertType alertType, CFStringRef error, CFStringRef
 OSStatus CloseStandardSheet(DialogRef inSheet, UInt32 inResultCommand);
 #endif
 
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 // The Dialog Manager (Macintosh Toolbox Essentials, chapter 6): dialogs and alerts made from 'DLOG', 'ALRT' and
 // 'DITL' resources, or from a list of items in memory
 OSErr StandardAlert(AlertType inAlertType, ConstStr255Param inError, ConstStr255Param inExplanation, const AlertStdAlertParamRec* inAlertParam, SInt16* outItemHit);

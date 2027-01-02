@@ -23,7 +23,7 @@
 #ifndef _MACTEXTEDITOR_H_
 #define _MACTEXTEDITOR_H_
 
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 
 #include <HIToolbox/Events.h>
 #include <HIToolbox/Drag.h>
@@ -358,7 +358,7 @@ void DisposeTXNContextualMenuSetupUPP(TXNContextualMenuSetupUPP userUPP);
 void DisposeTXNScrollInfoUPP(TXNScrollInfoUPP userUPP);
 OSStatus InvokeTXNFindUPP(const TXNMatchTextRecord* matchData, TXNDataType iDataType, TXNMatchOptions
 	iMatchOptions, const void* iSearchTextPtr, TextEncoding encoding, TXNOffset absStartOffset, ByteCount
-	searchTextLength, TXNOffset* oStartMatch, TXNOffset* oEndMatch, Boolean* ofound, UInt32 refCon, TXNFindUPP
+	searchTextLength, TXNOffset* oStartMatch, TXNOffset* oEndMatch, Boolean* ofound, URefCon refCon, TXNFindUPP
 	userUPP);
 CFStringRef InvokeTXNActionNameMapperUPP(CFStringRef actionName, UInt32 commandID, void* inUserData,
 	TXNActionNameMapperUPP userUPP);
