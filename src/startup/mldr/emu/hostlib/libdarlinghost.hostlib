@@ -12,6 +12,10 @@ fn dh_disconnect
 fn dh_doorbell_port 3:out
 fn dh_window_create 3:out
 fn dh_window_set 5:count=6
+# Note: HL_COPY_MAX (256 B) currently caps emulated dh_menu_set at 8 dh_menu_item entries (HL_E_LIMIT above 8);
+# this reserves the canonical 31-fn ABI slot (bc750aaf74ba54a3) until a follow-up handles larger HL_P_RECS arrays.
+fn dh_menu_set 2:count=3 4:count=5 6:out
+fn dh_quit_answer
 fn dh_window_destroy
 fn dh_screen_info 3:out
 fn dh_present 4:count=5 6:count=7

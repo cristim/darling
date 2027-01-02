@@ -40,11 +40,11 @@ static uint32_t get(int abi, uint32_t g)
 	return v;
 }
 
-/* --- the shapes: i value, O one uint32 out, R<n R>n R<>n a struct of n bytes, Bn<>: a buffer whose length is argument n, A<n
- * the array of 16-byte structs counted by argument n. Arguments are counted from 1. */
+/* --- the shapes: i value, O one uint32 out, R<n R>n R<>n a struct of n bytes, Bn<>: a buffer whose length is argument n, A<n[:sz]
+ * the array of 16-byte (or sz-byte) structs counted by argument n. Arguments are counted from 1. */
 static const struct { const char *name, *shape; } want[] = {
 	{ "dh_connect", "i i O O O" }, { "dh_disconnect", "i" }, { "dh_doorbell_port", "i i O" }, { "dh_window_create", "i R<40 O" },
-	{ "dh_window_set", "i i i R<40 B<6 i" }, { "dh_window_destroy", "i i" }, { "dh_screen_info", "i i R>40" },
+	{ "dh_window_set", "i i i R<40 B<6 i" }, { "dh_menu_set", "i A<3:32 i B<5 i O" }, { "dh_quit_answer", "i i" }, { "dh_window_destroy", "i i" }, { "dh_screen_info", "i i R>40" },
 	{ "dh_present", "i i R<20 B<5 i A<7 i" }, { "dh_next_event", "i i R>32 i" }, { "dh_readback", "i i B>4 i i O O O" },
 	{ "dh_inject_event", "i i R<32" }, { "dh_test_readback", "i R<12 B>4 i i O O O" }, { "dh_test_inject", "i R<12 R<32" },
 	{ "dh_audio_open", "i R<>28 O" }, { "dh_audio_write", "i i B<4 i i O" }, { "dh_audio_clock", "i i R>48" },
@@ -66,7 +66,19 @@ static int shape_ok(const struct hl_bound *b, const char *s)
 		if (*p == 'i') { ok = q->kind == HL_P_INT_U; p++; }
 		else if (*p == 'O') { ok = q->kind == HL_P_ONE && q->acc == HL_ACC_W && q->size == 4; p++; }
 		else if (*p == 'B') { ok = q->kind == HL_P_BUF && q->acc == (p[1] == '<' ? HL_ACC_R : HL_ACC_W) && q->len_arg == p[2] - '1'; p += 3; }
-		else if (*p == 'A') { ok = q->kind == HL_P_RECS && q->acc == HL_ACC_R && q->len_arg == p[2] - '1' && q->size == 16; p += 3; }
+		else if (*p == 'A') {
+			unsigned sz = 16;
+			int len_arg = p[2] - '1';
+			p += 3;
+			if (*p == ':') {
+				char *end = NULL;
+				p++;
+				sz = (unsigned)strtoul(p, &end, 10);
+				if (end == p) return 0;
+				p = end;
+			}
+			ok = q->kind == HL_P_RECS && q->acc == HL_ACC_R && q->len_arg == len_arg && q->size == sz;
+		}
 		else { /* R<n, R>n, R<>n */
 			int acc = p[1] == '<' && p[2] != '>' ? HL_ACC_R : p[1] == '>' ? HL_ACC_W : HL_ACC_R | HL_ACC_W;
 			p += 2 + (p[1] == '<' && p[2] == '>');
@@ -99,10 +111,30 @@ static void binds(void)
 /* --- fakes: each records what the marshaller handed over */
 static struct {
 	int calls;
-	const void *pd, *pixels, *rects, *d, *utf8, *dst, *layout;
+	const void *pd, *pixels, *rects, *d, *utf8, *dst, *layout, *items;
 	uint32_t v[4], pdv[5], sum, dv[10], lay[7], ad[7];
 	uint8_t first;
 } seen;
+
+int32_t dh_menu_set(uint32_t conn, const dh_menu_item *items, uint32_t count, const void *text, uint32_t text_len, uint32_t *serial)
+{
+	seen.calls++; seen.items = items; seen.utf8 = text;
+	seen.v[0] = conn; seen.v[1] = count; seen.v[2] = text_len;
+	seen.first = text && text_len ? *(const uint8_t *)text : 0;
+	seen.sum = 0;
+	for (uint32_t i = 0; items && i < count; i++) {
+		const uint32_t f[8] = { items[i].number, items[i].parent, items[i].kind, items[i].state,
+			items[i].key, items[i].mods, items[i].title_off, items[i].title_len };
+		for (unsigned k = 0; k < 8; k++) seen.sum = seen.sum * 31 + f[k];
+	}
+	if (serial) *serial = 42;
+	return items || !count ? 0 : DH_E_INVAL;
+}
+int32_t dh_quit_answer(uint32_t conn, uint32_t asking)
+{
+	seen.calls++; seen.v[0] = conn; seen.v[1] = asking;
+	return 0;
+}
 
 int32_t dh_present(uint32_t conn, uint32_t w, const dh_present_desc *pd, const void *pixels, uint32_t buf_bytes, const dh_rect *rects, uint32_t n)
 {
@@ -283,6 +315,42 @@ static void stack_edge(int abi)
 	sp = ESP;
 }
 
+static void menu_and_quit(int abi)
+{
+	const uint32_t MI = 0x6800u, MT = 0x6a00u, MS = 0x6b00u;
+	uint32_t a[8] = { 7, MI, 0, MT, 4, MS, 0, 0 };
+	memcpy(m + MT, "File", 4);
+	for (uint32_t i = 0; i < 9; i++)
+		for (uint32_t k = 0; k < 8; k++)
+			put(abi, MI + 32 * i + 4 * k, 0x01020300u + (i << 12) + (k << 4) + i);
+	/* count 0 with a non-NULL pointer coerces items to NULL (matching dh_client_window.c) */
+	put(abi, MS, 0); seen.calls = 0; seen.items = (void *)1;
+	CHECK(call(abi, "dh_menu_set", (void *)dh_menu_set, a) == 0 && seen.calls == 1 && seen.items == NULL && seen.v[1] == 0 && get(abi, MS) == 42);
+	/* count 1 and count 8 (HL_COPY_MAX / 32): all 8 fields match across all 3 ABIs including ppc32 swap */
+	for (uint32_t n = 1; n <= 8; n += 7) {
+		uint32_t want_sum = 0;
+		for (uint32_t i = 0; i < n; i++)
+			for (uint32_t k = 0; k < 8; k++)
+				want_sum = want_sum * 31 + (0x01020300u + (i << 12) + (k << 4) + i);
+		a[2] = n; put(abi, MS, 0); seen.calls = 0;
+		CHECK(call(abi, "dh_menu_set", (void *)dh_menu_set, a) == 0 && seen.calls == 1);
+		CHECK(seen.items != m + MI && seen.v[0] == 7 && seen.v[1] == n && seen.sum == want_sum);
+		CHECK(seen.utf8 == m + MT && seen.v[2] == 4 && seen.first == 'F' && get(abi, MS) == 42);
+	}
+	/* count 9 hits the documented 8-item HL_COPY_MAX cap before reaching the provider */
+	a[2] = 9; seen.calls = 0;
+	CHECK(call(abi, "dh_menu_set", (void *)dh_menu_set, a) == HL_E_LIMIT && seen.calls == 0);
+	/* NULL items with count > 0 reaches the provider, which answers DH_E_INVAL */
+	a[1] = 0; a[2] = 1; seen.calls = 0;
+	CHECK(call(abi, "dh_menu_set", (void *)dh_menu_set, a) == DH_E_INVAL && seen.calls == 1 && seen.items == NULL);
+	/* dh_quit_answer forwards conn and asking */
+	uint32_t qa[8] = { 7, 1, 0, 0, 0, 0, 0, 0 };
+	seen.calls = 0;
+	CHECK(call(abi, "dh_quit_answer", (void *)dh_quit_answer, qa) == 0 && seen.calls == 1 && seen.v[0] == 7 && seen.v[1] == 1);
+	qa[1] = 0; seen.calls = 0;
+	CHECK(call(abi, "dh_quit_answer", (void *)dh_quit_answer, qa) == 0 && seen.calls == 1 && seen.v[0] == 7 && seen.v[1] == 0);
+}
+
 int main(void)
 {
 	setvbuf(stdout, NULL, _IONBF, 0); /* a check that failed is seen even if the test crashes after it */
@@ -293,7 +361,7 @@ int main(void)
 		&& !hl_register_engine(EMU_HL_ABI_PPC32, &hl_abi_ppc32));
 	binds();
 	for (int abi = 0; abi < 3; abi++) {
-		present(abi); window_set(abi); vdec_next(abi); copy_frame(abi); audio_open(abi); readback(abi); stack_edge(abi);
+		present(abi); window_set(abi); menu_and_quit(abi); vdec_next(abi); copy_frame(abi); audio_open(abi); readback(abi); stack_edge(abi);
 	}
 	printf("hl_dh_bind_test: %d checks, %d failed\n", checks, bad);
 	return bad != 0;

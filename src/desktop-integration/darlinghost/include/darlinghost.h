@@ -226,6 +226,23 @@ int32_t dh_doorbell_port(uint32_t conn, uint32_t ch, uint32_t *port_name);
 /* window: GUI, Classic */
 int32_t dh_window_create(uint32_t conn, const dh_window_desc *d, uint32_t *win);
 int32_t dh_window_set(uint32_t conn, uint32_t win, uint32_t what, const dh_window_desc *d, const void *utf8, uint32_t buf_bytes);
+/* The program's menu in the Mac's menu bar, whole, in place of the one before. items: an item's parent is 1 + the index of an EARLIER submenu entry, or 0
+   for a title of the bar, which is a submenu. number: yours, not 0, unique. key: 0, or a character (AppKit's numbers for keys without one) with DH_MOD_CMD in
+   mods. Title: title_len bytes of UTF-8 without control characters at title_off of text. Limits: 1024 items, 6 levels, 32 titles in the bar, 256 bytes a title, 32768
+   bytes of text. DH_E_INVAL: anything else, the old menu stays. DH_E_LIMIT: another connection of this provider owns the menu bar, until it ends. DH_E_UNSUPPORTED: no
+   screen. *serial is never 0; drop a DH_EV_MENU with any other x than the newest one. The items of the FIRST title are shown in the provider's own first menu, which has
+   the program's name, Hide and Quit; leave yours out. Invisible characters are taken out of titles, Cmd-Q, Cmd-H and Cmd-Option-H out of your items. */
+typedef struct dh_menu_item { uint32_t number, parent, kind, state, key, mods, title_off, title_len; } dh_menu_item;
+#define DH_MENU_ITEM 1u
+#define DH_MENU_SUBMENU 2u
+#define DH_MENU_SEPARATOR 3u
+#define DH_MENU_ENABLED 1u /* state */
+#define DH_MENU_CHECKED 2u
+#define DH_MENU_MIXED 4u
+int32_t dh_menu_set(uint32_t conn, const dh_menu_item *items, uint32_t count, const void *text, uint32_t text_len, uint32_t *serial);
+/* After DH_EV_QUIT, from the connection that set the menu. asking 1: the program lives and asks the user, take your time. 0: it does not quit. Without an
+   answer or an end within 5 seconds the provider asks the user whether to end the program. DH_E_INVAL: nobody asked. */
+int32_t dh_quit_answer(uint32_t conn, uint32_t asking);
 int32_t dh_window_destroy(uint32_t conn, uint32_t win);
 int32_t dh_screen_info(uint32_t conn, uint32_t index, dh_screen_info_t *out);
 int32_t dh_present(uint32_t conn, uint32_t win, const dh_present_desc *pd, const void *pixels, uint32_t buf_bytes,
