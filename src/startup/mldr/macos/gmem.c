@@ -606,3 +606,19 @@ uint64_t gmem_changes(uint64_t addr)
 	if (!g_tab || addr < g_base || addr >= g_base + g_size) return 0;
 	return __atomic_load_n(&GEN(hindex(addr)), __ATOMIC_RELAXED);
 }
+
+long gmem_span_state(uint64_t addr, uint64_t len)
+{
+	long r = 0;
+	lock();
+	if (!g_tab) r = GMEM_EINVAL;
+	else if ((r = chk_range(addr, len)) == 0) {
+		uint64_t i0 = (addr - g_base) / GMEM_PAGE, i1 = (addr - g_base + len) / GMEM_PAGE;
+		unsigned seen = 0;
+		for (uint64_t i = i0; i < i1 && seen != 3; i++)
+			seen |= (g_tab[i] & S_MAP) ? 1u : 2u;
+		r = seen == 1 ? 1 : seen == 3 ? 2 : 0;
+	}
+	unlock();
+	return r;
+}

@@ -370,6 +370,46 @@ static void test_lock_assert(void) {
     win_lock();
 }
 
+static void test_window_hints(void) {
+    const uint64_t win = 0x20000000ULL, alo = 0x08000000ULL, ahi = 0x18000000ULL;
+    const uint64_t mb = 1ULL << 20;
+    uint64_t a = 0, b = 0;
+    CHECK(win_init_window(win, alo, ahi) == 0);
+    /* Outside arena starts WIN_OWNER_HOST; automatic win_alloc stays strictly inside [alo, ahi). */
+    CHECK(win_owner_at(0x400000ULL) == WIN_OWNER_HOST && win_owner_at(ahi) == WIN_OWNER_HOST);
+    CHECK(win_alloc(GMEM_PAGE, 0, WIN_OWNER_GUEST, &a) == 0 && a == alo);
+    CHECK(win_free(0x10000ULL, alo - 0x10000ULL, WIN_OWNER_HOST) == 0);
+    CHECK(win_owner_at(0x0ULL) == WIN_OWNER_HOST && win_owner_at(0x10000ULL) == 0);
+    /* Hint 0 stays inside arena. */
+    CHECK(win_alloc_hint(0, GMEM_PAGE, 0, WIN_OWNER_GUEST, &b) == 0 && b == alo + GMEM_PAGE);
+    /* Free hint below arena whose end touches a host-owned image at 0x1000000. */
+    CHECK(win_reserve(0x1000000ULL, 0x100000ULL, WIN_OWNER_HOST) == 0);
+    CHECK(win_alloc_hint(0x10000ULL, 0xFF0000ULL, 0, WIN_OWNER_GUEST, &b) == 0 && b == 0x10000ULL);
+    CHECK(win_owner_at(0xFFFFFFULL) == WIN_OWNER_GUEST && win_owner_at(0x1000000ULL) == WIN_OWNER_HOST);
+    /* Taken hint yields the next free place above it (skipping the image). */
+    CHECK(win_alloc_hint(0x400000ULL, GMEM_PAGE, 0, WIN_OWNER_GUEST, &b) == 0 && b == 0x1100000ULL);
+    /* Unaligned hint rounds UP to align. */
+    CHECK(win_alloc_hint(0x1200100ULL, GMEM_PAGE, GMEM_PAGE, WIN_OWNER_GUEST, &b) == 0 && b == 0x1201000ULL);
+    CHECK(win_alloc_hint(0x1300100ULL, GMEM_PAGE, 4 * GMEM_PAGE, WIN_OWNER_GUEST, &b) == 0 && b == 0x1304000ULL);
+    /* Past-window hint falls back to the arena. */
+    CHECK(win_alloc_hint(win + mb, GMEM_PAGE, 0, WIN_OWNER_GUEST, &b) == 0 && b == alo + 2 * GMEM_PAGE);
+    /* Hint overlapping the host image at 0x1000000 skips past it and the guest page after it. */
+    CHECK(win_alloc_hint(0x00FFF000ULL, 2 * GMEM_PAGE, 0, WIN_OWNER_GUEST, &b) == 0 && b == 0x01101000ULL);
+    /* win_next_range enumerates overlapping ranges clamped to [addr, end). */
+    uint64_t rlo = 0, rhi = 0;
+    uint32_t rowner = 0;
+    CHECK(win_next_range(0x00FFF000ULL, 0x01100500ULL, &rlo, &rhi, &rowner) == 1 &&
+          rlo == 0x00FFF000ULL && rhi == 0x01000000ULL && rowner == WIN_OWNER_GUEST);
+    CHECK(win_next_range(rhi, 0x01100500ULL, &rlo, &rhi, &rowner) == 1 &&
+          rlo == 0x01000000ULL && rhi == 0x01100000ULL && rowner == WIN_OWNER_HOST);
+    CHECK(win_next_range(0x01202000ULL, 0x01300000ULL, &rlo, &rhi, &rowner) == 0);
+    /* Invalid window arguments are rejected. */
+    CHECK(win_init_window(0, alo, ahi) == WIN_EINVAL);
+    CHECK(win_init_window(win, ahi, alo) == WIN_EINVAL);
+    CHECK(win_init_window(win, alo, win + GMEM_PAGE) == WIN_EINVAL);
+    CHECK(win_init_window(win, alo + 1, ahi) == WIN_EINVAL);
+}
+
 int main(void) {
     win_lock(); /* the single-threaded tests hold it throughout, as a host would around each map */
     test_random();
@@ -379,6 +419,7 @@ int main(void) {
     test_full_merge();
     test_aba();
     test_owned();
+    test_window_hints();
     test_lock_assert();
     win_unlock();
     if (getenv("HL_THREADS") && !strcmp(getenv("HL_THREADS"), "1")) test_threads();

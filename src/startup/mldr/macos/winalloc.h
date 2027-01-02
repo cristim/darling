@@ -31,6 +31,7 @@
 
 #define WIN_OWNER_ANY   0u /* win_free filter only; never a valid tag */
 #define WIN_OWNER_GUEST 1u /* guest mmap */
+#define WIN_OWNER_HOST  3u /* host-owned or untracked window ranges (image, dylibs, stack, commpage, guards) */
 #define WIN_OWNER_BRIDGE_BASE 0x10000u /* bridge copy buffers (dh_map): base plus a per-record id */
 
 /* negative returns, Darwin errno numbers except the table error, which has no errno so it is never mistaken for one */
@@ -44,8 +45,16 @@ void win_unlock(void);
 /* area_lo and area_hi must be multiples of GMEM_PAGE with lo < hi. Forgets every range. */
 int win_init(uint64_t area_lo, uint64_t area_hi);
 
+/* Tracks the full [0, win_size) window while keeping automatic win_alloc() placement inside [arena_lo, arena_hi).
+ * Everything outside the arena starts tagged WIN_OWNER_HOST until a host explicitly allows it with win_free. */
+int win_init_window(uint64_t win_size, uint64_t arena_lo, uint64_t arena_hi);
+
 /* First fit of len bytes (rounded up to GMEM_PAGE) at a multiple of align (power of two, 0 means GMEM_PAGE). */
 int win_alloc(uint64_t len, uint64_t align, uint32_t owner, uint64_t *out);
+
+/* Hinted placement: hint == 0 behaves like win_alloc(). Otherwise rounds hint up to align and searches [h, win_end)
+ * for the first free fit; if unaligned past end, out of range, or full above h, falls back to win_alloc(). */
+int win_alloc_hint(uint64_t hint, uint64_t len, uint64_t align, uint32_t owner, uint64_t *out);
 
 /* MAP_FIXED: the part of [addr, addr+len) inside the area becomes owner's, whoever held it before (clamped like
  * win_free, so a range straddling the area edge is not an error). addr must be page aligned. */
@@ -61,6 +70,9 @@ uint32_t win_owner_at(uint64_t addr);
 /* 1 only if one range tagged tag covers all of [addr, addr+len): the bridge's lazy check that a record's range is
  * still wholly its own (a guest MAP_FIXED over part of it makes this 0). */
 int win_owned(uint64_t addr, uint64_t len, uint32_t tag);
+
+/* First used range overlapping [addr, end), clamped to [addr, end). Returns 1 if found, 0 if none. */
+int win_next_range(uint64_t addr, uint64_t end, uint64_t *rlo, uint64_t *rhi, uint32_t *rowner);
 
 /* Introspection for tests: used-range count after coalescing (needs the lock), and the capacity. */
 size_t win_nranges(void);

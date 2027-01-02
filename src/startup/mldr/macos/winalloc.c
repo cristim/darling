@@ -20,7 +20,7 @@ struct range {
 static struct range g_r[WIN_MAX_RANGES];
 static struct range g_scratch[WIN_MAX_RANGES + 5];
 static size_t g_n;
-static uint64_t g_lo, g_hi;
+static uint64_t g_lo, g_hi, g_arena_lo, g_arena_hi;
 static pthread_mutex_t g_mu = PTHREAD_MUTEX_INITIALIZER;
 /* the holder's pthread_self() as an integer, 0 when free: atomic so need_lock may read it without the mutex */
 static _Atomic uintptr_t g_holder;
@@ -66,9 +66,32 @@ static size_t first_after(uint64_t a) {
 int win_init(uint64_t area_lo, uint64_t area_hi) {
     need_lock("win_init");
     if (area_lo >= area_hi || (area_lo & (GMEM_PAGE - 1)) || (area_hi & (GMEM_PAGE - 1))) return WIN_EINVAL;
-    g_lo = area_lo;
-    g_hi = area_hi;
+    g_lo = g_arena_lo = area_lo;
+    g_hi = g_arena_hi = area_hi;
     g_n = 0;
+    return 0;
+}
+
+static int edit(uint64_t a, uint64_t b, uint32_t owner, int fill);
+
+int win_init_window(uint64_t win_size, uint64_t arena_lo, uint64_t arena_hi) {
+    need_lock("win_init_window");
+    if (!win_size || arena_lo >= arena_hi || arena_hi > win_size ||
+        (win_size & (GMEM_PAGE - 1)) || (arena_lo & (GMEM_PAGE - 1)) || (arena_hi & (GMEM_PAGE - 1)))
+        return WIN_EINVAL;
+    g_lo = 0;
+    g_hi = win_size;
+    g_arena_lo = arena_lo;
+    g_arena_hi = arena_hi;
+    g_n = 0;
+    /* Untracked space outside the arena starts taken until the host declares it free. */
+    int rc = arena_lo > 0 ? edit(0, arena_lo, WIN_OWNER_HOST, 1) : 0;
+    if (!rc && arena_hi < win_size) rc = edit(arena_hi, win_size, WIN_OWNER_HOST, 1);
+    if (rc) {
+        g_lo = g_hi = g_arena_lo = g_arena_hi = 0;
+        g_n = 0;
+        return rc;
+    }
     return 0;
 }
 
@@ -108,16 +131,18 @@ static int edit(uint64_t a, uint64_t b, uint32_t owner, int fill) {
     return 0;
 }
 
-int win_alloc(uint64_t len, uint64_t align, uint32_t owner, uint64_t *out) {
-    need_lock("win_alloc");
-    if (!g_hi || !owner || !out || !len) return WIN_EINVAL;
-    if (!align) align = GMEM_PAGE;
-    if ((align & (align - 1)) || align < GMEM_PAGE) return WIN_EINVAL;
-    if (len > g_hi - g_lo) return WIN_ENOMEM;
-    len = round_up(len);
-    uint64_t s = g_lo;
-    for (size_t k = 0; k <= g_n; k++) {
-        uint64_t e = k < g_n ? g_r[k].lo : g_hi;
+static int alloc_in_span(uint64_t span_lo, uint64_t span_hi, uint64_t len, uint64_t align, uint32_t owner, uint64_t *out) {
+    if (span_lo >= span_hi || len > span_hi - span_lo) return WIN_ENOMEM;
+    uint64_t s = span_lo;
+    size_t k = first_after(s);
+    while (s < span_hi) {
+        if (k < g_n && g_r[k].lo <= s) {
+            if (g_r[k].hi >= span_hi) break;
+            s = g_r[k].hi;
+            k++;
+            continue;
+        }
+        uint64_t e = (k < g_n && g_r[k].lo < span_hi) ? g_r[k].lo : span_hi;
         uint64_t c = (s + (align - 1)) & ~(align - 1);
         if (c >= s && c < e && e - c >= len) {
             int rc = edit(c, c + len, owner, 1);
@@ -125,9 +150,38 @@ int win_alloc(uint64_t len, uint64_t align, uint32_t owner, uint64_t *out) {
             *out = c;
             return 0;
         }
-        if (k < g_n) s = g_r[k].hi;
+        if (k >= g_n || g_r[k].lo >= span_hi) break;
+        s = g_r[k].hi;
+        k++;
     }
     return WIN_ENOMEM;
+}
+
+int win_alloc(uint64_t len, uint64_t align, uint32_t owner, uint64_t *out) {
+    need_lock("win_alloc");
+    if (!g_hi || !owner || !out || !len) return WIN_EINVAL;
+    if (!align) align = GMEM_PAGE;
+    if ((align & (align - 1)) || align < GMEM_PAGE) return WIN_EINVAL;
+    if (len > g_arena_hi - g_arena_lo) return WIN_ENOMEM;
+    len = round_up(len);
+    return alloc_in_span(g_arena_lo, g_arena_hi, len, align, owner, out);
+}
+
+int win_alloc_hint(uint64_t hint, uint64_t len, uint64_t align, uint32_t owner, uint64_t *out) {
+    need_lock("win_alloc_hint");
+    if (!g_hi || !owner || !out || !len) return WIN_EINVAL;
+    if (!align) align = GMEM_PAGE;
+    if ((align & (align - 1)) || align < GMEM_PAGE) return WIN_EINVAL;
+    if (len > g_hi - g_lo) return WIN_ENOMEM;
+    len = round_up(len);
+    if (hint != 0) {
+        uint64_t h = (hint + (align - 1)) & ~(align - 1);
+        if (h >= hint && h >= g_lo && h < g_hi && len <= g_hi - h) {
+            int rc = alloc_in_span(h, g_hi, len, align, owner, out);
+            if (rc != WIN_ENOMEM) return rc;
+        }
+    }
+    return alloc_in_span(g_arena_lo, g_arena_hi, len, align, owner, out);
 }
 
 int win_reserve(uint64_t addr, uint64_t len, uint32_t owner) {
@@ -158,6 +212,17 @@ int win_owned(uint64_t addr, uint64_t len, uint32_t tag) {
     if (!tag || !len || addr < g_lo || addr >= g_hi || len > g_hi - addr) return 0;
     size_t k = first_after(addr);
     return k < g_n && g_r[k].owner == tag && g_r[k].lo <= addr && g_r[k].hi >= addr + len;
+}
+
+int win_next_range(uint64_t addr, uint64_t end, uint64_t *rlo, uint64_t *rhi, uint32_t *rowner) {
+    need_lock("win_next_range");
+    if (!g_hi || addr >= end) return 0;
+    size_t k = first_after(addr);
+    if (k >= g_n || g_r[k].lo >= end) return 0;
+    if (rlo) *rlo = g_r[k].lo > addr ? g_r[k].lo : addr;
+    if (rhi) *rhi = g_r[k].hi < end ? g_r[k].hi : end;
+    if (rowner) *rowner = g_r[k].owner;
+    return 1;
 }
 
 size_t win_nranges(void) {
