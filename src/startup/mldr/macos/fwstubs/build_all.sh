@@ -9,7 +9,7 @@ HERE=$(cd "$(dirname "$0")" && pwd)
 OUT=${1:?usage: build_all.sh OUTDIR}
 B=${FW_BASE:?set FW_BASE to a folder with lib/libSystem.tbd and root/usr/lib/libobjc.A.dylib}
 [ -f "$B/lib/libSystem.tbd" ] && [ -f "$B/root/usr/lib/libobjc.A.dylib" ] || { echo "build_all.sh: $B has no lib/libSystem.tbd or root/usr/lib/libobjc.A.dylib" >&2; exit 1; }
-ORDER="AE CarbonCore LaunchServices CoreServices HIServices PrintCore ApplicationServices IOKit IOSurface OpenGL QuartzCore CoreData CoreImage CoreSVG CollectionViewCore DiskArbitration AudioToolbox UniformTypeIdentifiers libxml2 libdbus"
+ORDER="AE CarbonCore LaunchServices CoreServices HIServices PrintCore ApplicationServices IOKit IOSurface OpenGL QuartzCore CoreData CoreImage CoreSVG CollectionViewCore DiskArbitration AudioToolbox UniformTypeIdentifiers libxml2 libdbus fontconfig"
 SPECS=()
 for n in $ORDER; do [ -f "$HERE/lib/$n.spec" ] || { echo "build_all.sh: lib/$n.spec is missing" >&2; exit 1; }; SPECS+=("$HERE/lib/$n.spec"); done
 for f in "$HERE"/lib/*.spec; do case " $ORDER " in *" $(basename "$f" .spec) "*) ;; *) echo "build_all.sh: $f is not in the order list of this script" >&2; exit 1 ;; esac; done
