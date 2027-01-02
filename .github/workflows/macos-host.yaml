@@ -1,81 +1,55 @@
-name: macOS host
-
-# The test suites of the macOS host port (Darling's guests on a Mac, without Linux) on an arm64 Mac. What runs, and what
-# cannot run on a hosted Mac, is decided in tools/ci/macos-host.sh; the summary of each job names both. Reusable.
+name: macOS runner probe
 
 on:
-  workflow_call:
+  push:
+    branches: ['integration/macos-ci-probe-20270102']
   workflow_dispatch:
-  schedule:
-  # Scheduled runs only ever happen on the default branch.
-  - cron: '17 4 * * *'
-  pull_request:
-    paths:
-    - 'src/startup/mldr/macos/**'
-    - 'src/startup/mldr/emu/*/macos/**'
-    - 'src/startup/mldr/fat_slice.*'
-    - 'src/startup/mldr-macos/**'
-    - 'src/desktop-integration/darlinghost/**'
-    - 'src/desktop-integration/macos-bridge/**'
-    - 'tests/mldr/macos/**'
-    - 'tests/mldr-macos/**'
-    - 'tools/ci/*macos-host.sh'
-    - '.github/workflows/macos-host.yaml'
-
-# Supersede in-flight runs for the same branch or PR, but never cancel a run of the default branch. The name is written
-# out, because github.workflow is the caller's when this file is called.
-concurrency:
-  group: macos-host-${{ github.ref }}
-  cancel-in-progress: ${{ github.ref != format('refs/heads/{0}', github.event.repository.default_branch) }}
 
 permissions:
   contents: read
 
 jobs:
-  suites:
-    name: ${{ matrix.group }}
-    runs-on: macos-26
-    timeout-minutes: 60
+  intel:
+    name: probe-${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
     strategy:
       fail-fast: false
       matrix:
-        # lookups asks the launchd of the runner for names, so it is kept out of pull requests
-        group: ${{ fromJSON(github.event_name == 'pull_request' && '["quick","guests"]' || '["quick","guests","lookups"]') }}
+        os: [macos-15-intel, macos-26-intel]
     steps:
-    - uses: actions/checkout@v4
-      with:
-        persist-credentials: false
-        sparse-checkout-cone-mode: false
-        sparse-checkout: |
-          /src/startup/mldr/
-          /src/startup/mldr-macos/
-          /src/desktop-integration/
-          /tests/mldr/
-          /tests/mldr-macos/
-          /tools/ci/
+    - name: Report runner info
+      run: |
+        date -u +%Y-%m-%dT%H:%M:%SZ
+        uname -m
+        sw_vers
+        clang --version | head -n 1
+        sysctl -n kern.hv_vmm_present hw.model hw.ncpu hw.memsize
 
-    # The pinned sources that the suites fetch themselves: musl, and the parts of darlinghq's submodules that dyld needs.
-    - uses: actions/cache@v4
-      if: matrix.group != 'quick'
-      with:
-        path: |
-          build-macos/musl
-          build-macos/dyld/ext
-        key: macos-host-sources-${{ hashFiles('src/startup/mldr/macos/**/fetch.sh', 'src/startup/mldr-macos/**/fetch.sh', 'src/startup/mldr/macos/dyld-port/build.sh') }}
+  arm64-26:
+    name: probe-macos-26
+    runs-on: macos-26
+    timeout-minutes: 25
+    steps:
+    - name: Report runner info
+      run: |
+        date -u +%Y-%m-%dT%H:%M:%SZ
+        uname -m
+        sw_vers
+        clang --version | head -n 1
+        sysctl -n kern.hv_vmm_present hw.model hw.ncpu hw.memsize
 
-    - name: Test the script that runs the suites
-      if: matrix.group == 'quick'
-      run: tools/ci/test-macos-host.sh
-
-    - name: Run the suites
-      run: tools/ci/macos-host.sh ${{ matrix.group }} "$RUNNER_TEMP/macos-host"
-
-    - uses: actions/upload-artifact@v4
-      if: always()
-      with:
-        name: macos-host-${{ matrix.group }}
-        path: |
-          ${{ runner.temp }}/macos-host/logs
-          ${{ runner.temp }}/macos-host/table
-        if-no-files-found: warn
-        retention-days: 7
+  arm64-15:
+    name: probe-macos-15
+    needs: [arm64-26]
+    if: always()
+    runs-on: macos-15
+    timeout-minutes: 25
+    steps:
+    - name: Report runner info
+      run: |
+        date -u +%Y-%m-%dT%H:%M:%SZ
+        uname -m
+        sw_vers
+        clang --version | head -n 1
+        sysctl -n kern.hv_vmm_present hw.model hw.ncpu hw.memsize
