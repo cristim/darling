@@ -3,7 +3,7 @@
 /* The Help Manager (see MacHelp.h). Help tags: the content set for a control or window, or supplied by a callback, is shown in a small
    borderless window after the pointer has rested over it; an event loop timer of the main thread looks at the pointer. The content of
    menus is kept for callers. Balloon Help resources can supply Help Tags through the explicit conversion calls. */
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 
 #include <HIToolbox/MacHelp.h>
 #include <HIToolbox/Appearance.h>

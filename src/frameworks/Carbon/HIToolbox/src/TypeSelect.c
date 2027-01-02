@@ -7,7 +7,7 @@
 #include <HIToolbox/Events.h>
 #include <string.h>
 
-#if !__LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 IndexToStringUPP NewIndexToStringUPP(IndexToStringProcPtr userRoutine)
 {
 	return userRoutine;

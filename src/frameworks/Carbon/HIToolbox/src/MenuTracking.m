@@ -55,7 +55,7 @@
 #include <OpenGL/gl.h>
 #include <AE/AEDataModel.h>
 #include <CarbonCore/MacErrors.h>
-#if !__LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 #include <QD/QD.h>
 #endif
 #include <math.h>
@@ -740,7 +740,7 @@ struct ItemIcon
 
 enum { kIconGap = 4 };
 
-#if !__LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 extern int _HIIconRenderPixels(const void* icon, Boolean isSuite, int width, int height, IconTransformType transform, uint8_t* argb);
 #endif
 
@@ -751,7 +751,7 @@ static struct ItemIcon bitmapIcon(Handle picture, int side, int bits)
 	return (struct ItemIcon) { kMenuIconType, side, side, bits, picture, 0 };
 }
 
-#if !__LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 // The size of the color icon of the resource, which is drawn as it is, or reduced to half
 static bool colorIcon(SInt16 resourceID, int shrink, struct ItemIcon* icon)
 {
@@ -781,7 +781,7 @@ static struct ItemIcon itemIcon(const struct HIMenuItemInfo* info)
 			return bitmapIcon(info->icon, 16, 32);
 		case kMenuSmallIconType:
 			return bitmapIcon(info->icon, 16, 16);
-#if !__LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 		case kMenuColorIconType:
 		{
 			CIconHandle color = (CIconHandle) info->icon;
@@ -821,7 +821,7 @@ static struct ItemIcon itemIcon(const struct HIMenuItemInfo* info)
 	SInt16 resourceID = (SInt16) (info->iconID + 256);
 	bool reduced = info->formCode == 0x1D || info->formCode == 0x1E;
 
-#if !__LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 	if (colorIcon(resourceID, reduced ? 2 : 1, &icon))
 		return icon;
 #endif
@@ -875,7 +875,7 @@ static void drawBitmapIcon(CGContextRef ctx, struct ItemIcon icon, CGFloat x, CG
 }
 
 // QuickDraw's color icons and the icon suites are 32-bit only
-#if !__LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 // The picture of a color icon or of a suite, stretched to the size it is drawn in
 static CGImageRef createIconImage(const void* picture, bool suite, int width, int height, bool dimmed)
 {
@@ -917,7 +917,7 @@ static void drawItemIcon(CGContextRef ctx, struct ItemIcon icon, CGFloat x, CGFl
 
 	CGImageRef image = NULL;
 
-#if !__LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 	if (icon.type == kMenuColorIconType)
 	{
 		CIconHandle color = icon.picture ? (CIconHandle) icon.picture : GetCIcon(icon.colorID);
@@ -1078,7 +1078,7 @@ static struct MenuInk menuInk(MenuRef menu, MenuItemIndex item, enum MCTablePart
 {
 	struct MenuInk ink = { standard, standard, standard };
 
-#if !__LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 	RGBColor color;
 
 	if (_HIMenuColor(menu ? GetMenuID(menu) : 0, item, part, &color))
@@ -1766,7 +1766,7 @@ void InvalMenuBar(void)
 	_HIRedrawMenuBar();
 }
 
-#if !__LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 Boolean IsMenuBarInvalid(MenuRef rootMenu)
 {
 	return (!rootMenu || GetMenuType(rootMenu) == kMenuTypeBar) && g_barInvalid;
@@ -1868,7 +1868,7 @@ static void menuDismissed(CGSWindow* window, const CGSToplevelEvent* event, void
 // pointer, highlights the item under it and says which one it is (the choose message, with the item highlighted until then): the
 // Menu Manager knows nothing of the items of such a menu.
 
-#if !__LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 static void callDefinition(struct Level* level, short message, Point hit, short* item)
 {
 	CGrafPtr savedPort = NULL;
@@ -1903,7 +1903,7 @@ static void presentDefined(struct Level* level)
 // The definition finds the item at the global point and highlights it (0 for none)
 static void chooseDefined(struct Level* level, CGPoint point)
 {
-#if !__LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 	short item = (short) level->hilited;
 
 	callDefinition(level, kMenuChooseMsg, (Point) { (short) floor(point.y), (short) floor(point.x) }, &item);
@@ -1915,7 +1915,7 @@ static void chooseDefined(struct Level* level, CGPoint point)
 // The frame and the definition's drawing of a defined menu
 static void drawDefined(struct Level* level)
 {
-#if !__LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 	struct MenuWindow* win = level->window;
 	CGContextRef ctx = win->bitmap;
 	CGFloat w = win->width, h = win->height;
@@ -1946,7 +1946,7 @@ static void redrawLevel(struct Level* level)
 	presentMenuWindow(level->window);
 }
 
-#if !__LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 void _HIRedrawTrackingMenu(MenuRef menu)
 {
 	if (!g_tracking)
@@ -2051,7 +2051,7 @@ static void closeLevels(struct Tracking* tracking, int toDepth)
 	{
 		struct Level* level = &tracking->levels[--tracking->depth];
 
-#if !__LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 		if (level->port)
 			DisposeGWorld((GWorldPtr) level->port);
 #endif
@@ -2095,7 +2095,7 @@ static bool openLevel(struct Tracking* tracking, MenuRef menu, CGPoint origin, M
 	_HIUpdateMenuItems(menu, false);
 	CGRect frame;
 
-#if !__LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 	if (_HIMenuDefinition(menu))
 	{
 		// The definition's size (the size message, when it has not given one yet), and the frame around it
@@ -2151,7 +2151,7 @@ static bool openLevel(struct Tracking* tracking, MenuRef menu, CGPoint origin, M
 
 	level->origin = frame.origin;
 	level->window = createMenuWindow(frame, kCGPopUpMenuWindowLevel);
-#if !__LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 	if (level->window && level->defined)
 	{
 		// The port of the definition: the window's bitmap, with global coordinates
@@ -2248,7 +2248,7 @@ static void openBarMenu(struct Tracking* tracking, ItemCount title)
 	// left as it was: its disabled menu does not open.
 	bool pullDown = _HIMenuIsEnabled(tracking->barSelected);
 
-#if !__LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 	pullDown = pullDown || _HIClassicEventsEnabled();
 #endif
 	if (pullDown)
@@ -2282,7 +2282,7 @@ static void setHilite(struct Tracking* tracking, int depth, MenuItemIndex item)
 // MenuChoice(): the menu and item under the pointer, a disabled item too; item 0 in the menu bar and outside the menus
 static void noteChoice(MenuRef menu, MenuItemIndex item)
 {
-#if !__LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 	_HISetMenuChoice(menu ? GetMenuID(menu) : 0, item);
 #endif
 }
@@ -2398,7 +2398,7 @@ static void scrollMenu(struct Tracking* tracking)
 	trackPoint(tracking, tracking->pointer);
 }
 
-#if !__LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 // A chosen item blinks only in an application that asked for it
 static short g_menuFlashCount;
 
@@ -2425,7 +2425,7 @@ static void chooseItem(struct Tracking* tracking, int depth)
 		if (!itemSelectable(&info, level->menu) || info.submenu)
 			return;
 	}
-#if !__LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 	if (!level->defined)
 	{
 		MenuItemIndex chosen = level->hilited;
@@ -2849,7 +2849,7 @@ OSStatus GetMenuTrackingData(MenuRef theMenu, MenuTrackingData* outData)
 	return noErr;
 }
 
-#if !__LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 struct MenuView {
 	MenuRef owner;
 };
@@ -2922,7 +2922,7 @@ OSStatus HIMenuGetContentView(MenuRef inMenu, UInt16 inMenuType, struct OpaqueCo
 	*outView = NULL;
 	if (!_HIIsMenu(inMenu))
 		return menuInvalidErr;
-#if !__LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 	// A menu with a definition function of the application's own has no content view
 	if (_HIMenuDefinition(inMenu))
 		return noErr;

@@ -42,7 +42,7 @@ struct OpaqueTSMDocumentID
 	struct OpaqueTSMDocumentID* next;
 	struct TSMProperty* properties;
 	Boolean useInputWindow;
-#if !__LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 	WindowRef inlineWindow;
 	RgnHandle inlineRegion;
 #endif
@@ -126,7 +126,7 @@ OSErr DeleteTSMDocument(TSMDocumentID idocID)
 		idocID->properties = prop->next;
 		free(prop);
 	}
-#if !__LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 	if (idocID->inlineRegion)
 		DisposeRgn(idocID->inlineRegion);
 #endif
@@ -316,7 +316,7 @@ OSStatus TSMProcessRawKeyCode(EventRef event)
 	return eventNotHandledErr;
 }
 
-#if !__LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 OSErr SendAEFromTSMComponent(const AppleEvent* theAppleEvent, AppleEvent* reply, AESendMode sendMode,
 	AESendPriority sendPriority, long timeOutInTicks, AEIdleUPP idleProc, AEFilterUPP filterProc)
 {

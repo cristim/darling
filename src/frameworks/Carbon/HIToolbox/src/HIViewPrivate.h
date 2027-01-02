@@ -13,7 +13,7 @@
 #include <stdlib.h>
 #include "ControlsInternal.h"
 
-#if !__LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 static inline OSStatus hiConstructStorage(EventRef event, size_t size, void** out, HIViewRef* view)
 {
 	HIObjectRef object;

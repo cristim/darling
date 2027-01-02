@@ -298,7 +298,7 @@ OSStatus HIMouseTrackingGetParameters(OSType inSelector, EventTime* outTime, HIS
 	return noErr;
 }
 
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 // The four characters of the code, in Mac OS Roman so that every byte has one; the string is the caller's
 CFStringRef CreateTypeStringWithOSType(OSType inType)
 {

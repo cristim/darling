@@ -54,7 +54,7 @@ CFTypeID _HIMenuGetTypeID(void);
 // Pascal text of items in the item's text encoding (the 32-bit calls SetMenuItemText and GetMenuItemText)
 void _HIMenuItemSetPascalText(MenuRef menu, MenuItemIndex index, ConstStr255Param text);
 void _HIMenuItemGetPascalText(MenuRef menu, MenuItemIndex index, Str255 text);
-#if !__LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 struct OpaqueControlRef* _HIMenuContentView(MenuRef menu);
 void _HISetMenuContentView(MenuRef menu, struct OpaqueControlRef* view);
 void _HIClearMenuViewOwner(struct OpaqueControlRef* view);
@@ -75,7 +75,7 @@ void _HISetMenuID(MenuRef menu, MenuID menuID);
 void _HISetMenuSize(MenuRef menu, SInt16 width, SInt16 height);
 bool _HIMenuContains(MenuRef menu, MenuRef inner);
 MenuID _HIHilitedMenuID(void);
-#if !__LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 // The menu definition function of the application that draws the menu (SetMenuDefinition), NULL for the standard one
 MenuDefUPP _HIMenuDefinition(MenuRef menu);
 
@@ -135,7 +135,7 @@ void _HIMenuStripsChanged(void);
 // The application became the active one: it owns the menu bar from now on
 void _HIMenuBarActivated(void);
 void _HIMenuChanged(MenuRef menu);
-#if !__LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 void _HIRedrawTrackingMenu(MenuRef menu);
 #endif
 // The menu is a Window menu: the list of the application's windows is kept at the end of it (or after the
@@ -146,7 +146,7 @@ void _HIMenuMakeWindowMenu(MenuRef menu);
 }
 #endif
 
-#if !__LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 enum { kHIMenuBalloonCreator = 'DrHM', kHIMenuBalloonStatesTag = 'blns' };
 #endif
 

@@ -4,7 +4,7 @@
 #include <pthread.h>
 #include <stdlib.h>
 
-#if !__LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 
 static ComponentResult dispatch(ComponentInstance instance, SInt16 selector, unsigned count, long first, long second)
 {

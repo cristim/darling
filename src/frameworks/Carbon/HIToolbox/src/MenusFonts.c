@@ -27,7 +27,7 @@
 
 #include <HIToolbox/Menus.h>
 
-#if !__LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 
 #include <CarbonCore/MacErrors.h>
 #include <CarbonCore/Resources.h>

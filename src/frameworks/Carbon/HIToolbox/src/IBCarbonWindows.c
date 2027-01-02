@@ -92,7 +92,7 @@ OSStatus _HICreateWindowFromNibDescription(CFDictionaryRef description, WindowRe
 	// The windows of a nib are compositing windows when the nib says so; in 64-bit they all are
 	if (nibFlag(description, CFSTR("compositing"), false))
 		attributes |= kWindowCompositingAttribute;
-#ifdef __LP64__
+#if defined(__LP64__) && !defined(DARLING_CLASSIC_LP64)
 	attributes |= kWindowCompositingAttribute;
 #endif
 	Rect bounds = { (short) top, (short) left, (short) bottom, (short) right };

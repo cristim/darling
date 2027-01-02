@@ -3,7 +3,7 @@
 #include <HIToolbox/TSMTE.h>
 #include <CarbonCore/MixedModeCallable.h>
 
-#if !__LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 TSMTEPreUpdateUPP NewTSMTEPreUpdateUPP(TSMTEPreUpdateProcPtr userRoutine)
 {
 	return userRoutine;

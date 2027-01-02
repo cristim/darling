@@ -9,7 +9,7 @@
 #include <HIToolbox/HIToolbar.h>
 #include <HIToolbox/HIView.h>
 
-#if !__LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 OSStatus _HIToolbarCreateView(HIToolbarRef toolbar, WindowRef window, HIViewRef* view);
 void _HIToolbarDetachView(HIViewRef view);
 void _HILayoutWindowToolbar(WindowRef window);

@@ -101,7 +101,7 @@ struct MenuItem
 struct OpaqueMenuRef
 {
 	CFRuntimeBase base;
-#if !__LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 	struct OpaqueControlRef* contentView;
 #endif
 	MenuID menuID;
@@ -201,7 +201,7 @@ static void freeItem(struct MenuItem* item)
 	free(item->properties);
 }
 
-#if !__LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 struct OpaqueControlRef* _HIMenuContentView(MenuRef menu)
 {
 	return menu->contentView;
@@ -226,7 +226,7 @@ static void menuFinalize(CFTypeRef cf)
 		CGImageRelease(menu->titleIcon);
 	if (menu->target)
 		_HIDestroyEventTarget(menu->target);
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 	_HIHelpForget(menu);
 	if (menu->contentView)
 	{
@@ -431,7 +431,7 @@ void CalcMenuSize(MenuRef theMenu)
 	if (!isMenu(theMenu))
 		return;
 	theMenu->sizeInvalid = false;
-#if !__LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 	if (theMenu->defProc)
 	{
 		Rect none = { 0, 0, 0, 0 };
@@ -447,7 +447,7 @@ void CalcMenuSize(MenuRef theMenu)
 	_HISetMenuSize(theMenu, width, height);
 }
 
-#if !__LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 MenuDefUPP NewMenuDefUPP(MenuDefProcPtr userRoutine)
 {
 	return userRoutine;
@@ -608,7 +608,7 @@ void DeleteMenu(MenuID menuID)
 
 	for (ItemCount i = 0; i < releasedCount; i++)
 		CFRelease((CFTypeRef) released[i]);
-#if !__LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 	if (releasedCount)
 		_HIDeleteMenuColors(menuID);
 #endif
@@ -646,7 +646,7 @@ void _HIRemoveMenuBarMenus(void)
 void ClearMenuBar(void)
 {
 	_HIRemoveMenuBarMenus();
-#if !__LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 	_HIResetMenuColors();
 #endif
 }
@@ -1217,7 +1217,7 @@ Boolean IsShowContextualMenuClick(const EventRecord* event)
 	return event && event->what == mouseDown && (event->modifiers & ~btnState) == controlKey;
 }
 
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 static bool g_contextualMenuClient;
 
 // InitContextualMenus registers the process as a client of contextual menus, which ProcessIsContextualMenuClient then
@@ -1583,7 +1583,7 @@ void DisableMenuCommand(MenuRef inMenu, MenuCommand inCommandID)
 	setCommandEnabled(inMenu, inCommandID, false);
 }
 
-#if !__LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 UInt32 CountMenuItemsWithCommandID(MenuRef inMenu, MenuCommand inCommandID)
 {
 	UInt32 count = 0;
@@ -2795,7 +2795,7 @@ void _HISetMenuSize(MenuRef menu, SInt16 width, SInt16 height)
 		menu->height = height;
 }
 
-#if !__LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 Boolean GetMenuExcludesMarkColumn(MenuRef menu)
 {
 	return isMenu(menu) && (menu->attributes & kMenuAttrExcludesMarkColumn) != 0;
@@ -3198,7 +3198,7 @@ OSStatus UpdateInvalidMenuItems(MenuRef inMenu)
 }
 #endif
 
-#if !__LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 OSStatus ScrollMenuImage(MenuRef inMenu, const Rect* inScrollRect, int inHScroll, int inVScroll, CGContextRef inContext)
 {
 	if (!isMenu(inMenu))

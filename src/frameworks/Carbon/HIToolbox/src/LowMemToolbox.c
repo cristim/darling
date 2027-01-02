@@ -21,7 +21,7 @@
 #include <Carbon/Carbon.h>
 #include "MenusInternal.h"
 
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 
 // TheMenu: the ID of the highlighted menu of the menu bar, 0 when none is (Inside Macintosh: Macintosh Toolbox Essentials,
 // "Menu Manager", HiliteMenu)

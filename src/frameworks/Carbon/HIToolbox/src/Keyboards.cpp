@@ -10,7 +10,7 @@ PhysicalKeyboardLayoutType KBGetLayoutType(SInt16 iKeyboardType)
 	return kKeyboardANSI;
 }
 
-#if !__LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 struct OpaqueKeyboardLayoutRef
 {
 	OpaqueKeyboardLayoutRef* next;

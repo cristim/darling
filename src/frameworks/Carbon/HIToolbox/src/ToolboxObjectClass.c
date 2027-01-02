@@ -5,7 +5,7 @@
 // Toolbox object classes (Handling Carbon Events, "Registering a toolbox object class"; CarbonEvents.h): a class is a list of
 // events and the handler of the objects of the class. A class can have a base class, whose handler gets the events the
 // class does not handle. 32-bit only, as on macOS.
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 
 #include <HIToolbox/CarbonEvents.h>
 #include <HIToolbox/HIObject.h>

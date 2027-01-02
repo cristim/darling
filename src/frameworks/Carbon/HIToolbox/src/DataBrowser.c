@@ -24,7 +24,7 @@
 
 #include <HIToolbox/HIDataBrowser.h>
 
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 
 #include <HIToolbox/CarbonEvents.h>
 #include <HIToolbox/ControlDefinitions.h>

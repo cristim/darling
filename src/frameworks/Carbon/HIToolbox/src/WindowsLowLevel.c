@@ -21,7 +21,7 @@
 // Routines") as CarbonLib exported them to Carbon applications. They are the routines of MacWindows.c that the classic layer calls.
 #include <Carbon/Carbon.h>
 
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 
 void _HIWindowCalcVis(WindowRef window);
 void _HIWindowCalcVisBehind(WindowRef start, RgnHandle clobbered);

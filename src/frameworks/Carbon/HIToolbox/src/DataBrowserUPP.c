@@ -4,7 +4,7 @@
 #include <CarbonCore/MacErrors.h>
 #include <CarbonCore/MixedModeCallable.h>
 
-#if !__LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 #define UPP(name) \
 	name##UPP New##name##UPP(name##ProcPtr userRoutine) \
 	{ \

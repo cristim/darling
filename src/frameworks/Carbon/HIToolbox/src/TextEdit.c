@@ -30,7 +30,7 @@
 // The edit scrap of TextEdit is private to it; TEToScrap() and TEFromScrap() exchange it with the 'TEXT' flavor of
 // the current scrap of the Scrap Manager, and TECopy() and TECut() do the first themselves.
 
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 
 #include <HIToolbox/TextEdit.h>
 #include <HIToolbox/Events.h>

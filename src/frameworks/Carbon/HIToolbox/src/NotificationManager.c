@@ -45,7 +45,7 @@ void InvokeNMUPP(NMRecPtr nmReqPtr, NMUPP userUPP)
 		(*_MixedModeCallableProc(userUPP))(nmReqPtr);
 }
 
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 
 static pthread_mutex_t gLock = PTHREAD_MUTEX_INITIALIZER;
 static QHdr gQueue;

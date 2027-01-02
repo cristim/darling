@@ -20,7 +20,7 @@
 // Mouse tracking loops of the Carbon Event Manager (32-bit only, like the QuickDraw ports they
 // report in): TrackMouseLocation() and TrackMouseLocationWithOptions().
 
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 
 #include <HIToolbox/CarbonEvents.h>
 #include <QD/QD.h>

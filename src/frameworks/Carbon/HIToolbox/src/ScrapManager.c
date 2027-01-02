@@ -21,7 +21,7 @@
 // are the flavors of the first item of the pasteboard, a flavor type being the OSType form of a uniform type
 // identifier. The current scrap is the clipboard.
 
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 
 #include <HIToolbox/Scrap.h>
 #include <HIServices/Pasteboard.h>

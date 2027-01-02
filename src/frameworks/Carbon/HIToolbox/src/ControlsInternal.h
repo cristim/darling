@@ -35,7 +35,7 @@ extern "C" {
 // The Window Manager -> the Control Manager
 
 // A window was made: a compositing window gets its root view
-#if !__LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 void _HIForgetViewTrackingAreas(HIViewRef view);
 void _HIUpdateViewTrackingAreas(WindowRef window, HIPoint global, EventTime time);
 #endif
@@ -73,7 +73,7 @@ void _HIWindowEndDrawing(WindowRef window, CGContextRef context, CGRect drawn);
 void _HIWindowInvalidateRect(WindowRef window, CGRect rect);
 // Draws now what is invalid (what the update event would do)
 void _HIWindowRenderNow(WindowRef window);
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 // Limits what is drawn into the context of a window that is not a compositing one to the clip region of its port
 void _HIControlsClipToPort(CGContextRef context, WindowRef window);
 #endif
@@ -100,7 +100,7 @@ void _HIControlSetTextOwner(ControlRef control, const HIControlTextOwner* owner,
 ControlRef _HIWindowGetRootControl(WindowRef window);
 void _HIWindowSetRootControl(WindowRef window, ControlRef root);
 
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 __attribute__((visibility("hidden"))) HILayoutInfo* _HIViewLayoutInfo(HIViewRef view, bool allocate);
 __attribute__((visibility("hidden"))) unsigned* _HIViewLayoutSuspension(HIViewRef view);
 __attribute__((visibility("hidden"))) OSStatus _HIViewLayoutSubviews(HIViewRef view);

@@ -1744,7 +1744,7 @@ OSStatus HIThemeDrawTitleBarWidget(const HIRect *inContRect, const HIThemeWindow
 // one bit gets these pixels and no others.
 // ---------------------------------------------------------------------------
 
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 // A theme draws in color unless the port has one bit per pixel: a pixel of one bit is black or white whatever the
 // device, and the theme's shades of gray would become white there. (The description of IsThemeInColor() gives no
 // depth; this is the conservative reading: deeper ports keep the colors.)

@@ -5,7 +5,7 @@
 #include <CarbonCore/MixedModeCallable.h>
 #include <string.h>
 
-#if !__LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 OSErr ExtendFileTypeList(const FileType* originalTypeList, short numberOriginalTypes, FileType* extendedTypeList, short* numberExtendedTypes)
 {
 	if (!numberExtendedTypes || numberOriginalTypes < 0 || *numberExtendedTypes < 0 ||

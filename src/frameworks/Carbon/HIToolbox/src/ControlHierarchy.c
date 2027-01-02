@@ -2,7 +2,7 @@
 
 #include <HIToolbox/Controls.h>
 
-#if !__LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 #include <CarbonCore/Files.h>
 #include <CarbonCore/MacErrors.h>
 

@@ -10,7 +10,7 @@
 #include <CoreFoundation/CFRuntime.h>
 #include <stdbool.h>
 
-#if !__LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 __attribute__((visibility("hidden"))) void _HIAccessibilityForgetObject(HIObjectRef object);
 struct HIObjectAttributes {
 	bool accessibilityIgnored;

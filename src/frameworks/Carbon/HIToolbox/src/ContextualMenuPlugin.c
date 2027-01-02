@@ -2,7 +2,7 @@
 
 #include <HIToolbox/Menus.h>
 
-#if !__LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 OSStatus CMPluginExamineContext(void* thisInstance, const AEDesc* inContext, AEDescList* outCommandPairs)
 {
 	if (!thisInstance || !inContext || !outCommandPairs)

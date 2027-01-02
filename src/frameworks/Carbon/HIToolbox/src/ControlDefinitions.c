@@ -3,7 +3,7 @@
 #include <HIToolbox/ControlDefinitions.h>
 #include <CarbonCore/MacErrors.h>
 
-#if !__LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 OSErr GetBevelButtonMenuHandle(ControlRef inButton, MenuHandle* outHandle)
 {
 	if (!outHandle)

@@ -24,7 +24,7 @@
 #include <HIToolbox/Menus.h>
 #include "HIToolboxPrivate.h"
 
-#if !__LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 
 #include <HIToolbox/CarbonEventsCore.h>
 #include <HIToolbox/Events.h>
@@ -366,7 +366,7 @@ OSStatus ContextualMenuSelect(MenuRef inMenu, Point inGlobalLocation, Boolean in
 // Menu bars made of resources
 // ---------------------------------------------------------------------------------------
 
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 // RegisterMenuDefinition() binds the ID of an 'MDEF' resource to a menu definition function, for the menus that GetMenu() makes from a
 // 'MENU' resource naming that ID (the reference: Mac OS X does not keep custom definitions in resources)
 static struct { SInt16 resourceID; MenuDefUPP proc; } *g_definitions;
@@ -718,7 +718,7 @@ static MenuRef menuFromResourceData(const UInt8* data, size_t size)
 
 	if (!menu)
 		return NULL;
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 	SInt16 definitionID;
 
 	if (readInt16(data, size, 6, &definitionID) && definitionID != 0)
@@ -941,7 +941,7 @@ void SetMenuBar(Handle menuList)
 // equivalent, the mark and the style; a zero byte after the last one)
 // ---------------------------------------------------------------------------------------
 
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 enum { kStandardRow = 16 };
 
 static Rect standardRow(const Rect* menu, short item)

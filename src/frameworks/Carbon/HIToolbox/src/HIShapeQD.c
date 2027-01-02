@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 
-#if !__LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 #include <HIToolbox/HIShape.h>
 #include <CarbonCore/MacErrors.h>
 #include <QD/QD.h>

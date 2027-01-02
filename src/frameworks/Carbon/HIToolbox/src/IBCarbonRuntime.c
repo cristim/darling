@@ -310,7 +310,7 @@ OSStatus SetMenuBarFromNib(IBNibRef inNibRef, CFStringRef inName)
 	return noErr;
 }
 
-#if !__LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 OSStatus CreateMenuBarFromNib(IBNibRef inNibRef, CFStringRef inName, Handle* outMenuBar)
 {
 	MenuRef* menus;

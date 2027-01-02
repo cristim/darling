@@ -16,7 +16,7 @@ UInt8 LMGetKbdLast(void)
 	return g_kbdLast;
 }
 
-#if !__LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 void LMSetKbdType(UInt8 value)
 {
 	g_kbdType = value;

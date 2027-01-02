@@ -2,7 +2,7 @@
 
 #include <HIToolbox/Menus.h>
 
-#if !__LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 MenuRef MacGetMenu(short resourceID)
 {
 	return GetMenu(resourceID);

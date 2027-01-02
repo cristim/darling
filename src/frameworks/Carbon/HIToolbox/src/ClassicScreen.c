@@ -193,7 +193,7 @@ WindowPartCode _HIClassicFrameHit(const struct HIClassicFrame* frame, const Rect
 	return inDrag;
 }
 
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 
 // (QDPorts.c) the window ports are the display's memory, here the screen's
 extern void _QDSetWindowPortsOnScreen(Boolean on);

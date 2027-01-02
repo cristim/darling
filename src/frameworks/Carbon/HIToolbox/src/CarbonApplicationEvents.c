@@ -39,7 +39,7 @@
 #include "HIToolboxInternal.h"
 #include "MenusInternal.h"
 
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 static UInt32 suspendedClipboard;
 
 static Boolean prepareSuspendResume(EventRef event, UInt32 kind)
@@ -79,11 +79,11 @@ static void sendApplicationEvent(UInt32 kind, pid_t front)
 		}
 		SetEventParameter(event, kEventParamProcessID, typeProcessSerialNumber, sizeof(psn), &psn);
 	}
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 	Boolean classic = prepareSuspendResume(event, kind);
 #endif
 	SendEventToEventTarget(event, _HIApplicationEventTarget());
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 	if (classic)
 		PostEventToQueue(GetMainEventQueue(), event, kEventPriorityStandard);
 #endif

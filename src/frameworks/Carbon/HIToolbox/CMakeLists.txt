@@ -120,6 +120,9 @@ add_framework(HIToolbox
 # LeafCompare.h, for quoted includes only, so that it adds nothing to the search for framework headers
 set(hit_leaf_include "-iquote${CMAKE_CURRENT_SOURCE_DIR}/../../CoreServices/src/CarbonCore")
 target_compile_options(HIToolbox PRIVATE ${hit_leaf_include})
+if (DARLING_CLASSIC_LP64)
+	target_compile_definitions(HIToolbox PRIVATE DARLING_CLASSIC_LP64)
+endif ()
 
 # The ppc slice (opt-in, see cmake/darling_ppc.cmake): the same sources, from a copy without the annotations GCC does
 # not know (the Objective-C ones)

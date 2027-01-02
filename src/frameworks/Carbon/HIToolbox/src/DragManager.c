@@ -72,7 +72,7 @@ OSErr InvokeDragDrawingUPP(DragRegionMessage message, RgnHandle showRegion, Poin
 	return (*_MixedModeCallableProc(userUPP))(message, showRegion, showOrigin, hideRegion, hideOrigin, dragDrawingRefCon, theDrag);
 }
 
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 
 struct DragFlavor
 {

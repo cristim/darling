@@ -8,7 +8,7 @@
 #include <string.h>
 #include "MenusInternal.h"
 
-#if !__LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 
 typedef struct {
 	const UInt8* next;
