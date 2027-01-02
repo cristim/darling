@@ -122,6 +122,11 @@ int main(int argc, char **argv)
 	assert(guest_sys_mmap(&gs, 0, 4096, 3, GS_MAP_SHARED, (int32_t)shm_fd, 4096, &a) == EINVAL);
 	assert(guest_sys_mmap(&gs, 0, 4096, 3, GS_MAP_SHARED, (int32_t)shm_fd, 0, &a) == 0);
 	assert((a & (GMEM_HOST_PAGE - 1)) == 0);
+	uint64_t au = 0;
+	assert(guest_sys_mmap(&gs, 0, 4096, 3, GS_MAP_SHARED | GS_MAP_UNIX03, (int32_t)shm_fd, 4096, &au) == EINVAL);
+	assert(guest_sys_mmap(&gs, 0, 4096, 1, GS_MAP_SHARED | GS_MAP_UNIX03, (int32_t)shm_fd, 0, &au) == 0);
+	assert((au & (GMEM_HOST_PAGE - 1)) == 0);
+	assert(guest_sys_munmap(&gs, au, GMEM_HOST_PAGE) == 0);
 	assert(guest_sys_close(&gs, shm_fd) == 0);
 
 	/* a dup of stdin or stdout (real files opened read-write) is never mapped shared, read-only or not; private still works */

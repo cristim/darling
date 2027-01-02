@@ -62,5 +62,6 @@ probe no_name_check guest_mach_sync.c 'if (!gmc_has(g, a) || !gmc_has(g, b)) ret
 probe clock_deadline guest_mach_sync.c 'mach_wait_until(deadline(g, gmc_u64(c), true));' 'mach_wait_until(gmc_u64(c));'
 probe clock_arm guest_mach_sync.c 'mk_timer_arm(name, deadline(g, gmc_u64(c), true));' 'mk_timer_arm(name, gmc_u64(c));'
 probe clock_timebase $C 'gmc_store(g, b, g->clock.numer, 4);' 'gmc_store(g, b, 125, 4);'
+probe special_reply_port $C 'const mach_port_t p = thread_get_special_reply_port();' 'const mach_port_t p = mach_reply_port();'
 [ "$nfail" = 0 ] || { echo "FAIL: $nfail planted defects were not caught"; exit 6; }
 echo "guest_mach_calls_unit OK"

@@ -607,7 +607,7 @@ static int map_fd(struct guest_sys *gs, uint64_t addr, uint64_t rlen, uint64_t u
 int guest_sys_mmap(struct guest_sys *gs, uint64_t addr, uint64_t len, uint64_t prot, uint64_t flags, int32_t fd, int64_t off, uint64_t *ret)
 {
 	const uint64_t kinds = GS_MAP_SHARED | GS_MAP_PRIVATE;
-	if (!gs->use_gmem || len == 0 || (prot & ~7ull) || (flags & ~(kinds | GS_MAP_FIXED | GS_MAP_ANON)) || __builtin_popcountll(flags & kinds) != 1)
+	if (!gs->use_gmem || len == 0 || (prot & ~7ull) || (flags & ~(kinds | GS_MAP_FIXED | GS_MAP_ANON | GS_MAP_UNIX03)) || __builtin_popcountll(flags & kinds) != 1)
 		return EINVAL;
 	if (!gs->allow_shared_fixed) {
 		if (flags & GS_MAP_SHARED) return EINVAL;

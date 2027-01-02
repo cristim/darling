@@ -120,6 +120,19 @@ static void port_rows(struct gmc *g)
 	/* the task and host ports cannot be dropped */
 	CHECK(T(g, 18, task, task) == KERN_SUCCESS && T(g, 18, task, T(g, 29)) == KERN_SUCCESS);
 	CHECK(refs_of(task, MACH_PORT_RIGHT_SEND) > 0);
+	/* mach_reply_port (26) yields a receive-only right; thread_get_special_reply_port (50) yields receive+send */
+	const mach_port_name_t r26 = (mach_port_name_t)T(g, 26);
+	CHECK(r26 != MACH_PORT_NULL && gmc_kind_of(g, r26) == GMC_PORT);
+	type = 0;
+	CHECK(mach_port_type(task, r26, &type) == KERN_SUCCESS && type == MACH_PORT_TYPE_RECEIVE);
+	CHECK(T(g, 19, task, r26, MACH_PORT_RIGHT_RECEIVE, (uint64_t)-1) == KERN_SUCCESS);
+	CHECK(gmc_kind_of(g, r26) == GMC_NONE);
+	const mach_port_name_t r50 = (mach_port_name_t)T(g, 50);
+	CHECK(r50 != MACH_PORT_NULL && gmc_kind_of(g, r50) == GMC_PORT);
+	type = 0;
+	CHECK(mach_port_type(task, r50, &type) == KERN_SUCCESS && type == (MACH_PORT_TYPE_RECEIVE | MACH_PORT_TYPE_SEND));
+	CHECK((g->abi == GM_ABI_X86_64 ? T(g, 25, task, r50, (uint64_t)-1, 0) : T(g, 25, task, r50, (uint64_t)-1, 0, 0)) == KERN_SUCCESS);
+	CHECK(gmc_kind_of(g, r50) == GMC_NONE && mach_port_type(task, r50, &type) == KERN_INVALID_NAME);
 	mach_port_mod_refs(task, mine, MACH_PORT_RIGHT_RECEIVE, -1);
 }
 

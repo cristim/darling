@@ -12,6 +12,7 @@
 #include <string.h>
 
 extern mach_port_t mach_reply_port(void);
+extern mach_port_t thread_get_special_reply_port(void);
 
 enum { NAMES_MAX = 1 << 16 };
 
@@ -319,8 +320,13 @@ uint64_t guest_mach_trap(struct gmc *g, unsigned nr, const uint64_t a[GMC_ARGS])
 {
 	struct gmc_args c = { g, a, 0 };
 	switch (nr) {
-	case 26: case 50: { /* mach_reply_port, thread_get_special_reply_port */
+	case 26: { /* mach_reply_port */
 		const mach_port_t p = mach_reply_port();
+		gmc_give(g, p, GMC_PORT);
+		return p;
+	}
+	case 50: { /* thread_get_special_reply_port */
+		const mach_port_t p = thread_get_special_reply_port();
 		gmc_give(g, p, GMC_PORT);
 		return p;
 	}

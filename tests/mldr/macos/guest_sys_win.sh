@@ -100,4 +100,5 @@ mutate "owned_fixed skips ownership check" '!win_owned(at, rlen, WIN_OWNER_GUEST
 mutate "owned_fixed checks first page only" 'win_owned(at, rlen, WIN_OWNER_GUEST)' 'win_owned(at, GMEM_PAGE, WIN_OWNER_GUEST)'
 mutate "owned_fixed frees on failed map" $'long ur = gmem_unmap((uint64_t)gs->win + at, rlen);\n\t\t\tr = ur == 0 ? gmem_map((uint64_t)gs->win + at, rlen, gprot, gflags, -1, 0) : ur;' $'long ur = gmem_unmap((uint64_t)gs->win + at, rlen);\n\t\t\tr = ur == 0 ? gmem_map((uint64_t)gs->win + at, rlen, gprot, gflags, -1, 0) : ur;\n\t\t\tif (r < 0) win_free(at, rlen, WIN_OWNER_ANY);'
 mutate "munmap frees unmapped host guard" 'if (rowner == WIN_OWNER_HOST && gmem_span_state((uint64_t)gs->win + rlo, rhi - rlo) != 1) {' 'if (0) {'
+mutate "mmap rejects MAP_UNIX03" ' | GS_MAP_UNIX03' ''
 echo "guest_sys_win: ok"

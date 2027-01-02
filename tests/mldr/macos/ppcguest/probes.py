@@ -59,7 +59,7 @@ M = [
  ("harness: lseek result high word not returned", "host", "return succeed(cpu, (uint32_t)((uint64_t)r >> 32));", "return succeed(cpu, 0);"),
  ("harness: lseek result low word not returned", "host", "\t\tcpu->gpr[4] = (uint32_t)((uint64_t)r);\n", ""),
  ("harness: W+X mmap allowed", "gsys", "\tif ((prot & 2) && (prot & 4)) return EACCES;\n", ""),
- ("harness: mmap flags unchecked", "gsys", "(flags & ~(kinds | GS_MAP_FIXED | GS_MAP_ANON)) || ", ""),
+ ("harness: mmap flags unchecked", "gsys", "(flags & ~(kinds | GS_MAP_FIXED | GS_MAP_ANON | GS_MAP_UNIX03)) || ", ""),
  ("harness: win_alloc result discarded", "gsys", 'win_alloc(rlen, unit, WIN_OWNER_GUEST, &at)', 'win_alloc(rlen, unit, WIN_OWNER_GUEST, &(uint64_t){ 0 })'),
  ("harness: munmap without win_free", "gsys", "if (dying) {\n\t\t\twin_lock();\n\t\t\twin_free(addr, rlen, GS_OWNER_DYING);\n\t\t\twin_unlock();\n\t\t}", "if (dying) {}"),
  ("harness: main image not reserved", "host", "(e = guest_sys_win_reserve(&g_gs, img.segs[i].vmaddr, img.segs[i].vmsize)) != 0", "(e = 0) != 0"),

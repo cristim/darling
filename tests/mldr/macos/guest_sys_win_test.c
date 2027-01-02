@@ -673,6 +673,18 @@ int main(void)
 	mprotect_rows();
 	alias_rows();
 	hint_and_owned_fixed_rows();
+	{
+		/* MAP_UNIX03 requests UNIX03 validation rules that guest_sys_mmap already enforces unconditionally */
+		const bool was_shared = gs.allow_shared_fixed;
+		reset();
+		gs.allow_shared_fixed = false;
+		CHECK(guest_sys_mmap(&gs, 0, GMEM_PAGE, 3, ANON | GS_MAP_UNIX03, -1, 0, &at) == 0);
+		CHECK(guest_sys_munmap(&gs, at, GMEM_PAGE) == 0);
+		CHECK(guest_sys_mmap(&gs, 0, 0, 3, ANON | GS_MAP_UNIX03, -1, 0, &at) == EINVAL);
+		CHECK(guest_sys_mmap(&gs, 0, GMEM_PAGE, 3, ANON | GS_MAP_UNIX03 | 0x8000, -1, 0, &at) == EINVAL);
+		CHECK(guest_sys_mmap(&gs, 0, GMEM_HOST_PAGE, 1, GS_MAP_SHARED | GS_MAP_ANON | GS_MAP_UNIX03, -1, 0, &at) == EINVAL);
+		gs.allow_shared_fixed = was_shared;
+	}
 	slot_rows(LO + 64 * P);
 	gs.win_size = 1ull << 32; /* the i386 window and slot: 48 KiB of window follow it */
 	slot_rows(0xffff0000ULL);

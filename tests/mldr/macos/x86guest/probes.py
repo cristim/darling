@@ -77,7 +77,7 @@ M = _nums() + [
  ("harness: every fd reachable", "gsys", "fd < sizeof gs->fds && gs->fds[fd]", "fd < sizeof gs->fds"),
  ("harness: lseek ignores whence", "host", "lseek(fd, static_cast<off_t>(a1), static_cast<int>(a2))", "lseek(fd, static_cast<off_t>(a1), 0)"),
  ("harness: W+X mmap allowed", "gsys", "\tif ((prot & 2) && (prot & 4)) return EACCES;\n", ""),
- ("harness: mmap flags unchecked", "gsys", "(flags & ~(kinds | GS_MAP_FIXED | GS_MAP_ANON)) || ", ""),
+ ("harness: mmap flags unchecked", "gsys", "(flags & ~(kinds | GS_MAP_FIXED | GS_MAP_ANON | GS_MAP_UNIX03)) || ", ""),
  ("harness: win_alloc result discarded", "gsys", 'win_alloc(rlen, unit, WIN_OWNER_GUEST, &at)', 'win_alloc(rlen, unit, WIN_OWNER_GUEST, &(uint64_t){ 0 })'),
  ("harness: munmap without win_free", "gsys", "if (dying) {\n\t\t\twin_lock();\n\t\t\twin_free(addr, rlen, GS_OWNER_DYING);\n\t\t\twin_unlock();\n\t\t}", "if (dying) {}"),
  ("harness: every page counts as executable", "host", "    return {page, q > 0 ? GMEM_PAGE : 0, true}; // gmem never passes X: any readable page runs", "    return {0, g_win_size, true};"),
