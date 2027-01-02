@@ -60,7 +60,10 @@ M = [
  ("harness: lseek result low word not returned", "host", "\t\tcpu->gpr[4] = (uint32_t)((uint64_t)r);\n", ""),
  ("harness: W+X mmap allowed", "gsys", "\tif ((prot & 2) && (prot & 4)) return EACCES;\n", ""),
  ("harness: mmap flags unchecked", "gsys", "(flags & ~(kinds | GS_MAP_FIXED | GS_MAP_ANON)) || ", ""),
- ("harness: mmap area never advances", "gsys", "\t\tgs->mmap_next = at + rlen;\n", ""),
+ ("harness: win_alloc result discarded", "gsys", '\t\tif (win_alloc(rlen, unit, WIN_OWNER_GUEST, &at) != 0) {\n', '\t\tif (win_alloc(rlen, unit, WIN_OWNER_GUEST, &(uint64_t){ 0 }) != 0) {\n'),
+ ("harness: munmap without win_free", "gsys", "\t\twin_free(addr, rlen, GS_OWNER_DYING);\n", ""),
+ ("harness: main image not reserved", "host", "(e = guest_sys_win_reserve(&g_gs, img.segs[i].vmaddr, img.segs[i].vmsize)) != 0", "(e = 0) != 0"),
+ ("harness: vm_alloc without win_reserve", "gsys", "r >= 0 && win_reserve(req, rlen, WIN_OWNER_GUEST) != 0) r = GMEM_ENOMEM;", "r >= 0 && 0) r = GMEM_ENOMEM;"),
  ("harness: mmap of an fd the guest did not open", "gsys", "(hfd = guest_sys_host_fd(gs, (uint64_t)(uint32_t)fd, 0)) < 0", "(hfd = (int)fd) < 0"),
  ("harness: window check dropped", "gsys", "return g < gs->win_size && len <= gs->win_size - g;", "return true;"),
  ("harness: mprotect length not rounded", "host", "\t\tuint64_t plen = ((uint64_t)a1 + GMEM_PAGE - 1) & ~(GMEM_PAGE - 1);\n\t\tif ((a2 & ~7u)", "\t\tuint64_t plen = a1;\n\t\tif ((a2 & ~7u)"),
@@ -120,7 +123,7 @@ M = [
  ("harness: kill signal range unchecked", "gsys", "\tif (sig < 0 || sig >= 32) return EINVAL;\n", ""),
  ("harness: dup2 replaces any host fd", "gsys", " || (!gs->fds[to] && fcntl((int)to, F_GETFD) != -1)", ""),
  ("harness: dup2 result not recorded", "gsys", "\tgs->fds[to] = true;\n\tgs->stdio_dup[to] = alias;\n", "\tgs->stdio_dup[to] = alias;\n"),
- ("harness: any ioctl forwarded", "gsys", "if (cmd != GS_FIONREAD && cmd != GS_FIONBIO && cmd != GS_FIOCLEX && cmd != GS_FIONCLEX && cmd != GS_TIOCGWINSZ) {", "if (0) {"),
+ ("harness: any ioctl forwarded", "gsys", "if (cmd != GS_FIONREAD && cmd != GS_FIONBIO && cmd != GS_FIOCLEX && cmd != GS_FIONCLEX &&\n\t    cmd != GS_TIOCGWINSZ && cmd != GS_TIOCGETA_32 && cmd != GS_TIOCGETA_64) {", "if (0) {"),
  ("harness: any fcntl command forwarded", "gsys", "if (cmd != F_DUPFD && cmd != F_DUPFD_CLOEXEC && cmd != F_GETFD && cmd != F_SETFD && cmd != F_GETFL && cmd != F_SETFL && cmd != F_GETPATH) {", "if (0) {"),
  ("harness: ioctl FIONREAD not byte-swapped", "host", "\t\t\tput32(dst, (uint32_t)v);", "\t\t\tmemcpy(dst, &v, 4);"),
  ("harness: gettimeofday third argument ignored", "host", "if (a2) die(\"unsupported guest gettimeofday", "if (0) die(\"unsupported guest gettimeofday"),
@@ -157,7 +160,7 @@ M = [
  ("harness: /dev/fd symlinks not followed", "gsys", "\tconst ssize_t n = readlink(full, link, sizeof link - 1);", "\tconst ssize_t n = -1;"),
  ("harness: /dev/fd symlink depth limit 1", "gsys", "\tif (depth >= 8) return true;", "\tif (depth >= 1) return true;"),
  ("harness: /dev/fd symlink chain too long fails open", "gsys", "\tif (depth >= 8) return true;", "\tif (depth >= 8) return false;"),
- ("harness: bare name checked as a full path, not in the cwd", "gsys", 'dlen ? full : "."', 'full'),
+ ("harness: bare name checked as a full path, not in the cwd", "gsys", "\tif (full[0] != '/' && realpath(\".\", res) && is_dev_fd_path(res)) return true;\n", ""),
  ("harness: relative symlink target taken from the cwd", "gsys", 'else snprintf(tgt, sizeof tgt, "%.*s%s", dlen, full, link);', 'else snprintf(tgt, sizeof tgt, "%s", link);'),
  ("harness: directory fd not joined to the path", "gsys", 'snprintf(full, sizeof full, "%s/%s", dir, path);', 'snprintf(full, sizeof full, "%s", path);'),
  ("harness: FIOCLEX allowed on stdio", "gsys", "cmd == GS_FIOCLEX || cmd == GS_FIONCLEX ? 0 : 7", "7"),
@@ -173,7 +176,7 @@ M = [
  ("harness: mmap offset from r9:r8", "host", "(int64_t)(((uint64_t)cpu->gpr[8] << 32) | cpu->gpr[9])", "(int64_t)(((uint64_t)cpu->gpr[9] << 32) | cpu->gpr[8])"),
  ("harness: write may use fd 0", "host", "if ((fd = host_fd(a0, 6)) < 0) return fail(cpu, EBADF);\n\t\tn = !a2 ? 0 : guest_ok(a1, a2, GMEM_PROT_READ)", "if ((fd = host_fd(a0, 7)) < 0) return fail(cpu, EBADF);\n\t\tn = !a2 ? 0 : guest_ok(a1, a2, GMEM_PROT_READ)"),
  ("harness: read may use fd 1", "host", "if ((fd = host_fd(a0, 1)) < 0) return fail(cpu, EBADF);", "if ((fd = host_fd(a0, 3)) < 0) return fail(cpu, EBADF);"),
- ("harness: open path bytes unchecked", "gsys", "\t\tif (!guest_sys_ok(gs, g + i, 1, GMEM_PROT_READ)) return EFAULT;\n", ""),
+ ("harness: open path bytes unchecked", "gsys", "\t\tif (gs->use_gmem && gmem_pin((uint64_t)p, 1, GMEM_PROT_READ) != 0) return EFAULT;\n\t\tout[i] = *(const char *)p;\n\t\tif (gs->use_gmem) gmem_unpin((uint64_t)p, 1);\n", "\t\tout[i] = *(const char *)p;\n"),
  ("harness: select timeout pointer unchecked", "host", "\t\tif (!guest_ok(a4, 8, GMEM_PROT_READ)) return fail(cpu, EFAULT);\n", ""),
  ("harness: select drops tv_usec", "host", "(suseconds_t)(int32_t)be32(tvw + 4)", "0"),
  ("binder: read-only segments stay writable", "binder", "if (!s->mapped || !(s->flags & SG_READ_ONLY)", "if (!s->mapped || 1"),
@@ -220,8 +223,9 @@ def run(edits, out):
 def main():
     texts = {k: open(p).read() for k, p in FILES.items()}
     tmp = tempfile.mkdtemp(prefix="ppcguest_probes_")
-    survivors, bad = [], []
+    survivors, bad, ran = [], [], 0
     for name, key, old, new in M: # every pattern must be unique before the first (slow) run
+        if os.environ.get("PROBE_ONLY") and not any(t in name for t in os.environ["PROBE_ONLY"].split("|")): continue # skipped mutants are neither checked nor counted
         if texts[key].count(old) != 1:
             print("BAD PROBE %-52s pattern occurs %d times" % (name, texts[key].count(old))); return 2
     try:
@@ -229,7 +233,8 @@ def main():
         if rc != 0:
             print("baseline FAILED", tail); return 1
         for i, (name, key, old, new) in enumerate(M):
-            if os.environ.get("PROBE_ONLY") and os.environ["PROBE_ONLY"] not in name: continue # a subset, by name substring
+            if os.environ.get("PROBE_ONLY") and not any(t in name for t in os.environ["PROBE_ONLY"].split("|")): continue # a subset, by name substrings joined with |
+            ran += 1
             n = texts[key].count(old)
             if n != 1:
                 print("BAD PROBE %-52s pattern occurs %d times" % (name, n)); return 2
@@ -243,7 +248,7 @@ def main():
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
     print("unprobed:", *UNPROBED, sep="\n  ")
-    print("%d mutants, %d caught, %d survived, %d not caught by a check" % (len(M), len(M) - len(survivors) - len(bad), len(survivors), len(bad)))
+    print("%d of %d mutants run, %d caught, %d survived, %d not caught by a check" % (ran, len(M), ran - len(survivors) - len(bad), len(survivors), len(bad)))
     return 1 if survivors or bad else 0
 
 sys.exit(main())

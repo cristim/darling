@@ -39,13 +39,14 @@ for f in macho_map gmem binder; do
 		-I"$MLDR" -I"$REPO/src/startup/mldr" -c "$MLDR/$f.c" -o "$OUT/host/$f.o"
 done
 clang -arch arm64 -O2 -Wall -Wextra -Werror -I"$MLDR" -c "$MLDR/guest_sys.c" -o "$OUT/host/guest_sys.o"
+clang -O2 -Wall -Wextra -Werror -I"$MLDR" -c "$MLDR/winalloc.c" -o "$OUT/host/winalloc.o"
 
 build_host() { # HOST_SRC OUT_BIN
 	local hsrc="$1" hbin="$2"
 	# shellcheck disable=SC2086
 	eval c++ "$FLAGS" -I'"$FEX_DIR"' -I'"$MLDR"' -Wno-unused-parameter -fno-color-diagnostics \
 		-o '"$hbin"' '"$hsrc"' '"$OUT/host/macho_map.o"' '"$OUT/host/gmem.o"' \
-		'"$OUT/host/binder.o"' '"$OUT/host/guest_sys.o"' $LIBS 2>"$OUT/host_build.log" || { tail -30 "$OUT/host_build.log"; return 1; }
+		'"$OUT/host/binder.o"' '"$OUT/host/guest_sys.o"' '"$OUT/host/winalloc.o"' $LIBS 2>"$OUT/host_build.log" || { tail -30 "$OUT/host_build.log"; return 1; }
 	codesign -s - -f "$hbin" 2>/dev/null
 }
 HOST="$OUT/host/fex_host"
@@ -282,11 +283,11 @@ mut_host gdir_drop_bp_in_window gdir_guards \
 	'!a3 || !guest_ok(a3, sizeof(int64_t), GMEM_PROT_WRITE)) {' \
 	5 'outside the guest window'
 mut_host gdir_basep_corrupt gdir \
-	'memcpy(guest_ptr(a3, sizeof pos), &pos, sizeof pos);' \
-	'{ int64_t bad_ = 1; memcpy(guest_ptr(a3, sizeof pos), &bad_, sizeof pos); }'
+	'} else if (!write_guest_mem(a3, &pos, sizeof pos)) {' \
+	'} else if (int64_t bad_ = 1; !write_guest_mem(a3, &bad_, sizeof pos)) {'
 mut_host gdir_zero_ret gdir \
-	$'memcpy(guest_ptr(a3, sizeof pos), &pos, sizeof pos);\n      ret = static_cast<uint64_t>(n);' \
-	$'memcpy(guest_ptr(a3, sizeof pos), &pos, sizeof pos);\n      ret = 0;'
+	$'err = EFAULT;\n    } else {\n      ret = static_cast<uint64_t>(n);' \
+	$'err = EFAULT;\n    } else {\n      ret = 0;'
 mut_lib_patch sscanf_drop_match src/stdio/vfscanf.c \
 	'if (dest) matches++;' \
 	'if (0) matches++;'

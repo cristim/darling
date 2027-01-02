@@ -57,6 +57,9 @@ int main(int argc, char **argv)
 	if (is(m, "binder")) binder();
 	if (is(m, "farptr")) write(1, (const void *)0x700000000000L, 4);
 	if (is(m, "hugeread")) read(0, (void *)0x1000, ~0ul);
+	if (is(m, "farstat")) stat("/", (void *)0x700000000000L); /* each out-pointer leaves the window */
+	if (is(m, "farpread")) pread(open("/dev/null", 0), (void *)0x700000000000L, 64, 0);
+	if (is(m, "fartz")) { long tv[2]; gettimeofday(tv, (void *)0x700000000000L); }
 	if (is(m, "ret5")) return 5; /* main returns: the start glue exits with its value */
 	if (is(m, "exit70")) _exit(70);
 	if (is(m, "exit256")) _exit(256);
@@ -157,7 +160,16 @@ int main(int argc, char **argv)
 		n += argc > 4 && open(argv[4], 1) == -1 && *__error() == 13; /* argv[4]: nine of them, past the follow limit */
 		n += argc > 5 && (d = open(argv[5], 0)) >= 3; /* argv[5]: three symlinks to a plain file stay openable */
 		n += dup2(1, 20) == 20 && chdir("/dev/fd") == 0 && open("1", 1) == -1 && *__error() == 13 && open("20", 1) == -1 && *__error() == 13; /* bare names in cwd /dev/fd */
-		fin("devfd: EACCES\n", n == 10 ? 13 : 41);
+		n += argc > 7 && chdir(argv[7]) == 0 && open(argv[6], 1) == -1 && *__error() == 13; /* argv[6]: a dangling symlink whose relative target reaches /dev/fd/77 from its own directory, opened from the deeper argv[7] */
+		n += argc > 8 && open(argv[8], 1) == -1 && *__error() == 13; /* argv[8]: nine symlinks to /dev/fd/77, past the follow limit and dangling */
+		fin("devfd: EACCES\n", n == 12 ? 13 : 41);
+	}
+	if (is(m, "devcwd")) { /* run with the harness's own cwd set to /dev/fd; argv[2]: an ordinary directory named like it, holding a file f */
+		int n = 0;
+		n += open("devcwd-new", 0x201, 0600) == -1 && *__error() == 13; /* O_WRONLY | O_CREAT: the host alone would say ENOENT */
+		n += dup2(1, 20) == 20 && open("1", 1) == -1 && *__error() == 13 && open("20", 1) == -1 && *__error() == 13;
+		n += argc > 2 && chdir(argv[2]) == 0 && open("f", 0) >= 3; /* a directory that is merely called dev/fd is not the device */
+		fin("devcwd: EACCES\n", n == 3 ? 13 : 41);
 	}
 	if (is(m, "pipefail")) { /* no descriptor slot left: pipe fails with EMFILE, carry and errno intact, and writes nothing */
 		int p[2] = { -1, -1 };

@@ -55,6 +55,14 @@ static void act_kill_nonposix(struct guest_sys *gs) { (void)guest_sys_kill(gs, g
 static void act_bad_fcntl(struct guest_sys *gs) { int fd = -1; uint64_t r = 0; (void)guest_sys_fcntl_check(gs, 1, 999999, 0, "pc", 0x1000, &fd, &r); }
 static void act_bad_ioctl(struct guest_sys *gs) { int fd = -1; (void)guest_sys_ioctl_check(gs, 1, 0x20007401u, "pc", 0x1000, &fd); }
 
+static struct { int n; uint64_t addr, len; long prot; } rec; /* what the invalidate hook saw, and gmem's state at that moment */
+static uint8_t *rec_win;
+static void rec_hook(uint64_t addr, uint64_t len)
+{
+	rec.n++; rec.addr = addr; rec.len = len;
+	rec.prot = gmem_query((uint64_t)rec_win + addr);
+}
+
 static uint8_t *setup_window(uint64_t win_size)
 {
 	void *raw = mmap(NULL, win_size + GMEM_HOST_PAGE, PROT_NONE, MAP_PRIVATE | MAP_ANON | MAP_NORESERVE, -1, 0);
@@ -77,10 +85,9 @@ int main(int argc, char **argv)
 		.win_size = win_size,
 		.use_gmem = true,
 		.allow_shared_fixed = true,
-		.mmap_next = 0x100000,
-		.mmap_hi = 0x800000,
 		.die_fn = die_test,
 	};
+	assert(guest_sys_win_init(&gs, 0x100000, 0x800000) == 0);
 
 	/* window bounds and overflow */
 	assert(guest_sys_in_window(&gs, 0, 16));
@@ -116,6 +123,32 @@ int main(int argc, char **argv)
 	assert(guest_sys_mmap(&gs, 0, 4096, 3, GS_MAP_SHARED, (int32_t)shm_fd, 0, &a) == 0);
 	assert((a & (GMEM_HOST_PAGE - 1)) == 0);
 	assert(guest_sys_close(&gs, shm_fd) == 0);
+
+	/* a dup of stdin or stdout (real files opened read-write) is never mapped shared, read-only or not; private still works */
+	{
+		char sp[PATH_MAX], chk[8] = { 0 };
+		snprintf(sp, sizeof sp, "%s/stdio.bin", scratch);
+		int sf = open(sp, O_CREAT | O_RDWR | O_TRUNC, 0600);
+		assert(sf >= 0 && ftruncate(sf, (off_t)GMEM_HOST_PAGE) == 0 && pwrite(sf, "ABCD", 4, 0) == 4);
+		int save0 = dup(0), save1 = dup(1);
+		assert(save0 >= 3 && save1 >= 3 && dup2(sf, 0) == 0 && dup2(sf, 1) == 1 && close(sf) == 0);
+		for (uint64_t src = 0; src < 2; src++) {
+			uint64_t k[3] = { 0 }, m = 0;
+			int hfd = 0;
+			assert(guest_sys_dup(&gs, src, &k[0]) == 0);
+			assert(guest_sys_dup2(&gs, src, 100 + src, &k[1]) == 0);
+			assert(guest_sys_fcntl_check(&gs, src, F_DUPFD, 10, "t", 0, &hfd, &k[2]) == 0);
+			assert(guest_sys_mmap(&gs, 0, 4096, 1, GS_MAP_SHARED, (int32_t)src, 0, &m) == EBADF); /* fd 0 to 2 themselves */
+			for (int i = 0; i < 3; i++) {
+				assert(guest_sys_mmap(&gs, 0, 4096, 1, GS_MAP_SHARED, (int32_t)k[i], 0, &m) == EACCES); /* shared read-only */
+				assert(guest_sys_mmap(&gs, 0, 4096, 3, GS_MAP_SHARED, (int32_t)k[i], 0, &m) == EACCES); /* shared read-write */
+				assert(pread(0, chk, 4, 0) == 4 && memcmp(chk, "ABCD", 4) == 0);
+			}
+			assert(guest_sys_mmap(&gs, 0, 4096, 1, GS_MAP_PRIVATE, (int32_t)k[0], 0, &m) == 0 && memcmp(win + m, "ABCD", 4) == 0);
+			for (int i = 0; i < 3; i++) assert(guest_sys_close(&gs, k[i]) == 0);
+		}
+		assert(dup2(save0, 0) == 0 && dup2(save1, 1) == 1 && close(save0) == 0 && close(save1) == 0);
+	}
 	assert(guest_sys_mmap(&gs, 0x300800, 4096, 3, GS_MAP_FIXED | GS_MAP_PRIVATE | GS_MAP_ANON, -1, 0, &a) == EINVAL);
 	assert(guest_sys_mmap(&gs, 0x300000, 4096, 3, GS_MAP_FIXED | GS_MAP_PRIVATE | GS_MAP_ANON, -1, 0, &a) == 0);
 	*(volatile uint8_t *)(win + 0x300000) = 0x5a;
@@ -123,6 +156,21 @@ int main(int argc, char **argv)
 	assert(guest_sys_ok(&gs, 0x300000, 4096, GMEM_PROT_READ) && *(volatile uint8_t *)(win + 0x300000) == 0x5a);
 	assert(guest_sys_mmap(&gs, 0x300000, 4096, 3, GS_MAP_FIXED | GS_MAP_PRIVATE | GS_MAP_ANON, -1, 0, &a) == 0);
 	assert(*(volatile uint8_t *)(win + 0x300000) == 0);
+
+	/* the invalidate hook: after the change (failed maps and late unmap errors are in unit2 below) */
+	uint64_t ia = 0;
+	rec_win = win;
+	gs.invalidate = rec_hook;
+	assert(guest_sys_mmap(&gs, 0x400000, 4096, 3, GS_MAP_FIXED | GS_MAP_PRIVATE | GS_MAP_ANON, -1, 0, &ia) == 0);
+	assert(rec.n == 1 && rec.addr == 0x400000 && rec.len == 4096 && rec.prot == 3); /* the new page was already mapped */
+	assert(guest_sys_open(&gs, shm_p, O_RDWR, 0, &shm_fd) == 0);
+	assert(guest_sys_mmap(&gs, 0x404000, 4096, 3, GS_MAP_FIXED | GS_MAP_SHARED, (int32_t)shm_fd, 0, &ia) == 0);
+	assert(guest_sys_close(&gs, shm_fd) == 0);
+	assert(guest_sys_mmap(&gs, 0x405000, 4096, 3, GS_MAP_FIXED | GS_MAP_PRIVATE | GS_MAP_ANON, -1, 0, &ia) != 0); /* part of a shared host page: unmap refused */
+	rec.n = 0;
+	assert(guest_sys_mmap(&gs, 0x404000, GMEM_HOST_PAGE, 3, GS_MAP_FIXED | GS_MAP_PRIVATE | GS_MAP_ANON, -1, 0, &ia) == 0);
+	assert(rec.n == 1 && rec.addr == 0x404000 && rec.len == GMEM_HOST_PAGE);
+	gs.invalidate = NULL;
 
 	/* disallow shared/fixed mode (ppc posture) */
 	gs.allow_shared_fixed = false;
@@ -218,9 +266,78 @@ int main(int argc, char **argv)
 EOF
 mkdir -p "$OUT/scratch"
 clang -arch arm64 -O2 -Wall -Wextra -Werror -fno-builtin -fno-stack-protector -ffreestanding -I"$MLDR" -c "$MLDR/gmem.c" -o "$OUT/gmem.o"
-clang -arch arm64 -O2 -Wall -Wextra -Werror -I"$MLDR" "$OUT/unit.c" "$MLDR/guest_sys.c" "$OUT/gmem.o" -o "$OUT/unit"
+clang -O2 -Wall -Wextra -Werror -I"$MLDR" "$OUT/unit.c" "$MLDR/guest_sys.c" "$MLDR/winalloc.c" "$OUT/gmem.o" -o "$OUT/unit"
 "$OUT/unit" "$OUT/scratch"
 echo "  ok: guest_sys.{h,c} C unit suite passed at -O2"
+# the stdio-dup check must be what refuses: without it, and with a version that refuses only writable maps, the unit dies at the named assert
+stdio_mutant() { # NAME NEW_TEXT
+	python3 -I - "$MLDR/guest_sys.c" "$OUT/gs_mut.c" "$2" <<'PY'
+import sys
+s = open(sys.argv[1]).read()
+old = "if (shared && guest_sys_shares_stdio(gs, (uint64_t)(uint32_t)fd)) return EACCES;"
+assert s.count(old) == 1
+open(sys.argv[2], "w").write(s.replace(old, sys.argv[3]))
+PY
+	clang -O2 -Wall -Wextra -Werror -I"$MLDR" "$OUT/unit.c" "$OUT/gs_mut.c" "$MLDR/winalloc.c" "$OUT/gmem.o" -o "$OUT/unit_mut"
+	local rc=0
+	"$OUT/unit_mut" "$OUT/scratch" > "$OUT/unit_mut.out" 2>&1 || rc=$?
+	[ "$rc" != 0 ] && grep -q '== EACCES' "$OUT/unit_mut.out" || fail "stdio mutant '$1' was not caught at the EACCES check (rc=$rc)"
+	echo "  ok: mutant '$1' dies at: $(grep -o 'Assertion failed: ([^)]*' "$OUT/unit_mut.out" | head -1 | cut -c1-90)"
+}
+stdio_mutant "stdio shared-map check dropped" ""
+stdio_mutant "only writable shared maps refused" "if (shared && (prot & 2) && guest_sys_shares_stdio(gs, (uint64_t)(uint32_t)fd)) return EACCES;"
+# gmem_map and gmem_unmap are renamed for guest_sys.c and unit2.c only, so unit2 can fail the map after the fixed-map unmap, and make the unmap report GMEM_EIO after it unmapped
+cat > "$OUT/unit2.c" <<'EOF'
+#include "guest_sys.h"
+#include "gmem.h"
+
+#include <assert.h>
+#include <errno.h>
+#include <sys/mman.h>
+
+#undef gmem_map
+extern long gmem_map(uint64_t addr, uint64_t len, unsigned prot, unsigned flags, long fd, long off);
+#undef gmem_unmap
+extern long gmem_unmap(uint64_t addr, uint64_t len);
+static int fail_map, late_eio;
+long fake_gmem_unmap(uint64_t addr, uint64_t len)
+{
+	long r = gmem_unmap(addr, len);
+	return late_eio && r == 0 ? GMEM_EIO : r; /* what gmem.c returns when the host fails it after the change */
+}
+long fake_gmem_map(uint64_t addr, uint64_t len, unsigned prot, unsigned flags, long fd, long off)
+{
+	return fail_map ? -ENOMEM : gmem_map(addr, len, prot, flags, fd, off);
+}
+
+static uint8_t *win;
+static struct { int n; long prot; } rec;
+static void hook(uint64_t addr, uint64_t len) { (void)len; rec.n++; rec.prot = gmem_query((uint64_t)win + addr); }
+
+int main(void)
+{
+	const uint64_t win_size = 16ull << 20;
+	void *raw = mmap(NULL, win_size + GMEM_HOST_PAGE, PROT_NONE, MAP_PRIVATE | MAP_ANON | MAP_NORESERVE, -1, 0);
+	assert(raw != MAP_FAILED);
+	win = (uint8_t *)(((uintptr_t)raw + GMEM_HOST_PAGE - 1) & ~(GMEM_HOST_PAGE - 1));
+	assert(munmap(win, win_size) == 0 && gmem_init((uint64_t)win, win_size) == 0);
+	struct guest_sys gs = { .win = win, .win_size = win_size, .use_gmem = true, .allow_shared_fixed = true, .invalidate = hook };
+	assert(guest_sys_win_init(&gs, 0x100000, 0x800000) == 0);
+	uint64_t a = 0;
+	assert(guest_sys_mmap(&gs, 0x400000, 4096, 3, GS_MAP_FIXED | GS_MAP_PRIVATE | GS_MAP_ANON, -1, 0, &a) == 0);
+	rec.n = 0;
+	fail_map = 1;
+	assert(guest_sys_mmap(&gs, 0x400000, 4096, 3, GS_MAP_FIXED | GS_MAP_PRIVATE | GS_MAP_ANON, -1, 0, &a) == ENOMEM);
+	assert(rec.n == 1 && rec.prot < 0); /* the old page is gone, so the hook ran after the unmap although the new map failed */
+	fail_map = 0; late_eio = 1; rec.n = 0;
+	assert(guest_sys_mmap(&gs, 0x400000, 4096, 3, GS_MAP_FIXED | GS_MAP_PRIVATE | GS_MAP_ANON, -1, 0, &a) == 0);
+	assert(rec.n == 1 && rec.prot == 3); /* an unmap that reported GMEM_EIO after it unmapped must still invalidate */
+	return 0;
+}
+EOF
+clang -O2 -Wall -Wextra -Werror -I"$MLDR" -Dgmem_map=fake_gmem_map -Dgmem_unmap=fake_gmem_unmap "$OUT/unit2.c" "$MLDR/guest_sys.c" "$MLDR/winalloc.c" "$OUT/gmem.o" -o "$OUT/unit2"
+"$OUT/unit2"
+echo "  ok: the invalidate hook runs after a failed replacement map and after an unmap error that followed the unmap"
 
 echo "== 2. tests/mldr/macos/regions.py unit tests"
 python3 -I - "$HERE/regions.py" "$HERE/x86guest/regions.py" "$HERE/ppcguest/regions.py" "$OUT/reg" <<'PY'
@@ -298,6 +415,7 @@ echo "== 3. Cross-harness single-mutation proof (one edit in guest_sys.c breaks 
 MUT_MLDR="$OUT/mut_mldr"
 rm -rf "$MUT_MLDR"; mkdir -p "$MUT_MLDR"
 cp "$MLDR"/*.c "$MLDR"/*.h "$MUT_MLDR/"
+cp -R "$MLDR/host" "$MUT_MLDR/"
 python3 -I - "$MUT_MLDR/guest_sys.c" <<'PY'
 import sys
 p = sys.argv[1]
@@ -335,7 +453,8 @@ if [ -n "${PPC_OUT:-}" ] && [ -x "$PPC_OUT/build/ppcg_host" ] && [ -x "$PPC_PREF
 	ran=$((ran + 1))
 	PL="$OUT/ppclib"; rm -rf "$PL"; mkdir -p "$PL"
 	"$PPC_PREFIX/bin/$T-as" -arch ppc -o "$PL/libsystem.o" "$HERE/ppcguest/libsystem_ppc.s"
-	"$PPC_PREFIX/bin/$T-ld" -arch ppc -macosx_version_min 10.6 -dylib -install_name /usr/lib/libSystem.B.dylib -o "$PL/libSystem.B.dylib" "$PL/libsystem.o"
+	"$PPC_PREFIX/bin/$T-as" -arch ppc -o "$PL/libsystem_exit.o" "$HERE/ppcguest/libsystem_exit_ppc.s"
+	"$PPC_PREFIX/bin/$T-ld" -arch ppc -macosx_version_min 10.6 -dylib -install_name /usr/lib/libSystem.B.dylib -o "$PL/libSystem.B.dylib" "$PL/libsystem.o" "$PL/libsystem_exit.o"
 	"$PPC_PREFIX/bin/$T-as" -arch ppc -o "$OUT/ppc_crt.o" "$HERE/ppcguest/crt_ppc.s"
 	"$PPC_PREFIX/bin/$T-gcc" -c -O2 -Wall -Werror -ffreestanding -fno-builtin -fno-stack-protector -I"$HERE/ppcguest" "$HERE/ppcguest/neg.c" -o "$OUT/ppc_neg.o"
 	"$PPC_PREFIX/bin/$T-ld" -arch ppc -macosx_version_min 10.6 -e start -pagezero_size 0x4000 -o "$OUT/ppc_neg" "$OUT/ppc_crt.o" "$OUT/ppc_neg.o" "$PL/libSystem.B.dylib"

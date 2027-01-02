@@ -32,6 +32,7 @@ build_mldr() { # MLDR_DIR OUT_OBJ_DIR
 			-I"$mdir" -I"$REPO/src/startup/mldr" -c "$mdir/$f.c" -o "$odir/$f.o"
 	done
 	clang -arch arm64 -O2 -Wall -Wextra -Werror -I"$mdir" -c "$mdir/guest_sys.c" -o "$odir/guest_sys.o"
+	clang -O2 -Wall -Wextra -Werror -I"$mdir" -c "$mdir/winalloc.c" -o "$odir/winalloc.o"
 }
 
 build_host() { # MLDR_DIR HOST_SRC OUT_OBJ_DIR OUT_BIN [REUSE_OBJS]
@@ -42,7 +43,7 @@ build_host() { # MLDR_DIR HOST_SRC OUT_OBJ_DIR OUT_BIN [REUSE_OBJS]
 	# shellcheck disable=SC2086
 	eval c++ "$FLAGS" -I'"$FEX_DIR"' -I'"$mdir"' -Wno-unused-parameter -fno-color-diagnostics \
 		-o '"$hbin"' '"$hsrc"' '"$odir/macho_map.o"' '"$odir/gmem.o"' \
-		'"$odir/binder.o"' '"$odir/guest_sys.o"' $LIBS 2>"$hbin.log" || { tail -30 "$hbin.log"; return 1; }
+		'"$odir/binder.o"' '"$odir/guest_sys.o"' '"$odir/winalloc.o"' $LIBS 2>"$hbin.log" || { tail -30 "$hbin.log"; return 1; }
 	codesign -s - -f "$hbin" 2>/dev/null
 }
 
@@ -90,8 +91,6 @@ int main(void)
 		.win_size = win_size,
 		.use_gmem = true,
 		.allow_shared_fixed = true,
-		.mmap_next = 0x100000,
-		.mmap_hi = 0x800000,
 		.die_fn = die_test,
 	};
 	char buf[64];
@@ -129,7 +128,7 @@ int main(void)
 	return 0;
 }
 EOF
-clang -arch arm64 -O2 -Wall -Wextra -Werror -I"$MLDR" "$OUT/path_unit.c" "$MLDR/guest_sys.c" "$HOST_OUT/gmem.o" -o "$OUT/path_unit"
+clang -O2 -Wall -Wextra -Werror -I"$MLDR" "$OUT/path_unit.c" "$MLDR/guest_sys.c" "$MLDR/winalloc.c" "$HOST_OUT/gmem.o" -o "$OUT/path_unit"
 "$OUT/path_unit"
 echo "  ok: guest_sys_path() window bounds and guest_sys_opens_dev_fd() bypass checks passed"
 
@@ -191,6 +190,8 @@ static uint64_t call_nr(const char *op, const char *p1, const char *p2)
 	else if (streq(op, "access")) r = bsd_call(33, g1, 0, 0, &cf);
 	else if (streq(op, "chdir")) r = bsd_call(12, g1, 0, 0, &cf);
 	else if (streq(op, "rename")) r = bsd_call(128, g1, g2, 0, &cf);
+	else if (streq(op, "open")) r = bsd_call(5, g1, 0, 0, &cf);
+	else if (streq(op, "openat")) r = bsd_call(463, (uint64_t)-2, g1, 0, &cf);
 	else return 99;
 	return cf ? (uint64_t)r : 0;
 }
@@ -198,6 +199,13 @@ static uint64_t call_nr(const char *op, const char *p1, const char *p2)
 int main(int argc, char **argv)
 {
 	if (argc < 2) return 98;
+	if (streq(argv[1], "cwd")) { /* cwd OP ...: run OP from the working directory /dev/fd */
+		uint64_t cf = 0;
+		bsd_call(12, (uint64_t)(uintptr_t)"/dev/fd", 0, 0, &cf);
+		if (cf) return 97;
+		argv++;
+		argc--;
+	}
 	const char *p1 = argc >= 3 ? argv[2] : "";
 	const char *p2 = argc >= 4 ? argv[3] : "";
 	return (int)call_nr(argv[1], p1, p2);
@@ -271,6 +279,25 @@ run_case "$HOST" 0 rename "$REN_A" "$REN_B"
 [ -f "$REN_B" ] && [ ! -e "$REN_A" ] || fail "benign rename did not move file"
 echo "  ok: /dev/fd, /dev/fd/, /dev/fd/0, /dev/fd/0/, /dev/fd/0/target.txt, and symlink->/dev/fd/0 rejected with EACCES (13); benign paths succeeded"
 
+DEVFD_DIR="$SCR/link_devfd_dir"
+rm -f "$DEVFD_DIR"
+ln -s /dev/fd "$DEVFD_DIR"
+dir_case() { # BIN EXPECT_RC ARGS...: run_case with a directory as descriptor 0
+	local bin="$1" want="$2" rc=0
+	shift 2
+	perl -e 'alarm 20; exec @ARGV' "$bin" "$OUT/guest" "$@" < "$SCR" >"$OUT/case.out" 2>"$OUT/case.err" || rc=$?
+	[ "$rc" = "$want" ] || fail "$*: got rc=$rc want $want: $(tail -5 "$OUT/case.err")"
+}
+echo "== chdir: /dev/fd itself, nothing below it, and no bare name from there"
+for p in /dev/fd /dev/fd/ /dev/./fd "$DEVFD_DIR"; do dir_case "$HOST" 0 chdir "$p"; done
+dir_case "$HOST" 0 cwd chdir .
+for p in /dev/fd/0 /dev/fd/0/ /dev/fd/0/. "$DEVFD_DIR/0" "$DEVFD_LINK"; do dir_case "$HOST" 13 chdir "$p"; done
+dir_case "$HOST" 13 cwd chdir 0
+for op in open openat access unlink rmdir mkdir stat lstat readlink utimes; do dir_case "$HOST" 13 cwd "$op" 0; done
+dir_case "$HOST" 13 cwd rename 0 "$SCR/moved"
+dir_case "$HOST" 13 cwd rename "$TARGET" moved
+echo "  ok: chdir enters /dev/fd by any of its names; below it and for bare names there, EACCES (13)"
+
 echo "== 6. mutation probes"
 rm -rf "$MUT_ROOT"
 mkdir -p "$MUT_ROOT"
@@ -330,6 +357,22 @@ for p in /dev/fd /dev/fd/0/; do
 	{ [ "$rc" != 13 ] && [ "$rc" != 70 ] && [ "$rc" -lt 126 ]; } || fail "mutation devfd_dir_prefix ($p) was NOT cleanly caught (rc=$rc)"
 	echo "  ok: mutation 'devfd_dir_prefix' caught (stat $p rc=$rc)"
 done
+
+# The chdir guard removed (macOS then answers ENOTDIR for a directory descriptor), and as it was before (no way into
+# /dev/fd itself): each turns one row red
+chdir_mut() { # NAME OLD NEW EXPECT_RC ARGS...
+	local name="$1" old="$2" new="$3" want="$4" mdir="$MUT_ROOT/mut_$1"
+	shift 4
+	mkdir -p "$mdir"
+	cp "$MLDR"/*.c "$MLDR"/*.h "$mdir/"
+	cp -R "$MLDR/host" "$mdir/host"
+	mutate_file "$MLDR/guest_sys.c" "$mdir/guest_sys.c" "$old" "$new"
+	build_host "$mdir" "$FEX_DIR/fex_host.cpp" "$mdir/obj" "$mdir/fex_host" || fail "mutation $name build failed"
+	dir_case "$mdir/fex_host" "$want" "$@"
+	echo "  ok: mutation '$name' caught ($* rc=$want)"
+}
+chdir_mut chdir_unguarded 'if (!itself && guest_sys_opens_dev_fd(path, AT_FDCWD, 0)) return EACCES;' '(void)itself;' 20 cwd chdir 0
+chdir_mut chdir_never_devfd 'if (!itself && guest_sys_opens_dev_fd' '(void)itself; if (guest_sys_opens_dev_fd' 13 chdir /dev/fd
 
 # Mutations C-H: remove guest_sys_opens_dev_fd checks in fex_host.cpp (reuse $HOST_OUT/*.o)
 check_fex_mut() { # NAME OLD NEW OP P1 [P2]

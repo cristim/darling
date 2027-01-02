@@ -22,6 +22,8 @@ UNPROBED = [
     "libsystem sched_yield: eax zeroed after the trap: the harness already returns 0 there",
     "harness: HalfBarrier unaligned handler type vs NonAtomic: both resume correctly on one thread, only cross-thread ordering of backpatched code differs",
     "harness: getuid/geteuid/getgid/getegid/getppid swapped with each other: the values are equal on the test host or only range-checked",
+    "harness: the hook skipped after a gmem_unmap that returned an error (gmem can fail after it unmapped): no guest can make gmem_unmap fail late; guest_sys_run's unit2 injects it",
+    "harness: fex_invalidate without the unique code-invalidation lock: FEX asserts it only in debug builds, and one guest thread cannot race itself",
 ]
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -62,12 +64,10 @@ M = _nums() + [
  ("binder: rebase skipped for the x86_64 row", "binder", "if (img->rebase_size) rebase(img);", "if (img->rebase_size && !img->arch->guest_mem) rebase(img);"),
  ("binder: ignores the guest window base", "binder", "(uint8_t *)(img->host_base + s->vmaddr + off)", "(uint8_t *)(s->vmaddr + off)"),
  ("binder: failure exits 1, not the harness status", "binder", "sys_exit(macho_die_status);", "sys_exit(1);"),
- ("harness: misaligned JIT access not handled", "host", "sig == SIGBUS && si->si_code == BUS_ADRALN", "false && si->si_code == BUS_ADRALN"),
- ("harness: misaligned JIT access resumes past the retry", "host", "__ss.__pc = pc + *skip;", "__ss.__pc = pc + 4;"),
- ("harness: misaligned handler reads GPRs from x1", "host", "&ctx->uc_mcontext->__ss.__x[0]", "&ctx->uc_mcontext->__ss.__x[1]"),
- ("harness: misaligned handler retries plain loads and stores", "host", "!is_plain_ldst(*reinterpret_cast<const uint32_t*>(pc))", "true"),
- ("harness: misaligned handler also for faults outside JIT code", "host", "if ((sig == SIGSEGV || sig == SIGBUS) && g_ctx && g_ctx->IsAddressInCodeBuffer(g_thread, pc)) {", "if (sig == SIGSEGV || sig == SIGBUS) {"),
- ("harness: faults inside the emulation stay blocked", "host", " | SA_NODEFER", ""),
+ ("harness: misaligned JIT access not handled", "host", "if (ha_fault_status(ctx) == HA_FAULT_ALIGN) {", "if (false) {"),
+ ("harness: misaligned JIT access resumes past the retry", "host", "ha_fault_set_pc(uc, pc + *skip);", "ha_fault_set_pc(uc, pc + 4);"),
+ ("harness: misaligned handler reads GPRs from x1", "host", "pc, ha_fault_gprs(uc));", "pc, ha_fault_gprs(uc) + 1);"),
+ ("harness: misaligned handler takes every fault", "host", "if (ha_fault_status(ctx) == HA_FAULT_ALIGN) {", "if (true) {"),
  ("harness: error does not set CF", "host", "set_carry(r.err != 0);", "set_carry(false);"),
  ("harness: errno not returned in rax", "host", "= r.err ? static_cast<uint64_t>(r.err) : r.ret;", "= r.err ? 0 : r.ret;"),
  ("harness: 4th argument from rcx, not r10", "host", "s.gregs[FEXCore::X86State::REG_R10]", "s.gregs[FEXCore::X86State::REG_RCX]"),
@@ -78,13 +78,16 @@ M = _nums() + [
  ("harness: lseek ignores whence", "host", "lseek(fd, static_cast<off_t>(a1), static_cast<int>(a2))", "lseek(fd, static_cast<off_t>(a1), 0)"),
  ("harness: W+X mmap allowed", "gsys", "\tif ((prot & 2) && (prot & 4)) return EACCES;\n", ""),
  ("harness: mmap flags unchecked", "gsys", "(flags & ~(kinds | GS_MAP_FIXED | GS_MAP_ANON)) || ", ""),
- ("harness: mmap area never advances", "gsys", "\t\tgs->mmap_next = at + rlen;\n", ""),
+ ("harness: win_alloc result discarded", "gsys", '\t\tif (win_alloc(rlen, unit, WIN_OWNER_GUEST, &at) != 0) {\n', '\t\tif (win_alloc(rlen, unit, WIN_OWNER_GUEST, &(uint64_t){ 0 }) != 0) {\n'),
+ ("harness: munmap without win_free", "gsys", "\t\twin_free(addr, rlen, GS_OWNER_DYING);\n", ""),
+ ("harness: every page counts as executable", "host", "    return {page, q > 0 ? GMEM_PAGE : 0, true}; // gmem never passes X: any readable page runs", "    return {0, g_win_size, true};"),
+ ("harness: fixed map without win_reserve", "gsys", "int wr = win_reserve(at, rlen, WIN_OWNER_GUEST);", "int wr = 0;"),
  ("harness: mprotect is a no-op", "host", "long r = gmem_protect(reinterpret_cast<uint64_t>(g_win) + a0, plen, static_cast<unsigned>(a2 & 3) | (a2 & 4 ? GMEM_PROT_READ : 0));", "long r = 0;"),
  ("harness: shared maps not 16K aligned", "gsys", "\tuint64_t unit = shared ? GMEM_HOST_PAGE : GMEM_PAGE;\n", "\tuint64_t unit = GMEM_PAGE;\n"),
- ("harness: MAP_FIXED does not replace the old page", "gsys", "\t\tgmem_unmap((uint64_t)gs->win + at, rlen);\n", ""),
+ ("harness: MAP_FIXED does not replace the old page", "gsys", '\t\tlong ur = wr ? 0 : gmem_unmap((uint64_t)gs->win + at, rlen); /* it can fail after it unmapped, so the hook runs either way */\n', "\t\tlong ur = 0;\n"),
  ("harness: MAP_FIXED validates the offset after unmapping", "gsys", "\tif (!(flags & GS_MAP_ANON) && (off < 0 || (off & (int64_t)(unit - 1)))) return EINVAL;\n", ""),
- ("harness: MAP_FIXED unmaps before checking the fd", "gsys", "\t\tif (!S_ISREG(st.st_mode)) return ENODEV;\n\t\tif ((fl & O_ACCMODE) == O_WRONLY || (shared && (prot & 2) && (fl & O_ACCMODE) != O_RDWR)) return EACCES;\n", ""),
- ("harness: zero-length write checks the pointer", "host", "    if (!a2) n = 0;\n    else if (!guest_ok(a1, a2, GMEM_PROT_READ)) { n = -1; errno = EFAULT; }\n    else { GuestMemAccess ma(a1, a2); n = write(", "    if (!guest_ok(a1, a2, GMEM_PROT_READ)) { n = -1; errno = EFAULT; }\n    else { GuestMemAccess ma(a1, a2); n = write("),
+ ("harness: MAP_FIXED unmaps before checking the fd", "gsys", "\t\tif (!S_ISREG(st.st_mode)) return ENODEV;\n\t\t/* a dup of stdin or stdout can be a file the guest may use in one direction only: a shared map reads and, after\n\t\t * mprotect, writes it whatever prot says */\n\t\tif (shared && guest_sys_shares_stdio(gs, (uint64_t)(uint32_t)fd)) return EACCES;\n\t\tif ((fl & O_ACCMODE) == O_WRONLY || (shared && (prot & 2) && (fl & O_ACCMODE) != O_RDWR)) return EACCES;\n", ""),
+ ("harness: zero-length write checks the pointer", "host", "    if (!a2) n = 0;\n    else if (!guest_ok(a1, a2, GMEM_PROT_READ)) { n = -1; errno = EFAULT; }\n    else {\n      GuestMemAccess ma(a1, a2, GMEM_PROT_READ);", "    if (!guest_ok(a1, a2, GMEM_PROT_READ)) { n = -1; errno = EFAULT; }\n    else {\n      GuestMemAccess ma(a1, a2, GMEM_PROT_READ);"),
  ("harness: mprotect length 0 fails", "host", "      if (!plen) break;\n", ""),
  ("harness: mprotect length not rounded", "host", "const uint64_t plen = (a1 + GMEM_PAGE - 1) & ~(GMEM_PAGE - 1);", "const uint64_t plen = a1;"),
  ("harness: --alarm accepts 0", "host", "|| v == 0 || v > 3600", "|| v > 3600"),
@@ -114,11 +117,11 @@ M = _nums() + [
  ("libsystem: getcwd copies nothing", "asm", "movb %al, (%rbx,%rdx)", "nop"),
  ("libsystem: getcwd EINVAL errno", "asm", "Lgetcwd_inval:\n\tmovl $22, %eax", "Lgetcwd_inval:\n\tmovl $12, %eax"),
  ("harness: kill signals any pid", "gsys", "\tif (sig != 0 && pid != getpid()) return EPERM;\n", ""),
- ("harness: kill ignores the POSIX flag", "gsys", "if (posix != 1) {", "if (0) {"),
+ ("harness: kill ignores the POSIX flag", "gsys", "if (posix != 1) {", "if ((void)posix, 0) {"),
  ("harness: kill signal range unchecked", "gsys", "\tif (sig < 0 || sig >= 32) return EINVAL;\n", ""),
  ("harness: dup2 replaces any host fd", "gsys", " || (!gs->fds[to] && fcntl((int)to, F_GETFD) != -1)", ""),
  ("harness: dup2 result not recorded", "gsys", "\tgs->fds[to] = true;\n\tgs->stdio_dup[to] = alias;\n", "\tgs->stdio_dup[to] = alias;\n"),
- ("harness: any ioctl forwarded", "gsys", "if (cmd != GS_FIONREAD && cmd != GS_FIONBIO && cmd != GS_FIOCLEX && cmd != GS_FIONCLEX && cmd != GS_TIOCGWINSZ) {", "if (0) {"),
+ ("harness: any ioctl forwarded", "gsys", "if (cmd != GS_FIONREAD && cmd != GS_FIONBIO && cmd != GS_FIOCLEX && cmd != GS_FIONCLEX &&\n\t    cmd != GS_TIOCGWINSZ && cmd != GS_TIOCGETA_32 && cmd != GS_TIOCGETA_64) {", "if (0) {"),
  ("harness: any fcntl command forwarded", "gsys", "if (cmd != F_DUPFD && cmd != F_DUPFD_CLOEXEC && cmd != F_GETFD && cmd != F_SETFD && cmd != F_GETFL && cmd != F_SETFL && cmd != F_GETPATH) {", "if (0) {"),
  ("harness: gettimeofday third argument ignored", "host", "if (a2) die(\"unsupported guest gettimeofday", "if (false) die(\"unsupported guest gettimeofday"),
  ("harness: stat range unchecked", "host", "  if (!guest_ok(g, sizeof st, GMEM_PROT_WRITE)) return EFAULT;\n", ""),
@@ -129,28 +132,39 @@ M = _nums() + [
  ("harness: pipe second fd not recorded", "gsys", "if ((err = guest_sys_own_fd(gs, p[1], r1))) {", "if ((*r1 = (uint64_t)p[1], err = 0)) {"),
  ("harness: pipe second fd not returned in rdx", "host", "    if (!r.err && nr == (kBsdClass | kSysPipe)) s.gregs[FEXCore::X86State::REG_RDX] = r.ret2;\n", ""),
  ("harness: openat directory fd not checked", "gsys", "(dirfd = guest_sys_host_fd(gs, (uint32_t)dirfd_arg, 0)) < 0", "(dirfd = (int32_t)dirfd_arg) < -9999"),
- ("harness: openat mode read from the flags", "gsys", "int fd = openat(dirfd, path, flags, (mode_t)mode);", "int fd = openat(dirfd, path, flags, (mode_t)flags);"),
+ ("harness: openat mode read from the flags", "gsys", "int fd = openat(dirfd, path, flags, (mode_t)mode);", "int fd = openat(dirfd, path, flags, (mode_t)flags); (void)mode;"),
  ("harness: access mode ignored", "host", "access(path, static_cast<int>(a1))", "access(path, 0)"),
  ("harness: fstat checks no fd", "host", "      if ((fd = host_fd(fdarg(a0), 7)) < 0) {\n        err = EBADF;\n        break;\n      }\n      if (fstat(", "      fd = static_cast<int>(a0);\n      if (fstat("),
  ("harness: tz written without a range check", "host", "(a1 && !guest_ok(a1, sizeof tz, GMEM_PROT_WRITE))", "false"),
- ("harness: dup of a stdio fd not tracked", "gsys", "\tif (!err) gs->stdio_dup[fd] = alias;\n", ""),
- ("harness: dup2 of a stdio fd not tracked", "gsys", "\tgs->stdio_dup[to] = alias;\n\t*ret = to;", "\t*ret = to;"),
- ("harness: F_DUPFD of a stdio fd not tracked", "gsys", "\t\tif (!err) gs->stdio_dup[r] = alias;\n", ""),
+ ("harness: dup of a stdio fd not tracked", "gsys", "\tif (!err) gs->stdio_dup[fd] = alias;\n", "\t(void)alias;\n"),
+ ("harness: dup2 of a stdio fd not tracked", "gsys", "\tgs->stdio_dup[to] = alias;\n\t*ret = to;", "\t(void)alias;\n\t*ret = to;"),
+ ("harness: F_DUPFD of a stdio fd not tracked", "gsys", "\t\tif (!err) gs->stdio_dup[r] = alias;\n", "\t\t(void)alias;\n"),
  ("harness: FIONBIO allowed on stdio", "gsys", " || (cmd == GS_FIONBIO && guest_sys_shares_stdio(gs, a))", ""),
  ("harness: F_SETFL allowed on stdio dups", "gsys", " || (cmd == F_SETFL && guest_sys_shares_stdio(gs, a))", ""),
- ("harness: only fd 0 to 2 count as stdio", "gsys", "return fd < 3 || (fd < sizeof gs->stdio_dup && gs->stdio_dup[fd]);", "return fd < 3;"),
+ ("harness: only fd 0 to 2 count as stdio", "gsys", "return fd < 3 || (fd < sizeof gs->stdio_dup && gs->stdio_dup[fd]);", "return (void)gs, fd < 3;"),
  ("harness: open of /dev/fd entries allowed", "gsys", "if (guest_sys_opens_dev_fd(path, AT_FDCWD, 0)) return EACCES;", "if (0) return EACCES;"),
  ("harness: openat of /dev/fd entries allowed", "gsys", "if (guest_sys_opens_dev_fd(path, dirfd, 0)) return EACCES;", "if (0) return EACCES;"),
  ("harness: /dev/fd symlinks not followed", "gsys", "\tconst ssize_t n = readlink(full, link, sizeof link - 1);", "\tconst ssize_t n = -1;"),
  ("harness: /dev/fd symlink depth limit 1", "gsys", "\tif (depth >= 8) return true;", "\tif (depth >= 1) return true;"),
  ("harness: /dev/fd symlink chain too long fails open", "gsys", "\tif (depth >= 8) return true;", "\tif (depth >= 8) return false;"),
- ("harness: bare name checked as a full path, not in the cwd", "gsys", 'dlen ? full : "."', 'full'),
- ("harness: relative symlink target taken from the cwd", "gsys", 'else snprintf(tgt, sizeof tgt, "%.*s%s", dlen, full, link);', 'else snprintf(tgt, sizeof tgt, "%s", link);'),
+ ("harness: relative symlink target taken from the cwd", "gsys", 'else snprintf(tgt, sizeof tgt, "%.*s%s", dlen, full, link);', 'else snprintf(tgt, sizeof tgt, "%.*s%s", dlen * 0, full, link);'),
  ("harness: directory fd not joined to the path", "gsys", 'snprintf(full, sizeof full, "%s/%s", dir, path);', 'snprintf(full, sizeof full, "%s", path);'),
  ("harness: FIOCLEX allowed on stdio", "gsys", "cmd == GS_FIOCLEX || cmd == GS_FIONCLEX ? 0 : 7", "7"),
  ("libsystem: pipe carry ignored", "asm", "\tpopq %rcx\n\tjc Lseterr\n", "\tpopq %rcx\n"),
  ("libsystem: getcwd copies one byte too many", "asm", "\tcmpq %rcx, %rdx\n\tjb 3b\n", "\tcmpq %rcx, %rdx\n\tjbe 3b\n"),
  ("harness: dependency check accepts any name", "host", '|| !g_libsystem) die("no mapping', '&& 0) die("no mapping'),
+ # invalidation of translated code (stale.c)
+ ("harness: MAP_FIXED replacement not invalidated", "gsys", '\t\tguest_sys_invalidate(gs, at, rlen); /* also when the new map failed: the old pages may be gone */\n', ""),
+ ("harness: mprotect not invalidated", "host", "      if (r >= 0 || r == GMEM_EIO) guest_sys_invalidate(&g_sys, a0, plen); // any change, also a half-done one: FEX runs non-executable pages too\n", ""),
+ ("harness: mprotect invalidates only when X is requested", "host", "      if (r >= 0 || r == GMEM_EIO) guest_sys_invalidate(&g_sys, a0, plen);", "      if ((r >= 0 || r == GMEM_EIO) && (a2 & 4)) guest_sys_invalidate(&g_sys, a0, plen);"),
+ ("harness: mprotect invalidates only when W is requested", "host", "      if (r >= 0 || r == GMEM_EIO) guest_sys_invalidate(&g_sys, a0, plen);", "      if ((r >= 0 || r == GMEM_EIO) && (a2 & 2)) guest_sys_invalidate(&g_sys, a0, plen);"),
+ ("harness: munmap not invalidated", "gsys", '\tguest_sys_invalidate(gs, addr, rlen); /* whatever r is: gmem can fail after it unmapped */\n', ""),
+ ("harness: only the first page invalidated", "host", "  g_ctx->InvalidateCodeBuffersCodeRange(lo, hi - lo);\n  g_ctx->InvalidateThreadCachedCodeRange(g_thread, lo, hi - lo);", "  g_ctx->InvalidateCodeBuffersCodeRange(lo, GMEM_PAGE);\n  g_ctx->InvalidateThreadCachedCodeRange(g_thread, lo, GMEM_PAGE);"),
+ ("harness: invalidate hook not installed", "host", "  g_sys.invalidate = fex_invalidate;\n", ""),
+ ("harness: cwd /dev/fd not checked for a bare name", "gsys", "\tif (full[0] != '/' && realpath(\".\", res) && is_dev_fd_path(res)) return true;\n", ""),
+ # code on writable pages (stale.c G and H)
+ ("harness: writable pages not validated", "host", "      if (q > 0 && (q & GMEM_PROT_WRITE)) return true;\n", ""),
+ ("harness: validation failure does not drop the translation", "host", "override { fex_invalidate(Start, Length); }", "override {}"),
 ]
 
 def run(edits, out):
@@ -159,6 +173,7 @@ def run(edits, out):
         src[key] = src[key].replace(old, new)
     d = os.path.join(out, "src")
     shutil.copytree(MLDR, os.path.join(d, "mldr"), ignore=lambda d, names: [n for n in names if os.path.isdir(os.path.join(d, n))])
+    shutil.copy(os.path.join(FEXD, "fex_mem_emu.h"), d)  # fex_host.cpp includes it
     shutil.copytree(os.path.join(MLDR, "host"), os.path.join(d, "mldr", "host"))  # seam headers
     shutil.copytree(LIBSYS, os.path.join(d, "libsystem"))
     paths = {"host": os.path.join(d, "fex_host.cpp"), "asm": os.path.join(d, "libsystem", "libsystem_x86_64.s"),
@@ -175,8 +190,9 @@ def run(edits, out):
 def main():
     texts = {k: open(p).read() for k, p in FILES.items()}
     tmp = tempfile.mkdtemp(prefix="x86guest_probes_")
-    survivors, bad = [], []
+    survivors, bad, ran = [], [], 0
     for name, key, old, new in M: # every pattern must be unique before the first (slow) run
+        if os.environ.get("PROBE_ONLY") and not any(t in name for t in os.environ["PROBE_ONLY"].split("|")): continue # skipped mutants are neither checked nor counted
         if texts[key].count(old) != 1:
             print("BAD PROBE %-48s pattern occurs %d times" % (name, texts[key].count(old))); return 2
     try:
@@ -185,6 +201,7 @@ def main():
             print("baseline FAILED", tail); return 1
         for i, (name, key, old, new) in enumerate(M):
             if os.environ.get("PROBE_ONLY") and not any(t in name for t in os.environ["PROBE_ONLY"].split("|")): continue # a subset, by name substrings joined with |
+            ran += 1
             n = texts[key].count(old)
             if n != 1:
                 print("BAD PROBE %-48s pattern occurs %d times" % (name, n)); return 2
@@ -198,7 +215,7 @@ def main():
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
     print("unprobed:", *UNPROBED, sep="\n  ")
-    print("%d mutants, %d caught, %d survived, %d not caught by a check" % (len(M), len(M) - len(survivors) - len(bad), len(survivors), len(bad)))
+    print("%d of %d mutants run, %d caught, %d survived, %d not caught by a check" % (ran, len(M), ran - len(survivors) - len(bad), len(survivors), len(bad)))
     return 1 if survivors or bad else 0
 
 sys.exit(main())

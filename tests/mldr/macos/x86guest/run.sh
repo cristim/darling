@@ -34,7 +34,7 @@ mkdir -p "$L/tbdb"; sed 's/symbols: *\[/symbols:         [ _dyld_stub_bindX,/' "
 sed 's#/usr/lib/libSystem.B.dylib#/usr/lib/libother.dylib#' "$L/tbd/libSystem.tbd" > "$L/tbd/libother.tbd"
 CF=(-arch x86_64 -O1 -fno-stack-protector -ffreestanding -fno-builtin -nostdlib -Wl,-e,_main -Wl,-no_fixup_chains -Wl,-bind_at_load)
 G="$OUT/g"; rm -rf "$G"; mkdir -p "$G"
-for g in hello:"$HERE/../libsystem_hello.c" io:"$HERE/io.c" neg:"$HERE/neg.c" unalign:"$HERE/unalign.c"; do
+for g in hello:"$HERE/../libsystem_hello.c" io:"$HERE/io.c" neg:"$HERE/neg.c" unalign:"$HERE/unalign.c" stale:"$HERE/../stale.c" winloop:"$HERE/../winloop.c" fixedwalk:"$HERE/../fixedwalk.c"; do
 	clang "${CF[@]}" -Wl,-headerpad,0x1000 -L"$L/tbd$([ "${g%%:*}" = neg ] && echo b)" -lSystem "${g#*:}" -o "$G/${g%%:*}"
 done
 clang "${CF[@]}" -L"$L/tbd" -lother "$HERE/../libsystem_hello.c" -o "$G/hello_other"
@@ -93,6 +93,24 @@ head -c 65536 /dev/zero > "$OUT/ua.bin"
 run "$G/unalign" "$OUT/ua.bin"
 { [ "$rc" = 0 ] && grep -qx 'unalign: ok' "$OUT/o.err"; } || fail "unalign rc=$rc: $(tail -2 "$OUT/o.err")"
 echo "  ok: the JIT's atomic stores and loads that fault on a misaligned address are emulated; the guest reads back every value"
+
+echo "== translated code the guest replaces, rewrites or takes away: the new bytes must run, not the old translation"
+for v in A B E G H I N; do # A: MAP_FIXED of a file, B: rewrite while RW then PROT_READ, E: the same on two pages, code in page 2, G: store into a RW page, H: read() into it, I: munmap and map again at the same address, N and V: map the page a compiled branch points at (mmap, vm_allocate)
+	run "$G/stale" $v "$OUT/stale.bin"
+	[ "$rc" = 12 ] || fail "stale $v: rc=$rc (11 means the old translation ran): $(tail -2 "$OUT/o.err")"
+done
+for v in C F; do # the page is gone (munmap, mprotect NONE): calling it must fault
+	run "$G/stale" $v
+	[ "$rc" = 70 ] || fail "stale $v: rc=$rc (11 means the old translation ran): $(tail -2 "$OUT/o.err")"
+done
+echo "  ok: stale A, B, E, G, H, I, N run the new code; C and F fault"
+
+echo "== window allocator: freed ranges are reused, and a range the guest placed is never handed out"
+run "$G/winloop"
+[ "$rc" = 0 ] || fail "winloop: rc=$rc (97: a map failed, the round is on stderr): $(tail -2 "$OUT/o.err")"
+run "$G/fixedwalk"
+[ "$rc" = 0 ] || fail "fixedwalk: rc=$rc (92: a map failed, 93: a map returned the placed page): $(tail -2 "$OUT/o.err")"
+echo "  ok: 40 x 1 GiB map and unmap; 70000 maps around a MAP_FIXED page"
 
 echo "== BSD calls: libsystem_bsd.c on this libSystem vs the same source on the arm64 host libSystem (stdout, status)"
 bsd_scratch() { rm -rf "$1"; mkdir -p "$1"; (cd "$1" && pwd -P); }
@@ -157,6 +175,9 @@ nm_expect binder 71 "dyld_stub_binder: lazy binding is not supported"
 grep -qx "dyld_stub_binder: lazy binding is not supported" "$OUT/o.err" || fail "binder message lost its newline or a byte: $(tail -2 "$OUT/o.err")" # whole line, so a short write fails
 nm_expect farptr 70 "guest address range 0x700000000000+0x4 is outside the guest window"
 nm_expect hugeread 70 "outside the guest window"
+nm_expect farstat 70 "outside the guest window"
+nm_expect farpread 70 "outside the guest window"
+nm_expect fartz 70 "outside the guest window"
 nm_expect exit70 70 "guest exit status 70 is out of range or reserved"
 nm_expect exit256 70 "guest exit status 256 is out of range or reserved"
 nm_expect ret5 5 ""
@@ -188,8 +209,13 @@ mkchain() { # prefix hops target: prefix1 -> prefix2 -> ... -> target
 	local i
 	for ((i = $2; i >= 1; i--)); do ln -sf "$([ "$i" = "$2" ] && echo "$3" || echo "$1$((i + 1))")" "$OUT/$1$i"; done
 }
-mkchain devc3_ 3 /dev/fd/1; mkchain devc9_ 9 /dev/fd/1; mkchain okc3_ 3 "$OUT/in.txt"
-nm_expect devfd 13 "devfd: EACCES" "$OUT/devlink" "$OUT/devc3_1" "$OUT/devc9_1" "$OUT/okc3_1"
+mkchain devc3_ 3 /dev/fd/1; mkchain devc9_ 9 /dev/fd/1; mkchain okc3_ 3 "$OUT/in.txt"; mkchain dang9_ 9 /dev/fd/77
+mkdir -p "$OUT/rel/a/b"; up=$(printf '../%.0s' $(seq "$(cd "$OUT/rel" && pwd -P | tr -cd / | wc -c)")); ln -sf "${up}dev/fd/77" "$OUT/rel/dang" # fd 77 is not open: the link dangles, so only its relative target decides
+nm_expect devfd 13 "devfd: EACCES" "$OUT/devlink" "$OUT/devc3_1" "$OUT/devc9_1" "$OUT/okc3_1" "$OUT/rel/dang" "$OUT/rel/a/b" "$OUT/dang9_1"
+mkdir -p "$OUT/devdir/dev/fd"; printf x > "$OUT/devdir/dev/fd/f"
+(cd /dev/fd && run "$G/neg" devcwd "$OUT/devdir/dev/fd"; echo "$rc" > "$OUT/devcwd.rc") # the harness itself starts inside /dev/fd
+{ [ "$(cat "$OUT/devcwd.rc")" = 13 ] && grep -qF "devcwd: EACCES" "$OUT/o.err"; } || fail "guest 'devcwd': rc=$(cat "$OUT/devcwd.rc") stderr=$(tail -2 "$OUT/o.err")"
+echo "  ok: guest 'devcwd' -> 13"
 nm_expect pipefail 24 "pipefail: EMFILE"
 nm_expect getcwdfit 0 "getcwdfit: ok"
 nm_expect stdioflags 9 "stdioflags: EBADF"

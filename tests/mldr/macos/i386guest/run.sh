@@ -36,7 +36,7 @@ LIB="$L/libSystem.B.dylib"
 # a second dylib with another install name, for the binder's ordinal check
 "$LD64" -arch i386 -dylib -macosx_version_min 10.6 -install_name /usr/lib/libother.dylib \
 	-exported_symbols_list "$L/exports.txt" -o "$L/libother.dylib" \
-	"$L/libsystem_i386.o" "$L/libsystem_malloc.o" "$L/setjmp_i386.o" $(cat "$L/libc/gen/objs.txt")
+	"$L/libsystem_i386.o" "$L/libsystem_malloc.o" "$L/libsystem_st.o" "$L/setjmp_i386.o" $(cat "$L/libc/gen/objs.txt")
 G="$OUT/g"; rm -rf "$G"; mkdir -p "$G"
 CC=(clang -target i386-apple-macos10.6 -O1 -ffreestanding -fno-builtin -fno-stack-protector)
 # link NAME OBJECT DYLIB [ld flags]: min OS 10.6 gives compressed dyld info; -bind_at_load folds lazy binds into the main bind stream
@@ -44,6 +44,9 @@ link() { local name="$1" obj="$2" dylib="$3"; shift 3; "$LD64" -arch i386 -macos
 "${CC[@]}" -fno-pic -c "$HERE/hello.c" -o "$G/hello.o"; link hello "$G/hello.o" "$LIB"
 "${CC[@]}" -fPIC -c "$HERE/neg.c" -o "$G/neg.o"; link neg "$G/neg.o" "$LIB" -pie # PIE: its stubs are text-relocated
 "${CC[@]}" -fno-pic -c "$HERE/io.c" -o "$G/io.o"; link io "$G/io.o" "$LIB"
+"${CC[@]}" -fno-pic -c "$HERE/../stale.c" -o "$G/stale.o"; link stale "$G/stale.o" "$LIB"
+for g in winloop fixedwalk machvm; do "${CC[@]}" -fno-pic -c "$HERE/../$g.c" -o "$G/$g.o"; link "$g" "$G/$g.o" "$LIB"; done
+link winloop_hi "$G/winloop.o" "$LIB" -image_base 0x40000000 # the executable sits at the start of the mmap area
 "${CC[@]}" -fPIC -c "$HERE/io.c" -o "$G/io_pie.o"; link io_pie "$G/io_pie.o" "$LIB" -pie
 for g in ptrs bigaddend nodone; do "${CC[@]}" -fPIC -c "$HERE/$g.c" -o "$G/$g.o"; link "$g" "$G/$g.o" "$LIB" -pie; done
 link hello_other "$G/hello.o" "$L/libother.dylib"
@@ -123,6 +126,28 @@ run "$G/ptrs"
 { [ "$rc" = 0 ] && [ "$(cat "$OUT/o.out")" = "ptrs ok" ]; } || fail "ptrs rc=$rc stdout '$(cat "$OUT/o.out")': $(tail -2 "$OUT/o.err")"
 echo "  ok: pointers after 0x40-class and 0xb0-class opcodes are right"
 
+echo "== translated code the guest replaces, rewrites or takes away: the new bytes must run, not the old translation"
+for v in A B E G H I N V; do # A: MAP_FIXED of a file, B: rewrite while RW then PROT_READ, E: the same on two pages, code in page 2, G: store into a RW page, H: read() into it, I: munmap and map again at the same address, N and V: map the page a compiled branch points at (mmap, vm_allocate)
+	run "$G/stale" $v "$OUT/stale.bin"
+	[ "$rc" = 12 ] || fail "stale $v: rc=$rc (11 means the old translation ran): $(tail -2 "$OUT/o.err")"
+done
+for v in C D F; do # the page is gone (munmap, vm_deallocate, mprotect NONE): calling it must fault
+	run "$G/stale" $v
+	[ "$rc" = 70 ] || fail "stale $v: rc=$rc (11 means the old translation ran): $(tail -2 "$OUT/o.err")"
+done
+echo "  ok: stale A, B, E, G, H, I, N, V run the new code; C and D and F fault"
+
+echo "== window allocator: freed ranges are reused, and a range the guest placed is never handed out"
+run "$G/winloop"
+[ "$rc" = 0 ] || fail "winloop: rc=$rc (97: a map failed, the round is on stderr): $(tail -2 "$OUT/o.err")"
+run "$G/winloop_hi"
+[ "$rc" = 0 ] || fail "winloop_hi (image at 0x40000000, inside the mmap area): rc=$rc: $(tail -2 "$OUT/o.err")"
+run "$G/fixedwalk"
+[ "$rc" = 0 ] || fail "fixedwalk: rc=$rc (92: a map failed, 93: a map returned the placed page): $(tail -2 "$OUT/o.err")"
+run "$G/machvm"
+[ "$rc" = 0 ] || fail "machvm: rc=$rc (10 + step; 13: mmap overlapped vm_allocate, 15: freed range not reused, 19: a fixed vm_allocate page was handed out): $(tail -2 "$OUT/o.err")"
+echo "  ok: 1400 x 1 MiB map and unmap in a 1 GiB area; 70000 maps around a MAP_FIXED page; vm_allocate and mmap share the area"
+
 echo "== BSD calls: libsystem_bsd.c (-DNARROW) on this libSystem vs the same source on the arm64 host libSystem (stdout, status)"
 bsd_scratch() { rm -rf "$1"; mkdir -p "$1"; (cd "$1" && pwd -P); }
 # distinctive stat fields: size 4 GiB + 10 (a sparse file; blocks differ), birth 2001 < mtime 2002 < atime 2003 < ctime now, user flag, mode 0640
@@ -189,6 +214,9 @@ nm_expect x64num 70 "unsupported guest syscall 0x2000004 "
 nm_expect select_fds 70 "unsupported guest select"
 nm_expect farptr 70 "guest address range 0xfffffffc+0x8 is outside the guest window"
 nm_expect hugeread 70 "guest address range 0x1000+0xffffffff is outside the guest window"
+nm_expect farstat 70 "outside the guest window"
+nm_expect farpread 70 "outside the guest window"
+nm_expect fartz 70 "outside the guest window"
 nm_expect exit70 70 "guest exit status 70 is out of range or reserved"
 nm_expect exit256 70 "guest exit status 256 is out of range or reserved"
 nm_expect ret5 5 ""
@@ -214,7 +242,8 @@ nm_expect gtod3 70 "unsupported guest gettimeofday with a third argument"
 nm_expect dup2stdio 9 "dup2stdio: EBADF" "$OUT/in.txt"
 nm_expect setflstdio 9 "setflstdio: EBADF"
 ln -sf /dev/fd/1 "$OUT/devlink"
-nm_expect devfd 13 "devfd: EACCES" "$OUT/devlink"
+mkdir -p "$OUT/rel/a/b"; up=$(printf '../%.0s' $(seq "$(cd "$OUT/rel" && pwd -P | tr -cd / | wc -c)")); ln -sf "${up}dev/fd/77" "$OUT/rel/dang" # fd 77 is not open: the link dangles, so only its relative target decides
+nm_expect devfd 13 "devfd: EACCES" "$OUT/devlink" "$OUT/rel/dang" "$OUT/rel/a/b"
 nm_expect pipefail 24 "pipefail: EMFILE"
 nm_expect getcwdfit 0 "getcwdfit: ok"
 nm_expect stdioflags 9 "stdioflags: EBADF"

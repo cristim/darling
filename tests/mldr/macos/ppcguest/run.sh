@@ -36,11 +36,13 @@ ld -dylib -install_name /usr/lib/libSystem.B.dylib -o "$L/libSystem.B.dylib" "$L
 ld -dylib -install_name /usr/lib/libother.dylib -o "$L/libother.dylib" "$L/libsystem.o" "$L/libsystem_exit.o"
 LIB="$L/libSystem.B.dylib"
 as -o "$G/crt.o" "$SRC/crt_ppc.s"
-cc() { "$T-gcc" -c -O1 -Wall -Werror -ffreestanding -fno-builtin -fno-stack-protector -I"$SRC" "$1" -o "$2"; }
-for g in hello io neg; do
-	cc "$SRC/$g.c" "$G/$g.o"
+cc() { "$T-gcc" -c -O1 -Wall -Werror -ffreestanding -fno-builtin -fno-stack-protector -I"$SRC" -I"$HERE/.." "$1" -o "$2"; }
+for g in hello io neg stale winloop fixedwalk machvm; do
+	gsrc="$SRC/$g.c"; case "$g" in stale|winloop|fixedwalk|machvm) gsrc="$HERE/../$g.c" ;; esac
+	cc "$gsrc" "$G/$g.o"
 	ld -e start -pagezero_size 0x4000 -o "$G/$g" "$G/crt.o" "$G/$g.o" "$LIB"
 done
+ld -e start -pagezero_size 0x20000000 -o "$G/winloop_hi" "$G/crt.o" "$G/winloop.o" "$LIB" # the executable sits at the start of the mmap area
 ld -e start -pagezero_size 0x4000 -o "$G/hello_other" "$G/crt.o" "$G/hello.o" "$L/libother.dylib"
 BSDF=(-DNARROW -DNO_MMAP_SHARED -DNO_BTIME) # the ppc harness has no shared maps and the ppc struct stat no birth time
 "$T-gcc" -c -O1 -w -ffreestanding -fno-builtin -fno-stack-protector -I"$HERE/.." "${BSDF[@]}" -DIMPORT_PTRS -DLIBSYS_PRIVATE "$HERE/../libsystem_bsd.c" -o "$G/bsd.o"
@@ -69,7 +71,7 @@ want="___error __exit _access _chdir _close _dup _dup2 _exit _fcntl _fstat _ftru
 [ "$("$T-dyldinfo" -bind "$G/hello" | grep -c ' libSystem  ')" = 13 ] || fail "hello must bind all 13 exports"
 ops="$("$T-dyldinfo" -opcodes "$G/neg")$("$T-dyldinfo" -opcodes "$LIB")" # the run tests below only mean something if ld64 really emitted these forms
 for op in DO_BIND_ULEB_TIMES_SKIPPING_ULEB DO_BIND_ADD_ADDR_IMM_SCALED REBASE_OPCODE_DO_REBASE_IMM_TIMES\(3\) REBASE_OPCODE_DO_REBASE_ADD_ADDR_ULEB; do
-	printf '%s' "$ops" | grep -q "$op" || fail "ld64 did not emit $op: the stream tests would not cover it"
+	grep -q "$op" <<<"$ops" || fail "ld64 did not emit $op: the stream tests would not cover it"
 done
 echo "  ok: ppc big-endian images with LC_DYLD_INFO_ONLY; guests depend only on /usr/lib/libSystem.B.dylib; exactly 55 exports, no imports; runs, skips and scaled gaps in both streams"
 
@@ -107,6 +109,28 @@ run "$G/io" "$OUT/in.txt" "$OUT/out.txt"
 [ "$(cat "$OUT/o.out")" = "$(printf 'table-0 table-1\nfile content\nio ok')" ] || fail "$core io stdout: $(cat "$OUT/o.out")"
 [ "$(cat "$OUT/out.txt")" = "written by guest" ] && [ "$(stat -f %Lp "$OUT/out.txt")" = 600 ] || fail "$core io output file wrong"
 echo "  ok: io guest exits 0, stdout and the file it wrote are exact"
+
+echo "== translated code the guest replaces, rewrites or takes away: the new bytes must run, not the old translation"
+for v in A B E G H I N V; do # A: munmap and a fixed vm_allocate (MAP_FIXED is refused here); the others as on x86
+	run "$G/stale" $v "$OUT/stale.bin"
+	[ "$rc" = 12 ] || fail "$core stale $v: rc=$rc (11 means the old translation ran): $(tail -2 "$OUT/o.err")"
+done
+for v in C D; do # munmap, vm_deallocate: calling the page must fault (not F: a 4K NONE page inside a readable 16K host page stays readable here)
+	run "$G/stale" $v
+	[ "$rc" = 70 ] || fail "$core stale $v: rc=$rc: $(tail -2 "$OUT/o.err")"
+done
+echo "  ok: stale A, B, E, G, H, I, N, V run the new code; C and D fault (no host hook: Dolphin verifies blocks at entry)"
+
+echo "== window allocator: freed ranges are reused, and a range the guest placed is never handed out"
+run "$G/winloop"
+[ "$rc" = 0 ] || fail "$core winloop: rc=$rc (97: a map failed, the round is on stderr): $(tail -2 "$OUT/o.err")"
+run "$G/winloop_hi"
+[ "$rc" = 0 ] || fail "$core winloop_hi (image at 0x20000000, inside the mmap area): rc=$rc: $(tail -2 "$OUT/o.err")"
+run "$G/fixedwalk"
+[ "$rc" = 0 ] || fail "$core fixedwalk: rc=$rc (92: a map failed, 93: a map returned the placed page): $(tail -2 "$OUT/o.err")"
+run "$G/machvm"
+[ "$rc" = 0 ] || fail "$core machvm: rc=$rc (10 + step; 13: mmap overlapped vm_allocate, 15: freed range not reused, 19: a fixed vm_allocate page was handed out): $(tail -2 "$OUT/o.err")"
+echo "  ok: 1400 x 1 MiB map and unmap in a 1.25 GiB area; 70000 maps around a fixed vm_allocate page; vm_allocate and mmap share the area"
 
 echo "== BSD calls: libsystem_bsd.c on this libSystem vs the same source on the arm64 host libSystem (stdout, status)"
 um="$(umask)"; umask 022; run "$G/bsd" "$(bsd_scratch "$OUT/bsd_gst.dir")" "$OUT/fx.txt" /dev/null; umask "$um"; cp "$OUT/o.out" "$OUT/bsd_gst.out"
@@ -173,8 +197,9 @@ mkchain() { # prefix hops target: prefix1 -> prefix2 -> ... -> target
 	local i
 	for ((i = $2; i >= 1; i--)); do ln -sf "$([ "$i" = "$2" ] && echo "$3" || echo "$1$((i + 1))")" "$OUT/$1$i"; done
 }
-mkchain devc3_ 3 /dev/fd/1; mkchain devc9_ 9 /dev/fd/1; mkchain okc3_ 3 "$OUT/in.txt"
-run "$G/neg" devfd "$OUT/devlink" "$OUT/devc3_1" "$OUT/devc9_1" "$OUT/okc3_1"; { [ "$rc" = 13 ] && grep -q "devfd: EACCES" "$OUT/o.err"; } || fail "$core /dev/fd entries must be EACCES: rc=$rc"
+mkchain devc3_ 3 /dev/fd/1; mkchain devc9_ 9 /dev/fd/1; mkchain okc3_ 3 "$OUT/in.txt"; mkchain dang9_ 9 /dev/fd/77
+mkdir -p "$OUT/rel/a/b"; up=$(printf '../%.0s' $(seq "$(cd "$OUT/rel" && pwd -P | tr -cd / | wc -c)")); ln -sf "${up}dev/fd/77" "$OUT/rel/dang" # fd 77 is not open: the link dangles, so only its relative target decides
+run "$G/neg" devfd "$OUT/devlink" "$OUT/devc3_1" "$OUT/devc9_1" "$OUT/okc3_1" "$OUT/rel/dang" "$OUT/rel/a/b" "$OUT/dang9_1"; { [ "$rc" = 13 ] && grep -q "devfd: EACCES" "$OUT/o.err"; } || fail "$core /dev/fd entries must be EACCES: rc=$rc"
 nm_expect pipefail 24 "pipefail: EMFILE"
 nm_expect getcwdfit 0 "getcwdfit: ok"
 if [ "$(stat -f %i /usr/bin/true)" -gt 4294967295 ]; then # EOVERFLOW (84) for an inode the 96-byte struct cannot hold
