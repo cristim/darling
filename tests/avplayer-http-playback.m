@@ -65,6 +65,7 @@ typedef struct {
     volatile int rangeRequests;
     volatile int partialResponses;
     volatile int nestedRequests;
+    volatile int redirects;
     volatile long flooded;
     pthread_t thread;
     pthread_mutex_t lock;
@@ -171,6 +172,11 @@ static void *handleConn(void *arg)
             writeAll(fd, hdr, (size_t)hlen);
             writeAll(fd, srv->fixture, srv->fixtureSize);
         }
+    } else if (strcmp(path, "/moved.mp4") == 0) {
+        __sync_fetch_and_add(&srv->redirects, 1);
+        int hlen = snprintf(hdr, sizeof(hdr),
+            "HTTP/1.1 302 Found\r\nLocation: /range.mp4\r\nContent-Length: 0\r\nConnection: close\r\n\r\n");
+        writeAll(fd, hdr, (size_t)hlen);
     } else if (strcmp(path, "/norange.mp4") == 0) {
         int hlen = snprintf(hdr, sizeof(hdr),
             "HTTP/1.1 200 OK\r\nContent-Type: video/mp4\r\nContent-Length: %zu\r\nConnection: close\r\n\r\n",
@@ -463,6 +469,16 @@ static void testPlaylist(TestServer *srv)
     CHECK(__sync_fetch_and_add(&srv->nestedRequests, 0) == 0, "playlist entries are not opened outside of NSURLSession");
 }
 
+static void testRedirect(TestServer *srv)
+{
+    AVPlayer *player = [AVPlayer playerWithURL:serverURL(srv, "/moved.mp4")];
+    CHECK(spin(5.0, ^BOOL { return [player status] == AVPlayerStatusReadyToPlay; }), "redirected player becomes ready");
+    CHECK(__sync_fetch_and_add(&srv->redirects, 0) > 0, "the server has redirected");
+    [player play];
+    CHECK(spin(3.0, ^BOOL { return CMTimeGetSeconds([player currentTime]) > 0.15; }), "redirected player progresses");
+    [player replaceCurrentItemWithPlayerItem:nil];
+}
+
 static void testMissing404(TestServer *srv)
 {
     NSURL *url = serverURL(srv, "/missing.mp4");
@@ -534,6 +550,7 @@ int main(int argc, char **argv)
         testWrongRanges(&srv);
         testFlood(&srv);
         testPlaylist(&srv);
+        testRedirect(&srv);
         testMissing404(&srv);
         testDroppedConnection(&srv);
         testSlowCancel(&srv);
