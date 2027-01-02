@@ -44,6 +44,7 @@ enum {
 	AEBufferFrames = 1024,
 	AEWorkerTickMs = 10,
 	AEMaxGainNodes = 4,
+	AEMaxTappedMixers = 8,
 	AERateChunk = 4096,
 	AECaptureFrames = 512 // short, for a low latency
 };
@@ -134,6 +135,7 @@ typedef struct AVEngineImpl {
 	pthread_mutex_t manualLock;
 	bool manual;
 	bool rendering;
+	bool renderStopped;
 	AVAudioFormat *manualFormat;
 	AVAudioFrameCount manualMax;
 	int64_t manualSampleTime;
@@ -343,6 +345,11 @@ static void AEMix(AESnapshot *snap, float *out, uint32_t frames, const bool *sto
 		float scratch[AEBufferFrames * 8];
 		float itemBuf[AEBufferFrames * 2];
 		struct {
+			AVAudioNode *node;
+			float *buf;
+		} tappedMixers[AEMaxTappedMixers];
+		size_t tappedMixerCount = 0;
+		struct {
 			UInt32 mNumberBuffers;
 			AudioBuffer mBuffers[8];
 		} ablStorage;
@@ -379,16 +386,44 @@ static void AEMix(AESnapshot *snap, float *out, uint32_t frames, const bool *sto
 				}
 			}
 
+			const float nodeGain = atomic_load_explicit(&item->nodeImpl->volume, memory_order_relaxed);
+			float gain = nodeGain;
 			const bool itemHasTap = atomic_load_explicit(&item->nodeImpl->hasTap, memory_order_acquire);
-			bool subGainHasTap = false;
+			size_t itemMixerIdx[AEMaxGainNodes];
+			float itemMixerGain[AEMaxGainNodes];
+			size_t itemMixerCount = 0;
 			for (size_t g = 0; g < item->gainCount; g++)
 			{
+				gain *= atomic_load_explicit(&item->gainImpls[g]->volume, memory_order_relaxed);
 				AVAudioNode *gn = item->gainNodes[g];
 				if (gn != snap->mainMixerNode && gn != snap->outputNode
 						&& atomic_load_explicit(&item->gainImpls[g]->hasTap, memory_order_acquire))
 				{
-					subGainHasTap = true;
-					break;
+					size_t idx = tappedMixerCount;
+					for (size_t m = 0; m < tappedMixerCount; m++)
+					{
+						if (tappedMixers[m].node == gn)
+						{
+							idx = m;
+							break;
+						}
+					}
+					if (idx == tappedMixerCount && tappedMixerCount < AEMaxTappedMixers)
+					{
+						float *mbuf = calloc((size_t)frames * 2, sizeof(float));
+						if (mbuf)
+						{
+							tappedMixers[tappedMixerCount].node = gn;
+							tappedMixers[tappedMixerCount].buf = mbuf;
+							tappedMixerCount++;
+						}
+					}
+					if (idx < tappedMixerCount)
+					{
+						itemMixerIdx[itemMixerCount] = idx;
+						itemMixerGain[itemMixerCount] = gain;
+						itemMixerCount++;
+					}
 				}
 			}
 
@@ -403,15 +438,11 @@ static void AEMix(AESnapshot *snap, float *out, uint32_t frames, const bool *sto
 			else if (!AEPull(item, frames, abl))
 			{
 				hasAudio = false;
-				if (!itemHasTap && !subGainHasTap)
+				if (!itemHasTap && itemMixerCount == 0)
 					continue;
 			}
 
-			const float nodeGain = atomic_load_explicit(&item->nodeImpl->volume, memory_order_relaxed);
-			float gain = nodeGain;
-			for (size_t g = 0; g < item->gainCount; g++)
-				gain *= atomic_load_explicit(&item->gainImpls[g]->volume, memory_order_relaxed);
-			if (gain <= 0.0f && !itemHasTap && !subGainHasTap)
+			if (gain <= 0.0f && !itemHasTap && itemMixerCount == 0)
 				continue;
 
 			uint32_t validFrames = hasAudio ? frames : 0;
@@ -445,7 +476,7 @@ static void AEMix(AESnapshot *snap, float *out, uint32_t frames, const bool *sto
 				}
 			}
 
-			if (itemHasTap || subGainHasTap)
+			if (itemHasTap)
 				memset(itemBuf, 0, (size_t)frames * 2 * sizeof(float));
 
 			for (uint32_t f = 0; f < validFrames; f++)
@@ -489,35 +520,38 @@ static void AEMix(AESnapshot *snap, float *out, uint32_t frames, const bool *sto
 						r += 0.70710678f * rb;
 					}
 				}
-				if (itemHasTap || subGainHasTap)
+				if (itemHasTap)
 				{
 					itemBuf[f * 2 + 0] = l * nodeGain;
 					itemBuf[f * 2 + 1] = r * nodeGain;
+				}
+				for (size_t m = 0; m < itemMixerCount; m++)
+				{
+					float *mbuf = tappedMixers[itemMixerIdx[m]].buf;
+					mbuf[f * 2 + 0] += l * itemMixerGain[m];
+					mbuf[f * 2 + 1] += r * itemMixerGain[m];
 				}
 				out[f * 2 + 0] += l * gain;
 				out[f * 2 + 1] += r * gain;
 			}
 
 			if (itemHasTap && !(stopped && *stopped))
-				AVAudioNodeDeliverTap(item->node, itemBuf, frames, snap->sampleRate, sampleTime);
-			if (subGainHasTap && !(stopped && *stopped))
-			{
-				for (size_t g = 0; g < item->gainCount; g++)
-				{
-					AVAudioNode *gn = item->gainNodes[g];
-					if (gn != snap->mainMixerNode && gn != snap->outputNode
-							&& atomic_load_explicit(&item->gainImpls[g]->hasTap, memory_order_acquire))
-						AVAudioNodeDeliverTap(gn, itemBuf, frames, snap->sampleRate, sampleTime);
-				}
-			}
+				AVAudioNodeDeliverTap(item->node, itemBuf, frames, snap->sampleRate, sampleTime, stopped);
+		}
+
+		for (size_t m = 0; m < tappedMixerCount; m++)
+		{
+			if (!(stopped && *stopped))
+				AVAudioNodeDeliverTap(tappedMixers[m].node, tappedMixers[m].buf, frames, snap->sampleRate, sampleTime, stopped);
+			free(tappedMixers[m].buf);
 		}
 
 		if (!(stopped && *stopped))
 		{
 			if (snap->mainMixerNode)
-				AVAudioNodeDeliverTap(snap->mainMixerNode, out, frames, snap->sampleRate, sampleTime);
+				AVAudioNodeDeliverTap(snap->mainMixerNode, out, frames, snap->sampleRate, sampleTime, stopped);
 			if (snap->outputNode)
-				AVAudioNodeDeliverTap(snap->outputNode, out, frames, snap->sampleRate, sampleTime);
+				AVAudioNodeDeliverTap(snap->outputNode, out, frames, snap->sampleRate, sampleTime, stopped);
 		}
 	}
 }
@@ -1514,6 +1548,8 @@ fail:
 		pthread_cond_wait(&impl->stopCond, &impl->engineLock);
 	}
 	impl->running = NO;
+	if (!own)
+		impl->renderStopped = true;
 	if (!impl->session)
 	{
 		pthread_mutex_unlock(&impl->engineLock);
@@ -1653,6 +1689,7 @@ fail:
 		pthread_mutex_lock(&impl->engineLock);
 		// A manual session has no queue and no worker. Ending it here leaves no gap for a start on another thread.
 		impl->running = NO;
+		impl->renderStopped = true;
 		impl->session = false;
 		pthread_mutex_lock(&impl->renderLock);
 		AESnapshot *snap = impl->snapshot;
@@ -1731,6 +1768,7 @@ fail:
 	}
 
 	impl->rendering = true;
+	impl->renderStopped = false;
 	float *const *channels = buffer.floatChannelData;
 	const NSUInteger stride = buffer.stride;
 	float mix[AEBufferFrames * 2];
@@ -1738,7 +1776,7 @@ fail:
 	{
 		const AVAudioFrameCount left = numberOfFrames - done;
 		const uint32_t chunk = left < AEBufferFrames ? left : AEBufferFrames;
-		AEMix(snap, mix, chunk, NULL, baseSampleTime + done);
+		AEMix(snap, mix, chunk, &impl->renderStopped, baseSampleTime + done);
 		for (uint32_t f = 0; f < chunk; f++)
 		{
 			channels[0][(done + f) * stride] = mix[f * 2 + 0];

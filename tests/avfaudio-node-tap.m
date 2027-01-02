@@ -277,6 +277,103 @@ static void testRemoveTapFromInsideCallback(void)
 	[engine release];
 }
 
+static void testIntermediateMixerTap(void)
+{
+	AVAudioFormat *fmt = [[[AVAudioFormat alloc] initStandardFormatWithSampleRate:48000.0 channels:2] autorelease];
+	AVAudioEngine *engine = makeOfflineEngine(fmt, 1024);
+	AVAudioSourceNode *srcA = makeConstSource(fmt, 0.2f, -0.4f);
+	AVAudioSourceNode *srcB = makeConstSource(fmt, 0.4f, 0.2f);
+	AVAudioMixerNode *subMixer = [[[AVAudioMixerNode alloc] init] autorelease];
+	subMixer.volume = 0.5f;
+	[engine attachNode:srcA];
+	[engine attachNode:srcB];
+	[engine attachNode:subMixer];
+	[engine connect:srcA to:subMixer format:fmt];
+	[engine connect:srcB to:subMixer format:fmt];
+	[engine connect:subMixer to:engine.mainMixerNode format:fmt];
+
+	__block int callbacks = 0, badTimes = 0, badSamples = 0;
+	[subMixer installTapOnBus:0 bufferSize:512 format:nil
+		block:^(AVAudioPCMBuffer *buffer, AVAudioTime *when) {
+			if (!when.sampleTimeValid || when.sampleTime != (AVAudioFramePosition)callbacks * 512)
+				badTimes++;
+			float *const *ch = buffer.floatChannelData;
+			if (!ch || buffer.frameLength != 512)
+				badSamples++;
+			else
+				for (AVAudioFrameCount f = 0; f < buffer.frameLength; f++)
+					if (fabsf(ch[0][f] - 0.3f) > 1e-4f || fabsf(ch[1][f] - (-0.1f)) > 1e-4f)
+					{ badSamples++; break; }
+			callbacks++;
+		}];
+
+	NSError *err = nil;
+	CHECK([engine startAndReturnError:&err] && err == nil);
+	AVAudioPCMBuffer *outBuf = [[[AVAudioPCMBuffer alloc] initWithPCMFormat:fmt frameCapacity:1024] autorelease];
+	CHECK([engine renderOffline:1024 toBuffer:outBuf error:&err] == AVAudioEngineManualRenderingStatusSuccess && err == nil);
+	CHECK(callbacks == 2 && badTimes == 0 && badSamples == 0);
+	[subMixer removeTapOnBus:0];
+	[engine stop];
+	[engine release];
+}
+
+static void testStopEngineFromInsideCallback(void)
+{
+	AVAudioFormat *fmt = [[[AVAudioFormat alloc] initStandardFormatWithSampleRate:48000.0 channels:2] autorelease];
+	__block AVAudioEngine *engine = makeOfflineEngine(fmt, 1024);
+	AVAudioSourceNode *src = makeConstSource(fmt, 0.25f, -0.25f);
+	[engine attachNode:src];
+	[engine connect:src to:engine.mainMixerNode format:fmt];
+
+	__block int callbacks = 0;
+	[engine.mainMixerNode installTapOnBus:0 bufferSize:256 format:nil
+		block:^(AVAudioPCMBuffer *buffer, AVAudioTime *when) {
+			(void)buffer; (void)when;
+			callbacks++;
+			[engine stop];
+		}];
+
+	NSError *err = nil;
+	CHECK([engine startAndReturnError:&err] && err == nil);
+	AVAudioPCMBuffer *outBuf = [[[AVAudioPCMBuffer alloc] initWithPCMFormat:fmt frameCapacity:1024] autorelease];
+	CHECK([engine renderOffline:1024 toBuffer:outBuf error:&err] == AVAudioEngineManualRenderingStatusSuccess && err == nil);
+	CHECK(callbacks == 1 && !engine.isRunning);
+	[engine.mainMixerNode removeTapOnBus:0];
+	[engine release];
+}
+
+static void testResampledTapContiguousTime(void)
+{
+	AVAudioFormat *renderFmt = [[[AVAudioFormat alloc] initStandardFormatWithSampleRate:48000.0 channels:2] autorelease];
+	AVAudioFormat *lowRate = [[[AVAudioFormat alloc] initStandardFormatWithSampleRate:22050.0 channels:2] autorelease];
+	AVAudioEngine *engine = makeOfflineEngine(renderFmt, 1024);
+	AVAudioSourceNode *src = makeConstSource(renderFmt, 0.25f, -0.5f);
+	[engine attachNode:src];
+	[engine connect:src to:engine.mainMixerNode format:renderFmt];
+
+	__block int callbacks = 0, badTimes = 0, badFrames = 0;
+	__block AVAudioFramePosition expectedTime = 0;
+	[engine.mainMixerNode installTapOnBus:0 bufferSize:512 format:lowRate
+		block:^(AVAudioPCMBuffer *buffer, AVAudioTime *when) {
+			if (buffer.frameLength == 0)
+				badFrames++;
+			if (!when.sampleTimeValid || fabs(when.sampleRate - 22050.0) > 0.01 || when.sampleTime != expectedTime)
+				badTimes++;
+			expectedTime = when.sampleTime + (AVAudioFramePosition)buffer.frameLength;
+			callbacks++;
+		}];
+
+	NSError *err = nil;
+	CHECK([engine startAndReturnError:&err] && err == nil);
+	AVAudioPCMBuffer *outBuf = [[[AVAudioPCMBuffer alloc] initWithPCMFormat:renderFmt frameCapacity:1024] autorelease];
+	for (int i = 0; i < 3; i++)
+		CHECK([engine renderOffline:1024 toBuffer:outBuf error:&err] == AVAudioEngineManualRenderingStatusSuccess && err == nil);
+	CHECK(callbacks == 6 && badFrames == 0 && badTimes == 0);
+	[engine.mainMixerNode removeTapOnBus:0];
+	[engine stop];
+	[engine release];
+}
+
 int main(void)
 {
 	alarm(30);
@@ -286,6 +383,9 @@ int main(void)
 		testCustomTapFormat();
 		testSourceNodeTap();
 		testRemoveTapFromInsideCallback();
+		testIntermediateMixerTap();
+		testStopEngineFromInsideCallback();
+		testResampledTapContiguousTime();
 	}
 	if (g_failures == 0)
 		printf("PASS\n");

@@ -60,6 +60,11 @@ typedef struct AVAudioNodeImpl {
 	double tapAccumRate;
 	int64_t tapSampleTime;
 	bool tapSampleTimeValid;
+	int64_t tapOutSampleTime;
+	bool tapOutSampleTimeValid;
+	AudioConverterRef tapConverter;
+	AudioStreamBasicDescription tapConvIn;
+	AudioStreamBasicDescription tapConvOut;
 	uint64_t tapGeneration;
 } AVAudioNodeImpl;
 
@@ -67,7 +72,7 @@ AVAudioNodeImpl *AVAudioNodeGetImpl(AVAudioNode *node);
 AVAudioFormat *AVAudioDefaultStereoFormat(double sampleRate);
 void AVAudioNodeSetFormat(AVAudioNode *node, BOOL isInput, AVAudioNodeBus bus, AVAudioFormat *format);
 double AVAudioOutputNodeSampleRate(AVAudioOutputNode *node);
-void AVAudioNodeDeliverTap(AVAudioNode *node, const float *interleavedStereo, uint32_t frames, double sampleRate, int64_t sampleTime);
+void AVAudioNodeDeliverTap(AVAudioNode *node, const float *interleavedStereo, uint32_t frames, double sampleRate, int64_t sampleTime, const bool *stopped);
 
 @interface AVAudioNode (AVAudioNodeInternal)
 - (void *)_nodeImpl;

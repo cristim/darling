@@ -24,12 +24,15 @@
 #import "AVAudioNodeInternal.h"
 #import "AVFAudioStub.h"
 #include <Block.h>
+#include <limits.h>
+#include <math.h>
 #include <stdlib.h>
 #include <string.h>
 
 enum {
 	AVAudioTapDefaultBufferSize = 1024,
 	AVAudioTapMaxBufferSize = 262144,
+	AVAudioTapNoDataNow = 'ndnw',
 };
 
 typedef struct AVAudioTapConvCtx {
@@ -50,7 +53,7 @@ static OSStatus AVAudioTapConvInput(AudioConverterRef converter, UInt32 *ioNumbe
 		*ioNumberDataPackets = 0;
 		ioData->mBuffers[0].mData = NULL;
 		ioData->mBuffers[0].mDataByteSize = 0;
-		return noErr;
+		return AVAudioTapNoDataNow;
 	}
 	const uint32_t give = *ioNumberDataPackets < rem ? *ioNumberDataPackets : rem;
 	ioData->mBuffers[0].mNumberChannels = 2;
@@ -61,14 +64,34 @@ static OSStatus AVAudioTapConvInput(AudioConverterRef converter, UInt32 *ioNumbe
 	return noErr;
 }
 
-static AVAudioPCMBuffer *AVAudioTapMakeBuffer(const float *interleavedStereo, uint32_t frames,
-	double sampleRate, AVAudioFormat *outFormat)
+static AudioStreamBasicDescription AVAudioTapStereoFloatAsbd(double sampleRate)
 {
-	if (!outFormat || frames == 0)
+	AudioStreamBasicDescription asbd = {0};
+	asbd.mSampleRate = sampleRate;
+	asbd.mFormatID = kAudioFormatLinearPCM;
+	asbd.mFormatFlags = kAudioFormatFlagsNativeFloatPacked;
+	asbd.mChannelsPerFrame = 2;
+	asbd.mBitsPerChannel = 32;
+	asbd.mFramesPerPacket = 1;
+	asbd.mBytesPerFrame = 8;
+	asbd.mBytesPerPacket = 8;
+	return asbd;
+}
+
+static bool AVAudioTapNeedsConverter(AVAudioFormat *outFormat, double sampleRate)
+{
+	return !(outFormat.commonFormat == AVAudioPCMFormatFloat32
+		&& outFormat.channelCount == 2
+		&& outFormat.sampleRate == sampleRate);
+}
+
+static AVAudioPCMBuffer *AVAudioTapMakeBuffer(const float *interleavedStereo, uint32_t frames,
+	double sampleRate, AVAudioFormat *outFormat, AudioConverterRef converter)
+{
+	if (!outFormat || frames == 0 || !isfinite(sampleRate) || sampleRate <= 0.0)
 		return nil;
 
-	if (outFormat.commonFormat == AVAudioPCMFormatFloat32 && outFormat.channelCount == 2
-			&& outFormat.sampleRate == sampleRate)
+	if (!AVAudioTapNeedsConverter(outFormat, sampleRate))
 	{
 		AVAudioPCMBuffer *buf = [[AVAudioPCMBuffer alloc] initWithPCMFormat:outFormat frameCapacity:frames];
 		if (!buf)
@@ -82,6 +105,11 @@ static AVAudioPCMBuffer *AVAudioTapMakeBuffer(const float *interleavedStereo, ui
 		else
 		{
 			float *const *ch = buf.floatChannelData;
+			if (!ch)
+			{
+				[buf release];
+				return nil;
+			}
 			for (uint32_t f = 0; f < frames; f++)
 			{
 				ch[0][f] = interleavedStereo[f * 2 + 0];
@@ -91,39 +119,28 @@ static AVAudioPCMBuffer *AVAudioTapMakeBuffer(const float *interleavedStereo, ui
 		return buf;
 	}
 
-	AudioStreamBasicDescription inAsbd = {0};
-	inAsbd.mSampleRate = sampleRate;
-	inAsbd.mFormatID = kAudioFormatLinearPCM;
-	inAsbd.mFormatFlags = kAudioFormatFlagsNativeFloatPacked;
-	inAsbd.mChannelsPerFrame = 2;
-	inAsbd.mBitsPerChannel = 32;
-	inAsbd.mFramesPerPacket = 1;
-	inAsbd.mBytesPerFrame = 8;
-	inAsbd.mBytesPerPacket = 8;
-
-	AudioConverterRef converter = NULL;
-	if (AudioConverterNew(&inAsbd, outFormat.streamDescription, &converter) != noErr || !converter)
+	if (!converter)
 		return nil;
-
-	const double outRate = outFormat.sampleRate > 0.0 ? outFormat.sampleRate : sampleRate;
-	AVAudioFrameCount outCap = (AVAudioFrameCount)((double)frames * (outRate / sampleRate) + 16.0);
+	const double outRate = outFormat.sampleRate;
+	if (!isfinite(outRate) || outRate <= 0.0)
+		return nil;
+	const double scaled = (double)frames * (outRate / sampleRate) + 32.0;
+	if (!isfinite(scaled) || scaled > (double)UINT32_MAX)
+		return nil;
+	AVAudioFrameCount outCap = (AVAudioFrameCount)scaled;
 	if (outCap < frames)
 		outCap = frames;
 
 	AVAudioPCMBuffer *buf = [[AVAudioPCMBuffer alloc] initWithPCMFormat:outFormat frameCapacity:outCap];
 	if (!buf)
-	{
-		AudioConverterDispose(converter);
 		return nil;
-	}
 	buf.frameLength = outCap;
 
 	AVAudioTapConvCtx ctx = { .data = interleavedStereo, .frames = frames, .offset = 0 };
 	UInt32 outPackets = outCap;
 	OSStatus err = AudioConverterFillComplexBuffer(converter, AVAudioTapConvInput, &ctx,
 		&outPackets, buf.mutableAudioBufferList, NULL);
-	AudioConverterDispose(converter);
-	if (err != noErr || outPackets == 0)
+	if ((err != noErr && err != AVAudioTapNoDataNow) || outPackets == 0)
 	{
 		[buf release];
 		return nil;
@@ -133,9 +150,11 @@ static AVAudioPCMBuffer *AVAudioTapMakeBuffer(const float *interleavedStereo, ui
 }
 
 void AVAudioNodeDeliverTap(AVAudioNode *node, const float *interleavedStereo, uint32_t frames,
-	double sampleRate, int64_t sampleTime)
+	double sampleRate, int64_t sampleTime, const bool *stopped)
 {
-	if (!node || !interleavedStereo || frames == 0 || sampleRate <= 0.0)
+	if (!node || !interleavedStereo || frames == 0 || !isfinite(sampleRate) || sampleRate <= 0.0)
+		return;
+	if (stopped && *stopped)
 		return;
 	AVAudioNodeImpl *impl = AVAudioNodeGetImpl(node);
 	if (!impl || !atomic_load_explicit(&impl->hasTap, memory_order_acquire))
@@ -148,11 +167,15 @@ void AVAudioNodeDeliverTap(AVAudioNode *node, const float *interleavedStereo, ui
 		return;
 	}
 
+	AudioConverterRef staleConv = NULL;
 	if (impl->tapAccumRate != sampleRate)
 	{
 		impl->tapAccumFrames = 0;
 		impl->tapSampleTimeValid = false;
+		impl->tapOutSampleTimeValid = false;
 		impl->tapAccumRate = sampleRate;
+		staleConv = impl->tapConverter;
+		impl->tapConverter = NULL;
 	}
 	if (!impl->tapSampleTimeValid || impl->tapAccumFrames == 0)
 	{
@@ -170,6 +193,8 @@ void AVAudioNodeDeliverTap(AVAudioNode *node, const float *interleavedStereo, ui
 		if (!grown)
 		{
 			pthread_mutex_unlock(&impl->lock);
+			if (staleConv)
+				AudioConverterDispose(staleConv);
 			return;
 		}
 		impl->tapAccum = grown;
@@ -180,7 +205,7 @@ void AVAudioNodeDeliverTap(AVAudioNode *node, const float *interleavedStereo, ui
 	impl->tapAccumFrames += frames;
 
 	const uint64_t gen = impl->tapGeneration;
-	while (impl->tapBlock && impl->tapBus == 0 && impl->tapGeneration == gen
+	while (!(stopped && *stopped) && impl->tapBlock && impl->tapBus == 0 && impl->tapGeneration == gen
 			&& impl->tapAccumFrames >= impl->tapBufferSize)
 	{
 		const AVAudioFrameCount chunkFrames = impl->tapBufferSize;
@@ -196,24 +221,64 @@ void AVAudioNodeDeliverTap(AVAudioNode *node, const float *interleavedStereo, ui
 
 		const int64_t chunkStart = impl->tapSampleTime;
 		impl->tapSampleTime += chunkFrames;
+		const bool outTimeValid = impl->tapOutSampleTimeValid;
+		const int64_t savedOutTime = impl->tapOutSampleTime;
 
 		AVAudioNodeTapBlock block = Block_copy(impl->tapBlock);
 		AVAudioFormat *outFormat = [impl->tapFormat retain];
 		if (!outFormat)
 			outFormat = [[impl->outputFormats objectForKey:@(0)] retain];
+		AudioConverterRef conv = impl->tapConverter;
+		AudioStreamBasicDescription convIn = impl->tapConvIn;
+		AudioStreamBasicDescription convOut = impl->tapConvOut;
+		impl->tapConverter = NULL;
 		pthread_mutex_unlock(&impl->lock);
 
+		if (staleConv)
+		{
+			AudioConverterDispose(staleConv);
+			staleConv = NULL;
+		}
+
+		AVAudioFrameCount deliveredFrames = 0;
+		AVAudioFramePosition deliveredTime = 0;
+		AudioStreamBasicDescription newIn = {0};
+		AudioStreamBasicDescription newOut = {0};
 		@autoreleasepool
 		{
 			AVAudioFormat *fmt = outFormat ? outFormat : AVAudioDefaultStereoFormat(sampleRate);
-			AVAudioPCMBuffer *pcmBuffer = AVAudioTapMakeBuffer(chunkData, chunkFrames, sampleRate, fmt);
+			const bool needsConv = fmt && AVAudioTapNeedsConverter(fmt, sampleRate);
+			if (needsConv)
+			{
+				newIn = AVAudioTapStereoFloatAsbd(sampleRate);
+				newOut = *fmt.streamDescription;
+				if (conv && (memcmp(&convIn, &newIn, sizeof(newIn)) != 0
+						|| memcmp(&convOut, &newOut, sizeof(newOut)) != 0))
+				{
+					AudioConverterDispose(conv);
+					conv = NULL;
+				}
+				if (!conv)
+					AudioConverterNew(&newIn, &newOut, &conv);
+			}
+			else if (conv)
+			{
+				AudioConverterDispose(conv);
+				conv = NULL;
+			}
+
+			AVAudioPCMBuffer *pcmBuffer = AVAudioTapMakeBuffer(chunkData, chunkFrames, sampleRate, fmt, conv);
 			if (pcmBuffer)
 			{
-				const double outRate = fmt.sampleRate > 0.0 ? fmt.sampleRate : sampleRate;
-				const AVAudioFramePosition outTime = (outRate == sampleRate)
-					? chunkStart
-					: (AVAudioFramePosition)((double)chunkStart * outRate / sampleRate);
-				AVAudioTime *when = [AVAudioTime timeWithSampleTime:outTime atRate:outRate];
+				const double outRate = (isfinite(fmt.sampleRate) && fmt.sampleRate > 0.0)
+					? fmt.sampleRate : sampleRate;
+				deliveredFrames = pcmBuffer.frameLength;
+				deliveredTime = outTimeValid
+					? savedOutTime
+					: ((outRate == sampleRate)
+						? chunkStart
+						: (AVAudioFramePosition)llround((double)chunkStart * outRate / sampleRate));
+				AVAudioTime *when = [AVAudioTime timeWithSampleTime:deliveredTime atRate:outRate];
 				block(pcmBuffer, when);
 				[pcmBuffer release];
 			}
@@ -224,8 +289,31 @@ void AVAudioNodeDeliverTap(AVAudioNode *node, const float *interleavedStereo, ui
 		free(chunkData);
 
 		pthread_mutex_lock(&impl->lock);
+		if (impl->tapGeneration == gen)
+		{
+			if (deliveredFrames > 0)
+			{
+				impl->tapOutSampleTime = deliveredTime + deliveredFrames;
+				impl->tapOutSampleTimeValid = true;
+			}
+			if (conv && !impl->tapConverter)
+			{
+				impl->tapConverter = conv;
+				impl->tapConvIn = newIn;
+				impl->tapConvOut = newOut;
+				conv = NULL;
+			}
+		}
+		if (conv)
+		{
+			pthread_mutex_unlock(&impl->lock);
+			AudioConverterDispose(conv);
+			pthread_mutex_lock(&impl->lock);
+		}
 	}
 	pthread_mutex_unlock(&impl->lock);
+	if (staleConv)
+		AudioConverterDispose(staleConv);
 }
 
 AVAudioNodeImpl *AVAudioNodeGetImpl(AVAudioNode *node)
@@ -304,6 +392,8 @@ void AVAudioNodeSetFormat(AVAudioNode *node, BOOL isInput, AVAudioNodeBus bus, A
 			Block_release(impl->receiverBlock);
 		if (impl->tapBlock)
 			Block_release(impl->tapBlock);
+		if (impl->tapConverter)
+			AudioConverterDispose(impl->tapConverter);
 		[impl->tapFormat release];
 		free(impl->tapAccum);
 		[impl->blockFormat release];
@@ -406,7 +496,7 @@ void AVAudioNodeSetFormat(AVAudioNode *node, BOOL isInput, AVAudioNodeBus bus, A
 - (void)installTapOnBus:(AVAudioNodeBus)bus bufferSize:(AVAudioFrameCount)bufferSize format:(AVAudioFormat *)format block:(AVAudioNodeTapBlock)tapBlock
 {
 	AVAudioNodeImpl *impl = (AVAudioNodeImpl *)_impl;
-	if (!impl || !tapBlock)
+	if (!impl || !tapBlock || bus != 0)
 		return;
 	if (bufferSize == 0)
 		bufferSize = AVAudioTapDefaultBufferSize;
@@ -419,6 +509,7 @@ void AVAudioNodeSetFormat(AVAudioNode *node, BOOL isInput, AVAudioNodeBus bus, A
 	pthread_mutex_lock(&impl->lock);
 	AVAudioNodeTapBlock oldBlock = impl->tapBlock;
 	AVAudioFormat *oldFormat = impl->tapFormat;
+	AudioConverterRef oldConv = impl->tapConverter;
 	impl->tapBlock = copiedBlock;
 	impl->tapBus = bus;
 	impl->tapBufferSize = bufferSize;
@@ -427,6 +518,9 @@ void AVAudioNodeSetFormat(AVAudioNode *node, BOOL isInput, AVAudioNodeBus bus, A
 	impl->tapAccumRate = 0.0;
 	impl->tapSampleTime = 0;
 	impl->tapSampleTimeValid = false;
+	impl->tapOutSampleTime = 0;
+	impl->tapOutSampleTimeValid = false;
+	impl->tapConverter = NULL;
 	impl->tapGeneration++;
 	atomic_store_explicit(&impl->hasTap, true, memory_order_release);
 	pthread_mutex_unlock(&impl->lock);
@@ -434,6 +528,8 @@ void AVAudioNodeSetFormat(AVAudioNode *node, BOOL isInput, AVAudioNodeBus bus, A
 	if (oldBlock)
 		Block_release(oldBlock);
 	[oldFormat release];
+	if (oldConv)
+		AudioConverterDispose(oldConv);
 }
 
 - (void)removeTapOnBus:(AVAudioNodeBus)bus
@@ -444,17 +540,22 @@ void AVAudioNodeSetFormat(AVAudioNode *node, BOOL isInput, AVAudioNodeBus bus, A
 
 	AVAudioNodeTapBlock oldBlock = nil;
 	AVAudioFormat *oldFormat = nil;
+	AudioConverterRef oldConv = NULL;
 	pthread_mutex_lock(&impl->lock);
 	if (impl->tapBlock && impl->tapBus == bus)
 	{
 		atomic_store_explicit(&impl->hasTap, false, memory_order_release);
 		oldBlock = impl->tapBlock;
 		oldFormat = impl->tapFormat;
+		oldConv = impl->tapConverter;
 		impl->tapBlock = nil;
 		impl->tapFormat = nil;
 		impl->tapAccumFrames = 0;
 		impl->tapSampleTime = 0;
 		impl->tapSampleTimeValid = false;
+		impl->tapOutSampleTime = 0;
+		impl->tapOutSampleTimeValid = false;
+		impl->tapConverter = NULL;
 		impl->tapGeneration++;
 	}
 	pthread_mutex_unlock(&impl->lock);
@@ -462,6 +563,8 @@ void AVAudioNodeSetFormat(AVAudioNode *node, BOOL isInput, AVAudioNodeBus bus, A
 	if (oldBlock)
 		Block_release(oldBlock);
 	[oldFormat release];
+	if (oldConv)
+		AudioConverterDispose(oldConv);
 }
 
 - (void)reset
@@ -474,8 +577,14 @@ void AVAudioNodeSetFormat(AVAudioNode *node, BOOL isInput, AVAudioNodeBus bus, A
 	impl->tapAccumFrames = 0;
 	impl->tapSampleTime = 0;
 	impl->tapSampleTimeValid = false;
+	impl->tapOutSampleTime = 0;
+	impl->tapOutSampleTimeValid = false;
+	AudioConverterRef oldConv = impl->tapConverter;
+	impl->tapConverter = NULL;
 	impl->tapGeneration++;
 	pthread_mutex_unlock(&impl->lock);
+	if (oldConv)
+		AudioConverterDispose(oldConv);
 }
 
 - (NSMethodSignature *)methodSignatureForSelector:(SEL)aSelector
