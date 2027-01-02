@@ -27,6 +27,7 @@
 #include "emu_ppc.h"
 #include "emu_ppc_backend.h"
 #include "gmem.h"
+#include "guest_bsd.h"
 #include "guest_sys.h"
 #include "guest_zone.h"
 #include "host/ha_cpu.h"
@@ -79,6 +80,8 @@
 #define SYS_pread 153
 #define SYS_pwrite 154
 #define SYS_ftruncate 201
+#define SYS_sysctl 202
+#define SYS_sysctlbyname 274
 #define SYS_issetugid 327
 #define SYS_thread_selfusage 482
 #define SYS_openat 463
@@ -94,6 +97,7 @@ extern size_t darwin_ppc_block_count(void);
 extern void darwin_ppc_run(uintptr_t base, struct emu_ppc_cpu *, const struct emu_ppc_host_ops *);
 
 static const char *g_libsystem;
+static struct guest_bsd g_bsd;
 static bool g_rooted; /* --root: libraries and the program come from inside it */
 #define MAX_DYLIBS 8
 
@@ -218,7 +222,7 @@ static enum emu_ppc_next on_syscall(struct emu_ppc_cpu *cpu, uint32_t inst)
 {
 	(void)inst;
 	const uint32_t no = cpu->gpr[0];
-	const uint32_t a0 = cpu->gpr[3], a1 = cpu->gpr[4], a2 = cpu->gpr[5], a3 = cpu->gpr[6], a4 = cpu->gpr[7];
+	const uint32_t a0 = cpu->gpr[3], a1 = cpu->gpr[4], a2 = cpu->gpr[5], a3 = cpu->gpr[6], a4 = cpu->gpr[7], a5 = cpu->gpr[8];
 	g_syscalls++;
 	int fd;
 	ssize_t n;
@@ -357,6 +361,16 @@ static enum emu_ppc_next on_syscall(struct emu_ppc_cpu *cpu, uint32_t inst)
 	}
 	case SYS_ftruncate: { /* fd, off_t in r4:r5 */
 		const int err = guest_sys_ftruncate(&g_gs, a0, (off_t)(((uint64_t)a1 << 32) | a2));
+		return err ? fail(cpu, err) : succeed(cpu, 0);
+	}
+	case SYS_sysctl: {
+		const uint64_t a[6] = { a0, a1, a2, a3, a4, a5 };
+		const int err = guest_bsd_sysctl(&g_bsd, a);
+		return err ? fail(cpu, err) : succeed(cpu, 0);
+	}
+	case SYS_sysctlbyname: {
+		const uint64_t a[6] = { a0, a1, a2, a3, a4, a5 };
+		const int err = guest_bsd_sysctlbyname(&g_bsd, a);
 		return err ? fail(cpu, err) : succeed(cpu, 0);
 	}
 	case SYS_issetugid:
@@ -775,6 +789,10 @@ int main(int argc, char **argv)
 	uint32_t sp = 0;
 	cpu.pc = load_macho(image, &sp);
 	cpu.gpr[1] = sp;
+	g_bsd.gs = &g_gs;
+	g_bsd.is32 = true;
+	g_bsd.be = true;
+	g_bsd.usrstack = STACK_HI;
 	struct sigaction sa;
 	memset(&sa, 0, sizeof sa);
 	sa.sa_handler = on_alarm;

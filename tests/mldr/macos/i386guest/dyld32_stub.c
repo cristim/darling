@@ -384,6 +384,18 @@ void dyld_main(uint32_t *sp)
 	if (!cf || r != 14u) exit_raw(45);
 	(void)sys_int80_n(6u, &kq3, 1u, &cf);
 
+	/* kern.boottime (1.21) via SYS_sysctl (202) and SYS_sysctlbyname (274): 8-byte ILP32 timeval */
+	int32_t mib_bt[2] = { 1, 21 }, tv32[2] = { 0, -1 }, tv32_n[2] = { 0, -1 };
+	len = sizeof tv32;
+	r = sys_int80_6(202u, (uint32_t)(uintptr_t)mib_bt, 2u, (uint32_t)(uintptr_t)tv32,
+	                (uint32_t)(uintptr_t)&len, 0, 0, &cf);
+	if (cf || r != 0 || len != 8u || tv32[0] <= 1577836800 || tv32[1] < 0 || tv32[1] >= 1000000) exit_raw(46);
+	char name_bt[14] = { 'k','e','r','n','.','b','o','o','t','t','i','m','e', 0 };
+	len = sizeof tv32_n;
+	r = sys_int80_6(274u, (uint32_t)(uintptr_t)name_bt, 13u, (uint32_t)(uintptr_t)tv32_n,
+	                (uint32_t)(uintptr_t)&len, 0, 0, &cf);
+	if (cf || r != 0 || len != 8u || tv32_n[0] != tv32[0] || tv32_n[1] != tv32[1]) exit_raw(47);
+
 	uint64_t tid = sys_thread_selfid();
 	if (tid == 0) exit_raw(23);
 	char k_tid[5] = { 't','i','d','=', 0 };
