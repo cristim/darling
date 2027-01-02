@@ -24,6 +24,7 @@
 #include <unistd.h>
 
 #include "binder.h"
+#include "emu_ppc.h"
 #include "emu_ppc_backend.h"
 #include "gmem.h"
 #include "guest_sys.h"
@@ -505,8 +506,33 @@ static enum emu_ppc_next on_syscall(struct emu_ppc_cpu *cpu, uint32_t inst)
 	}
 }
 
+int emu_copy_from_guest(void *dst, const void *src, size_t n)
+{
+	const uint64_t g = (uint64_t)(uintptr_t)src;
+	if (!n) return 0;
+	if (g >= WINDOW_SIZE || n > WINDOW_SIZE - g || !guest_ok(g, n, GMEM_PROT_READ)) return -EFAULT;
+	memcpy(dst, guest_ptr(g, n), n);
+	return 0;
+}
+
+int emu_copy_to_guest(void *dst, const void *src, size_t n)
+{
+	const uint64_t g = (uint64_t)(uintptr_t)dst;
+	if (!n) return 0;
+	if (g >= WINDOW_SIZE || n > WINDOW_SIZE - g || !guest_ok(g, n, GMEM_PROT_WRITE)) return -EFAULT;
+	memcpy(guest_ptr(g, n), src, n);
+	return 0;
+}
+
 static enum emu_ppc_next on_exception(struct emu_ppc_cpu *cpu, enum emu_ppc_exception kind, uint32_t cause, uint32_t address)
 {
+	if (kind == EMU_PPC_EXCEPTION_ALIGNMENT) {
+		uint32_t fault = address;
+		const enum emu_ppc_align_result r = emu_ppc_emulate_misaligned(cpu, &fault);
+		if (r == EMU_PPC_ALIGN_DONE) return EMU_PPC_CONTINUE;
+		die("guest alignment exception (%s) at pc 0x%08x, address 0x%08x",
+		    r == EMU_PPC_ALIGN_FAULT ? "fault" : "not emulated", cpu->pc, fault);
+	}
 	die("guest exception %d (cause 0x%x) at pc 0x%08x, address 0x%08x", (int)kind, cause, cpu->pc, address);
 }
 
