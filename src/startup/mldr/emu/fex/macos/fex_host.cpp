@@ -36,6 +36,7 @@
 #include <mach/mach.h>
 #include <mach/mach_time.h>
 #include <pthread.h>
+#include <sys/filio.h>
 #include <sys/ioctl.h>
 #include <sys/mman.h>
 #include <sys/random.h>
@@ -408,6 +409,13 @@ SysResult bsd_call(uint64_t nr, const uint64_t* a, uint64_t pc) {
   if (g_bsd.gs) nr = guest_bsd_alias(nr);
   int derr = 0;
   if (g_bsd.gs && nr == kSysFcntl && guest_bsd_fcntl(static_cast<int>(a1), &derr)) return {derr, 0, 0};
+  // FIODTYPE: the C library asks whether a stream is a terminal
+  if (g_bsd.gs && nr == kSysIoctl && static_cast<uint32_t>(a1) == FIODTYPE) {
+    int type = 0;
+    derr = guest_sys_fiodtype(&g_sys, a0, &type);
+    if (!derr && (!a2 || !in_window(a2, sizeof type) || !guest_ok(a2, sizeof type, GMEM_PROT_WRITE) || !write_guest_mem(a2, &type, sizeof type))) derr = EFAULT;
+    return {derr, 0, 0};
+  }
   switch (nr) {
   case kSysExit:
     // 70 is the harness's own failure status, so a guest may not exit with it
@@ -1275,16 +1283,17 @@ uint64_t handle_mach_trap32(int32_t trap_no, const uint32_t* args, uint64_t pc) 
 
 // Mach traps of an x86_64 guest (guest_mach_calls.h): six argument words in registers, the rest above the return address.
 uint64_t mach_trap64(unsigned nr, const uint64_t* a, uint64_t rsp) {
+  // mach_absolute_time as a trap: the same clock that the timebase and the commpage give the guest
+  if (nr == 3 && g_comm_rw) return guest_commpage_ns(&g_clock, ha_clock_ticks());
   static struct gmc* mach = guest_mach_new(&g_sys, GM_ABI_X86_64); // once, also with several guest threads
   if (!mach) die("no memory for the guest's Mach state");
-  static const bool clocked = [] { // the guest's mach_absolute_time counts the commpage's nanoseconds
-    if (g_comm_rw) {
+  static std::once_flag clock_once;
+  if (g_comm_rw) { // the guest's mach_absolute_time counts the commpage's nanoseconds; retry until publish_commpage() runs
+    std::call_once(clock_once, [&] {
       const guest_mach_clock c = {1, 1, [](void*) -> uint64_t { return guest_commpage_ns(&g_clock, ha_clock_ticks()); }, nullptr};
       guest_mach_set_clock(mach, &c);
-    }
-    return true;
-  }();
-  (void)clocked;
+    });
+  }
   uint64_t w[GMC_ARGS] = {a[0], a[1], a[2], a[3], a[4], a[5]};
   const int words = guest_mach_trap_words(mach, nr); // -1: guest_mach_trap refuses the trap by name
   if (words > 6) {
@@ -2142,6 +2151,19 @@ const char* chosen_dyld(const macho_image& img) {
 }
 
 // Start through a guest dynamic linker (guest_dyld.h): no binding, no glue, every register but the stack pointer is 0.
+// Temporary stand-in until dyld calls _pthread_set_self_dyld (libpthread src/pthread.c:1758): libSystem takes a once
+// gate during early init and reads the thread's port at gs:0x18, so the main thread gets a page with that port in the
+// slot (struct pthread_s, tsd at offset 224).
+uint64_t g_main_tsd;
+void make_main_tsd() {
+  uint64_t at = 0;
+  const uint64_t name = mach_trap64(27, std::array<uint64_t, 6>{}.data(), 0);
+  if (guest_sys_vm_alloc(&g_sys, true, 0, GMEM_HOST_PAGE, 0, &at) != 0 ||
+      !write_guest_mem(at + 224, &at, sizeof at) || !write_guest_mem(at + 224 + 0x18, &name, sizeof name))
+    die("no thread data page for the main thread");
+  g_main_tsd = at + 224;
+}
+
 uint64_t start_dyld(const macho_arch* arch, const char* path, const macho_image& img, const char* dyld) {
   static macho_image linker;
   char real[PATH_MAX], shown[1024];
@@ -2206,6 +2228,7 @@ uint64_t load_macho(const char* path) {
   if (const char* dyld = chosen_dyld(img)) { // dynamic linker start
     const uint64_t entry = start_dyld(arch, path, img, dyld);
     if (gmem_set_strict(1) < 0) die("gmem_set_strict failed");
+    make_main_tsd();
     fprintf(stderr, "fex_host: window 0x%llx\n", (unsigned long long)base);
     return entry;
   }
@@ -2376,6 +2399,7 @@ int main(int argc, char** argv) {
 
   frame->State.rip = entry;
   frame->State.gregs[FEXCore::X86State::REG_RSP] = sp;
+  if (g_main_tsd) frame->State.gs_cached = g_main_tsd;
   if (macho && !g_is32) { // main(argc, argv, envp, apple) in registers; i386 has them on the stack
     frame->State.gregs[FEXCore::X86State::REG_RDI] = g_start.argc;
     frame->State.gregs[FEXCore::X86State::REG_RSI] = g_start.argv;

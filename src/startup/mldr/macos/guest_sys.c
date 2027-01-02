@@ -12,6 +12,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/filio.h>
 #include <sys/ioctl.h>
 #include <sys/mman.h>
 #include <sys/param.h>
@@ -439,6 +440,18 @@ int guest_sys_fionbio(const struct guest_sys *gs, uint64_t fd_arg, int on)
 	const int fd = fd_hold(gs, (uint32_t)fd_arg, &alias);
 	if (fd < 0) return EBADF;
 	const int err = stdio_refused(GS_FIONBIO, alias) ? EBADF : ioctl(fd, GS_FIONBIO, &on) != 0 ? errno : 0;
+	fd_release(fd);
+	return err;
+}
+
+int guest_sys_fiodtype(const struct guest_sys *gs, uint64_t fd_arg, int *out_type)
+{
+	const uint32_t a = (uint32_t)fd_arg;
+	if (a < 3) return ioctl((int)a, FIODTYPE, out_type) != 0 ? errno : 0; /* stdio is never closed or replaced */
+	bool alias = false;
+	const int fd = fd_hold(gs, a, &alias);
+	if (fd < 0) return EBADF;
+	const int err = ioctl(fd, FIODTYPE, out_type) != 0 ? errno : 0;
 	fd_release(fd);
 	return err;
 }

@@ -354,7 +354,9 @@ bool fex_thread_call(FEXCore::Core::CpuStateFrame* Frame, uint64_t nr, const uin
     break;
   }
   case 478: // bsdthread_ctl: scheduling hints only
-    if (a[0] != kSetSelf) die("unsupported guest bsdthread_ctl command 0x%llx at rip 0x%llx", (unsigned long long)a[0], (unsigned long long)pc);
+    // Darling's libsystem_kernel asks for its ring to the Linux server (0x44525250, 0x44525251): there is none
+    if (a[0] == 0x44525250 || a[0] == 0x44525251) err = EINVAL;
+    else if (a[0] != kSetSelf) die("unsupported guest bsdthread_ctl command 0x%llx at rip 0x%llx", (unsigned long long)a[0], (unsigned long long)pc);
     break;
   default: { // ulock and psynch
     const unsigned n = guest_sync_args(static_cast<uint32_t>(nr & 0xffffff));

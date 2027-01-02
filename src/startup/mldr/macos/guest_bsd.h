@@ -145,6 +145,51 @@ static inline int guest_bsd_ctl_answer(struct guest_bsd *b, const struct guest_b
 	return guest_bsd_value(b, &v, c->kind == GB_U32 || c->kind == GB_HOST32 ? 4 : 8, a[2], a[3]);
 }
 
+#define GUEST_BSD_MIB_OWN 100 /* first number of a name that has no fixed one: then the row in the table */
+
+/* Look up a sysctl name from guest memory: rejects empty, overlong, and embedded NULs (allows one trailing NUL). */
+static inline int guest_bsd_lookup_name(struct guest_bsd *b, uint64_t name_g, uint64_t nlen, unsigned *out_idx)
+{
+	char name[96];
+	unsigned n;
+	int err;
+	if (!nlen)
+		return EINVAL;
+	if (nlen >= sizeof name)
+		return ENAMETOOLONG;
+	if ((err = GUEST_BSD_IN(name_g, name, nlen)))
+		return err;
+	size_t cmp_len = (size_t)nlen;
+	if (name[cmp_len - 1] == 0)
+		cmp_len--;
+	if (!cmp_len || memchr(name, 0, cmp_len))
+		return EINVAL;
+	name[cmp_len] = 0;
+	const struct guest_bsd_ctl *t = guest_bsd_ctls(&n);
+	for (unsigned i = 0; i < n; i++)
+		if (!strcmp(name, t[i].name)) {
+			*out_idx = i;
+			return 0;
+		}
+	/* asked to see whether the process is translated; a Mac that is not says it has no such name */
+	if (!strcmp(name, "sysctl.proc_translated"))
+		return ENOENT;
+	b->gs->die_fn("unsupported guest sysctl name %s", name);
+	return ENOSYS;
+}
+
+/* The MIB {0, 3}, name to numbers: the C library's sysctlbyname. The name is in the "new value". */
+static inline int guest_bsd_name2oid(struct guest_bsd *b, const uint64_t *a)
+{
+	unsigned n, idx = 0;
+	int err = guest_bsd_lookup_name(b, a[4], a[5], &idx);
+	if (err)
+		return err;
+	const struct guest_bsd_ctl *t = guest_bsd_ctls(&n);
+	const int32_t oid[2] = { t[idx].mib0 ? t[idx].mib0 : GUEST_BSD_MIB_OWN, t[idx].mib0 ? t[idx].mib1 : (int32_t)idx };
+	return guest_bsd_value(b, oid, sizeof oid, a[2], a[3]);
+}
+
 /* sysctl(int *name, u_int namelen, old, oldlenp, new, newlen) */
 static inline int guest_bsd_sysctl(struct guest_bsd *b, const uint64_t *a)
 {
@@ -155,9 +200,12 @@ static inline int guest_bsd_sysctl(struct guest_bsd *b, const uint64_t *a)
 		return EINVAL;
 	if ((err = GUEST_BSD_IN(a[0], mib, len * 4)))
 		return err;
+	if (len == 2 && mib[0] == 0 && mib[1] == 3)
+		return guest_bsd_name2oid(b, a);
 	const struct guest_bsd_ctl *t = guest_bsd_ctls(&n);
 	for (unsigned i = 0; i < n; i++)
-		if (len == 2 && t[i].mib0 && t[i].mib0 == mib[0] && t[i].mib1 == mib[1])
+		if (len == 2 && ((t[i].mib0 && t[i].mib0 == mib[0] && t[i].mib1 == mib[1]) ||
+				 (!t[i].mib0 && mib[0] == GUEST_BSD_MIB_OWN && mib[1] >= 0 && (unsigned)mib[1] == i)))
 			return guest_bsd_ctl_answer(b, &t[i], a);
 	b->gs->die_fn("unsupported guest sysctl %d.%d.%d.%d (%u numbers)", mib[0], mib[1], mib[2], mib[3], len);
 	return ENOSYS;
@@ -166,23 +214,12 @@ static inline int guest_bsd_sysctl(struct guest_bsd *b, const uint64_t *a)
 /* sysctlbyname(name, namelen, old, oldlenp, new, newlen) */
 static inline int guest_bsd_sysctlbyname(struct guest_bsd *b, const uint64_t *a)
 {
-	char name[96];
-	unsigned n;
-	int err;
-	if (a[1] >= sizeof name)
-		return ENAMETOOLONG;
-	if ((err = GUEST_BSD_IN(a[0], name, a[1])))
+	unsigned n, idx = 0;
+	int err = guest_bsd_lookup_name(b, a[0], a[1], &idx);
+	if (err)
 		return err;
-	name[a[1]] = 0;
 	const struct guest_bsd_ctl *t = guest_bsd_ctls(&n);
-	for (unsigned i = 0; i < n; i++)
-		if (!strcmp(name, t[i].name))
-			return guest_bsd_ctl_answer(b, &t[i], a);
-	/* asked to see whether the process is translated; a Mac that is not says it has no such name */
-	if (!strcmp(name, "sysctl.proc_translated"))
-		return ENOENT;
-	b->gs->die_fn("unsupported guest sysctlbyname %s", name);
-	return ENOSYS;
+	return guest_bsd_ctl_answer(b, &t[idx], a);
 }
 
 /* proc_info(callnum, pid, flavor, arg, buffer, size): the path of the guest's own program */
