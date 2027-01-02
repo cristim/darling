@@ -13,11 +13,16 @@ typedef unsigned int u32;
 #define SYS_disable_threadsignal BSD(331)
 #define SYS_bsdthread_create BSD(360)
 #define SYS_bsdthread_terminate BSD(361)
+#define SYS_kqueue BSD(362)
+#define SYS_kevent BSD(363)
 #define SYS_bsdthread_register BSD(366)
 #define SYS_workq_open BSD(367)
 #define SYS_workq_kernreturn BSD(368)
+#define SYS_kevent64 BSD(369)
 #define SYS_thread_selfid BSD(372)
+#define SYS_kevent_qos BSD(374)
 #define SYS_bsdthread_ctl BSD(478)
+#define TRAP_mach_abs_time 0x1000003ul
 #define TRAP_thread_self 0x100001bul
 #define TRAP_swtch_pri 0x100003bul
 #define MACHDEP_set_tsd 0x3000003ul
@@ -309,10 +314,52 @@ static void row_workq(void) {
 	CHECK(0, 87);
 }
 
+struct g_kevent {
+	u64 ident;
+	short filter;
+	unsigned short flags;
+	u32 fflags;
+	long data;
+	u64 udata;
+};
+_Static_assert(sizeof(struct g_kevent) == 32, "kevent size");
+
+/* kevent: EVFILT_MEMORYSTATUS (-14) receipt and EVFILT_TIMER NOTE_MACHTIME relative/absolute translation */
+static void row_kevent(void) {
+	int err;
+	u64 kq = sys6(SYS_kqueue, 0, 0, 0, 0, 0, 0, &err);
+	CHECK(!err && (long)kq >= 0, 90);
+	struct g_kevent ch = {0}, ev = {0};
+	struct { u64 sec, nsec; } ts = {0, 0};
+	ch.filter = -14; /* EVFILT_MEMORYSTATUS */
+	ch.flags = 0x0041; /* EV_ADD | EV_RECEIPT */
+	ch.fflags = 0x7;
+	u64 r = sys6(SYS_kevent, kq, (u64)&ch, 1, (u64)&ev, 1, (u64)&ts, &err);
+	/* EV_ERROR receipt flag */
+	CHECK(!err && r == 1 && (ev.flags & 0x4000) && ev.data == 0, 91); /* arch-lint: not-page */
+	ts.sec = 0;
+	ts.nsec = 500000000ul;
+	ch = (struct g_kevent){.ident = 1, .filter = -7, .flags = 0x0011, .fflags = 0x0100, .data = 50000000};
+	ev = (struct g_kevent){0};
+	r = sys6(SYS_kevent, kq, (u64)&ch, 1, (u64)&ev, 1, (u64)&ts, &err);
+	CHECK(!err && r == 1 && ev.ident == 1 && ev.filter == -7, 92);
+	const u64 now = SYS(TRAP_mach_abs_time, 0, 0, 0);
+	struct { u64 sec, nsec; } ts0 = {0, 0};
+	ch = (struct g_kevent){.ident = 3, .filter = -7, .flags = 0x0011, .fflags = 0x0108, .data = (long)(now + 2000000000ul)};
+	ev = (struct g_kevent){0};
+	r = sys6(SYS_kevent, kq, (u64)&ch, 1, (u64)&ev, 1, (u64)&ts0, &err);
+	CHECK(!err && r == 0, 94);
+	ch = (struct g_kevent){.ident = 2, .filter = -7, .flags = 0x0011, .fflags = 0x0108, .data = (long)(now + 20000000ul)};
+	ev = (struct g_kevent){0};
+	r = sys6(SYS_kevent, kq, (u64)&ch, 1, (u64)&ev, 1, (u64)&ts, &err);
+	CHECK(!err && r == 1 && ev.ident == 2 && ev.filter == -7, 93);
+}
+
 void cmain(u64 argc, char **argv) {
 	const char row = argc > 1 ? argv[1][0] : 0;
 	if (row == 'c') { row_checks(); quit(0); }
 	if (row == 'w') { row_workq(); quit(0); }
+	if (row == 'k') { row_kevent(); quit(0); }
 	register_threads();
 	switch (row) {
 	case 'p': row_pipe_block(); break;

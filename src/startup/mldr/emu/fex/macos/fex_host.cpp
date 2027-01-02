@@ -425,8 +425,43 @@ static_assert(sizeof(struct kevent) == 32 && sizeof(struct kevent64_s) == 48 && 
               "host kevent/timespec layout mismatch");
 
 constexpr unsigned int kKeventFlagsOk = KEVENT_FLAG_IMMEDIATE | KEVENT_FLAG_ERROR_EVENTS;
+constexpr int16_t kEvfiltMemorystatus = -14; // XNU bsd/sys/event.h:82 EVFILT_MEMORYSTATUS (private, absent from public SDK)
 
 struct gmc* g_mach = nullptr;
+
+uint64_t ns_to_host_abs(uint64_t ns) {
+  static mach_timebase_info_data_t tb = [] {
+    mach_timebase_info_data_t t {};
+    if (mach_timebase_info(&t) != KERN_SUCCESS || !t.numer || !t.denom) die("mach_timebase_info failed");
+    return t;
+  }();
+  const unsigned __int128 v = static_cast<unsigned __int128>(ns) * tb.denom / tb.numer;
+  return v > UINT64_MAX ? UINT64_MAX : static_cast<uint64_t>(v);
+}
+
+// Translate guest EVFILT_TIMER NOTE_MACHTIME to host units (XNU bsd/kern/kern_event.c filt_timervalidate).
+void translate_timer_machtime(int16_t filter, uint16_t flags, uint32_t* fflags, int64_t* data, uint64_t* ext1) {
+  if (filter != EVFILT_TIMER || !(*fflags & NOTE_MACHTIME)) return;
+  if (*fflags & (NOTE_SECONDS | NOTE_USECONDS | NOTE_NSECONDS)) return;
+  if ((flags & EV_DELETE) && !(flags & EV_ADD)) return;
+  if (!g_comm_rw) die("EVFILT_TIMER NOTE_MACHTIME requires the commpage clock");
+  if (!(*fflags & NOTE_ABSOLUTE)) {
+    // Guest Mach time is 1:1 ns via the commpage clock; EV_RECEIPT echoes NOTE_NSECONDS.
+    *fflags = (*fflags & ~static_cast<uint32_t>(NOTE_MACHTIME)) | NOTE_NSECONDS;
+    return;
+  }
+  const uint64_t g_dl = static_cast<uint64_t>(*data);
+  uint64_t h_dl = UINT64_MAX;
+  if (g_dl != UINT64_MAX) {
+    const uint64_t now_g = guest_commpage_ns(&g_clock, ha_clock_ticks());
+    const uint64_t now_h = (*fflags & NOTE_MACH_CONTINUOUS_TIME) ? mach_continuous_time() : mach_absolute_time();
+    const uint64_t off = ns_to_host_abs(g_dl > now_g ? g_dl - now_g : now_g - g_dl);
+    if (g_dl > now_g) h_dl = off > UINT64_MAX - now_h ? UINT64_MAX : now_h + off;
+    else h_dl = off > now_h ? 0 : now_h - off;
+  }
+  *data = static_cast<int64_t>(h_dl);
+  if (ext1 && (*fflags & NOTE_LEEWAY)) *ext1 = ns_to_host_abs(*ext1);
+}
 
 int kevent_filter_ok(int16_t filter, uint64_t ident, uint32_t fflags, uint32_t xflags,
                      uint64_t ext0, uint64_t ext1, uint64_t ext2, uint64_t ext3, uint64_t pc) {
@@ -441,11 +476,10 @@ int kevent_filter_ok(int16_t filter, uint64_t ident, uint32_t fflags, uint32_t x
   case EVFILT_PROC:
     return static_cast<pid_t>(ident) == getpid() ? 0 : EPERM;
   case EVFILT_TIMER:
-    if (fflags & NOTE_MACHTIME)
-      die("unsupported EVFILT_TIMER NOTE_MACHTIME at rip 0x%llx", (unsigned long long)pc);
     return 0;
   case EVFILT_SIGNAL:
   case EVFILT_USER:
+  case kEvfiltMemorystatus:
     return 0;
   case EVFILT_MACHPORT:
     if (!guest_mach_owns_port(__atomic_load_n(&g_mach, __ATOMIC_ACQUIRE), static_cast<mach_port_name_t>(ident)))
@@ -638,13 +672,19 @@ SysResult bsd_call(uint64_t nr, const uint64_t* a, uint64_t pc, uint64_t rsp = 0
       if (is64) {
         ch64.resize(static_cast<size_t>(nchanges));
         if (!read_guest_mem(a1, ch64.data(), bytes)) { err = EFAULT; break; }
-        for (const auto& k : ch64)
+        for (auto& k : ch64) {
           if ((err = kevent_filter_ok(k.filter, k.ident, k.fflags, 0, k.ext[0], k.ext[1], 0, 0, pc))) break;
+          translate_timer_machtime(k.filter, k.flags, &k.fflags, &k.data, &k.ext[1]);
+        }
       } else {
         ch32.resize(static_cast<size_t>(nchanges));
         if (!read_guest_mem(a1, ch32.data(), bytes)) { err = EFAULT; break; }
-        for (const auto& k : ch32)
+        for (auto& k : ch32) {
           if ((err = kevent_filter_ok(k.filter, k.ident, k.fflags, 0, 0, 0, 0, 0, pc))) break;
+          int64_t d = k.data;
+          translate_timer_machtime(k.filter, k.flags, &k.fflags, &d, nullptr);
+          k.data = static_cast<intptr_t>(d);
+        }
       }
       if (err) break;
     }
@@ -724,8 +764,10 @@ SysResult bsd_call(uint64_t nr, const uint64_t* a, uint64_t pc, uint64_t rsp = 0
       }
       chq.resize(static_cast<size_t>(nchanges));
       if (!read_guest_mem(a1, chq.data(), bytes)) { err = EFAULT; break; }
-      for (const auto& k : chq)
+      for (auto& k : chq) {
         if ((err = kevent_filter_ok(k.filter, k.ident, k.fflags, k.xflags, k.ext[0], k.ext[1], k.ext[2], k.ext[3], pc))) break;
+        translate_timer_machtime(k.filter, k.flags, &k.fflags, &k.data, &k.ext[1]);
+      }
       if (err) break;
     }
     const size_t ev_bytes = static_cast<size_t>(nevents) * sizeof(guest_kevent_qos_s);

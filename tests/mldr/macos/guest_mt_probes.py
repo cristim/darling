@@ -36,6 +36,10 @@ PROBES = [
      "    if (0) return ENOTSUP;", "workq", "status 75"),
     ("workq thread_return no keep_rip", TH, "    *keep_rip = true;",
      "    *keep_rip = false;", "workq", "status 70"),
+    ("kevent memorystatus rejected", "fex:fex_host.cpp", "  case kEvfiltMemorystatus:\n    return 0;",
+     "  case kEvfiltMemorystatus:\n    die(\"mut\");", "kevent", "status 70"),
+    ("kevent machtime untranslated", "fex:fex_host.cpp", "  if (filter != EVFILT_TIMER || !(*fflags & NOTE_MACHTIME)) return;",
+     "  return;", "kevent", "status 92"),
 ]
 
 
