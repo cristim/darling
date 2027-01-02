@@ -117,7 +117,7 @@ struct OpaqueControlRef
 	// has a record, which the program and a definition function read and write; it is NULL in other programs.
 	union {
 		void* master;
-#if !__LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 		CFRuntimeBase cfBase;
 #endif
 	};
@@ -127,7 +127,7 @@ struct OpaqueControlRef
 	int cls;
 	struct OpaqueControlRef* nextLive;
 	bool hiObject;          // an HIObject whose first field is a CF runtime base
-#if !__LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 	HIViewFeatures viewFeaturesSet, viewFeaturesCleared;
 	OptionBits viewAttributes;
 	struct HIObjectAttributes objectAttributes;
@@ -156,7 +156,7 @@ struct OpaqueControlRef
 	CFStringRef title;
 	ControlID id;
 	long refCon;
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 	AuxCtlHandle auxRecord;  // made by GetAuxiliaryControlRecord, the first time a program asks
 #endif
 	UInt32 command;
@@ -175,7 +175,7 @@ struct OpaqueControlRef
 	bool drawTitle;         // disclosure triangle: draws its title beside the triangle
 	bool showsArrows;       // scroll bars
 	bool primary;           // group box
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 	OSType kindOverride;
 	ControlRef groupTitle;
 	EventHandlerRef groupTitleHandler;
@@ -223,7 +223,7 @@ struct OpaqueControlRef
 	struct OpaqueControlRef* cancelButton;
 	// controls of a definition function of the classic environment
 	ControlDefProcPtr defProc;
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 	Handle dataHandle;
 	ControlColorUPP colorProc;
 	bool tracksDrag;
@@ -249,7 +249,7 @@ struct OpaqueControlRef
 	SInt16 wellTransform;
 	bool wellDragDestination;
 	struct OpaqueControlRef* supervisor;  // SetControlSupervisor: the control that is to have the clicks of this one, or NULL
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 	// a user pane's functions (SetControlData with the kControlUserPane...ProcTag tags), NULL for those the application did not set
 	ControlUserPaneDrawUPP paneDraw;
 	ControlUserPaneHitTestUPP paneHitTest;
@@ -261,7 +261,7 @@ struct OpaqueControlRef
 	ControlUserPaneBackgroundUPP paneBackground;
 #endif
 	bool unicodeText;       // edit text made as an edit unicode text control
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 	ListHandle list;
 	bool listDoubleClick, listTracking;
 	UInt32 clickModifiers;
@@ -272,7 +272,7 @@ struct OpaqueControlRef
 // Basics
 // ------------------------------------------------------------------------------------------------
 
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 // Set in a classic 68k program (_HISetClassicControlDefinitions)
 static HIClassicControlDefLoader g_classicControlLoader;
 
@@ -331,7 +331,7 @@ static bool isView(ControlRef c)
 }
 
 static OSStatus controlHandler(EventHandlerCallRef call, EventRef event, void* userData);
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 static void disposeExtraData(ControlRef c);
 static void resizeTabs(ControlRef c, SInt32 count);
 static void drawExtra(ControlRef c, CGContextRef ctx);
@@ -364,7 +364,7 @@ static CGFloat sizeFont(ControlSize size)
 static bool initControl(ControlRef c, int cls, CGRect frame)
 {
 	c->magic = kControlMagic;
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 	// A classic program (of 68k code or of InterfaceLib) reads its controls through their ControlHandles (Macintosh Toolbox
 	// Essentials, Control Manager, "Control Records")
 	if (!c->hiObject && keepsRecords() && !attachRecord(c))
@@ -385,7 +385,7 @@ static bool initControl(ControlRef c, int cls, CGRect frame)
 	if (InstallEventHandler(c->target, controlHandler, GetEventTypeCount(kControlHandlerTypes),
 		kControlHandlerTypes, c, NULL) != noErr)
 		return false;
-#if !__LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 	c->bevelTextAlign = kControlBevelButtonAlignTextCenter;
 #endif
 	c->nextLive = liveControls;
@@ -410,7 +410,7 @@ static ControlRef newControl(int cls, CGRect frame)
 	return NULL;
 }
 
-#if !__LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 ControlRef _HICreateObjectView(void)
 {
 	ControlRef c = (ControlRef) _CFRuntimeCreateInstance(NULL, _HIObjectTypeID(),
@@ -465,7 +465,7 @@ static CGRect windowFrame(ControlRef c)
 	return r;
 }
 
-#if !__LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 static OSStatus updateViewDamage(ControlRef view, HIShapeRef shape, bool add)
 {
 	if (!view->displayDamage)
@@ -493,7 +493,7 @@ static OSStatus updateViewDamageRect(ControlRef view, CGRect rect, bool add)
 }
 #endif
 
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 // The look of the controls that the classic launcher asked for (_HIClassicSetControlLook)
 static SInt32 g_classicControlLook = kHIClassicControlLookAutomatic;
 
@@ -509,7 +509,7 @@ static const CGFloat kDefaultOutlineOutset = 4;
 
 static CGFloat outlineOutset(ControlRef c)
 {
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 	if (g_classicControlLook == kHIClassicControlLookClassic && c->cls == kClassPushButton && c->window && !_HIDialogsClassicProgram())
 	{
 		ControlRef root = _HIWindowGetRootControl(c->window);
@@ -542,7 +542,7 @@ static void invalidateControl(ControlRef c)
 	// nothing to erase and draw again: the area is its owner's, who draws it
 	if (c->window && c->visible && c->drawingEnabled)
 	{
-#if !__LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 		CGRect bounds = { c->boundsOrigin, c->frame.size };
 		updateViewDamageRect(c, bounds, true);
 #endif
@@ -555,7 +555,7 @@ static void drawCustom(ControlRef c);
 // QD (QDPortPrivate.h): an application draws with QuickDraw while the controls' context is open
 void QDSynchronizeCGContexts(CGrafPtr port);
 static void drawButtonLike(ControlRef c, CGContextRef ctx);
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 static void drawUserPane(ControlRef c);
 
 // A control that its application draws with QuickDraw: one of a definition function, or a user pane with a draw function
@@ -569,7 +569,7 @@ static void changed(ControlRef c)
 {
 	if (!c->window)
 		return;
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 	// a control of a definition function, or a user pane's draw function, draws over what the application drew, with no background
 	// under it
 	if (drawnByApplication(c))
@@ -583,7 +583,7 @@ static void changed(ControlRef c)
 	_HIWindowRenderNow(c->window);
 }
 
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 // ------------------------------------------------------------------------------------------------
 // Control definition functions of the classic environment
 // ------------------------------------------------------------------------------------------------
@@ -602,13 +602,19 @@ struct ControlRecordClassic
 	Handle contrlDefProc;
 	Handle contrlData;
 	ControlActionUPP contrlAction;
+#ifdef __LP64__
+	long contrlRfCon;
+#else
 	SInt32 contrlRfCon;
+#endif
 	Str255 contrlTitle;
 };
+#ifndef __LP64__
 _Static_assert(offsetof(struct ControlRecordClassic, contrlRect) == 8 && offsetof(struct ControlRecordClassic, contrlVis) == 16 &&
 	offsetof(struct ControlRecordClassic, contrlValue) == 18 && offsetof(struct ControlRecordClassic, contrlData) == 28 &&
 	offsetof(struct ControlRecordClassic, contrlRfCon) == 36 && offsetof(struct ControlRecordClassic, contrlTitle) == 40 &&
 	sizeof(struct ControlRecordClassic) == 296, "the layout of the control record");
+#endif
 
 
 void _HISetClassicControlDefinitions(HIClassicControlDefLoader loader)
@@ -794,7 +800,11 @@ static void recordFromControl(ControlRef c)
 	r->contrlMax = (SInt16) c->max;
 	r->contrlData = c->dataHandle;
 	r->contrlAction = c->action;
+#ifdef __LP64__
+	r->contrlRfCon = c->refCon;
+#else
 	r->contrlRfCon = (SInt32) c->refCon;
+#endif
 	r->contrlTitle[0] = 0;
 	if (c->title)
 	{
@@ -863,7 +873,7 @@ static bool attachRecord(ControlRef c)
 	return true;
 }
 
-static SInt32 callDefinition(ControlRef c, SInt16 message, SInt32 param)
+static SInt32 callDefinition(ControlRef c, SInt16 message, ControlDefParam param)
 {
 	SInt32 result;
 
@@ -1155,7 +1165,7 @@ OSStatus HIViewAddSubview(HIViewRef inParent, HIViewRef inNewChild)
 	sendNotificationEvent(inParent, added);
 	windowChangedFor(inNewChild);
 	invalidateControl(inNewChild);
-#if !__LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 	if (isLiveView(inNewChild) && inNewChild->layout)
 		HIViewApplyLayout(inNewChild);
 #endif
@@ -1199,7 +1209,7 @@ HIViewRef HIViewGetFirstSubview(HIViewRef inView)
 	return isView(inView) ? inView->lastChild : NULL;
 }
 
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 HIViewRef HIViewGetLastSubview(HIViewRef inView)
 {
 	return isView(inView) ? inView->firstChild : NULL;
@@ -1211,7 +1221,7 @@ HIViewRef HIViewGetNextView(HIViewRef inView)
 	return isView(inView) ? inView->prev : NULL;
 }
 
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 HIViewRef HIViewGetPreviousView(HIViewRef inView)
 {
 	return isView(inView) ? inView->next : NULL;
@@ -1321,7 +1331,7 @@ static void disposeTree(ControlRef c);
 
 static void clearControl(ControlRef c)
 {
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 	// kEventHIObjectDestruct frees the data of the class handlers: they get the dispose notification first
 	if (c->hiObject)
 	{
@@ -1362,7 +1372,7 @@ static void clearControl(ControlRef c)
 	}
 	if (!c->hiObject)
 		sendNotification(c, kEventControlDispose);
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 	free(c->layout);
 	c->layout = NULL;
 	if (c->displayDamage)
@@ -1385,7 +1395,7 @@ static void clearControl(ControlRef c)
 		c->properties = p->next;
 		free(p);
 	}
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 	if (c->auxRecord)
 		DisposeHandle((Handle) c->auxRecord);
 #endif
@@ -1407,7 +1417,7 @@ static void clearControl(ControlRef c)
 
 static void disposeTree(ControlRef c)
 {
-#if !__LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 	if (c->hiObject)
 	{
 		// clearControl() runs later and no longer knows the window
@@ -1426,7 +1436,7 @@ static void disposeTree(ControlRef c)
 	_RecordDisposePtr(c);
 }
 
-#if !__LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 void _HIFinalizeObjectView(ControlRef view)
 {
 	clearControl(view);
@@ -1451,7 +1461,7 @@ void _HIControlsWindowDisposing(WindowRef window)
 
 	if (root)
 	{
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 		SetAutomaticControlDragTrackingEnabledForWindow(window, false);
 #endif
 		_HIWindowSetRootControl(window, NULL);
@@ -1466,7 +1476,7 @@ static void disposeOne(ControlRef c)
 
 	if (window && c->cls == kClassRoot)
 	{
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 		SetAutomaticControlDragTrackingEnabledForWindow(window, false);
 #endif
 		_HIWindowSetRootControl(window, NULL);
@@ -1476,7 +1486,7 @@ static void disposeOne(ControlRef c)
 		_HIWindowInvalidateRect(window, where);
 }
 
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 void DisposeControl(ControlRef theControl)
 {
 	if (isControl(theControl))
@@ -1502,7 +1512,7 @@ void _HIControlsWindowResized(WindowRef window, int width, int height)
 			content = c;
 		}
 	}
-#if !__LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 	if (content && isLiveView(content))
 		_HIViewLayoutSubviews(content);
 	// the application's handlers may have disposed of the window
@@ -1521,7 +1531,7 @@ static void invalidateTree(ControlRef c)
 	}
 }
 
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 // Erases the area of a control in a window that does not composite, with what it drew outset points around its bounds
 static void eraseControl(WindowRef window, ControlRef control, CGFloat outset)
 {
@@ -1550,7 +1560,7 @@ void _HIControlsWindowActivationChanged(WindowRef window)
 		// The controls are drawn again to show whether the window is active. What the application drew between them (the items of
 		// a dialog that are not controls) is not drawn over: only the application knows how to draw it
 		invalidateTree(root);
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 		// The default button's look and title colour change with the activation, also in a window whose program draws nothing again
 		if (root->defaultButton && !_HIDialogsClassicProgram() && IsWindowVisible(window) && isControl(root->defaultButton))
 		{
@@ -1615,7 +1625,7 @@ OSStatus GetControlByID(WindowRef inWindow, const ControlID* inID, ControlRef* o
 	return HIViewFindByID(root, *inID, outControl);
 }
 
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 OSStatus GetControlID(ControlRef inControl, ControlID* outID)
 {
 	if (!isControl(inControl) || !outID)
@@ -1653,7 +1663,7 @@ OSStatus HIViewGetFrame(HIViewRef inView, HIRect* outRect)
 	return noErr;
 }
 
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 static void layoutScrollingText(ControlRef c);
 #endif
 
@@ -1669,7 +1679,7 @@ OSStatus HIViewSetFrame(HIViewRef inView, const HIRect* inRect)
 	invalidateControl(inView);
 	inView->frame = *inRect;
 	invalidateControl(inView);
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 	layoutScrollingText(inView);
 #endif
 	syncWithin(inView);
@@ -1690,7 +1700,7 @@ OSStatus HIViewSetFrame(HIViewRef inView, const HIRect* inRect)
 		SetEventParameter(event, kEventParamCurrentBounds, typeHIRect, sizeof(current), &current);
 	}
 	sendNotificationEvent(inView, event);
-#if !__LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 	if (isLiveView(inView) && !CGSizeEqualToSize(previous.size, inView->frame.size))
 		_HIViewLayoutSubviews(inView);
 #endif
@@ -1782,7 +1792,7 @@ Rect* GetControlBounds(ControlRef control, Rect* bounds)
 	return bounds;
 }
 
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 void SetControlBounds(ControlRef control, const Rect* bounds)
 {
 	if (!isControl(control) || !bounds)
@@ -1841,7 +1851,7 @@ OSStatus HIViewSetVisible(HIViewRef inView, Boolean inVisible)
 		invalidateControl(inView);
 	inView->visible = inVisible != 0;
 	syncRecord(inView);
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 	if (inVisible && !drawnByApplication(inView))
 #else
 	if (inVisible && inView->cls != kClassCustom)
@@ -1850,7 +1860,7 @@ OSStatus HIViewSetVisible(HIViewRef inView, Boolean inVisible)
 	sendNotification(inView, kEventControlVisibilityChanged);
 	if (inView->window)
 		_HIWindowRenderNow(inView->window);
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 	if (inVisible && drawnByApplication(inView))
 	{
 		drawCustom(inView);
@@ -1871,7 +1881,7 @@ Boolean IsControlVisible(ControlRef inControl)
 	return isControl(inControl) && inControl->visible;
 }
 
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 void ShowControl(ControlRef theControl)
 {
 	HIViewSetVisible(theControl, true);
@@ -1891,7 +1901,7 @@ OSStatus HIViewSetEnabled(HIViewRef inView, Boolean inEnabled)
 		return noErr;
 	inView->enabled = inEnabled != 0;
 	// the check box or pop-up button that titles a group box goes with its box
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 	if (inView->groupTitle)
 		HIViewSetEnabled(inView->groupTitle, inEnabled);
 	if (inView->scrollBar)
@@ -1917,7 +1927,7 @@ OSStatus DisableControl(ControlRef inControl)
 	return HIViewSetEnabled(inControl, false);
 }
 
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 Boolean IsControlEnabled(ControlRef inControl)
 {
 	return HIViewIsEnabled(inControl);
@@ -1932,7 +1942,7 @@ OSStatus HIViewSetActivated(HIViewRef inView, Boolean inSetActivated)
 	{
 		inView->activated = inSetActivated != 0;
 		sendNotification(inView, inSetActivated ? kEventControlActivate : kEventControlDeactivate);
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 		if (inView->cls == kClassUserPane && inView->paneActivate)
 			inView->paneActivate(inView, inSetActivated != 0);
 #endif
@@ -1995,7 +2005,7 @@ OSStatus HIViewSetHilite(HIViewRef inView, HIViewPartCode inHilitePart)
 	return noErr;
 }
 
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 void HiliteControl(ControlRef theControl, ControlPartCode hiliteState)
 {
 	HIViewSetHilite(theControl, hiliteState);
@@ -2015,7 +2025,7 @@ OSStatus HIViewSetNeedsDisplay(HIViewRef inView, Boolean inNeedsDisplay)
 		return paramErr;
 	if (inNeedsDisplay)
 		invalidateControl(inView);
-#if !__LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 	else if (inView->displayDamage)
 	{
 		CFRelease(inView->displayDamage);
@@ -2029,7 +2039,7 @@ OSStatus HIViewSetNeedsDisplayInRect(HIViewRef inView, const HIRect* inRect, Boo
 {
 	if (!isView(inView) || !inRect)
 		return paramErr;
-#if !__LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 	HIRect bounds = { inView->boundsOrigin, inView->frame.size };
 	CGRect dirty = CGRectIntersection(bounds, *inRect);
 	if (!CGRectIsNull(dirty) && !CGRectIsEmpty(dirty))
@@ -2066,7 +2076,7 @@ OSStatus HIViewRender(HIViewRef inView)
 // Values
 // ------------------------------------------------------------------------------------------------
 
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 // Makes the radio button at position (from 1) the only selected one of a radio group; 0 selects none. The handlers of
 // the program run for every change and may add or dispose of controls, so the buttons are collected first.
 static void selectRadioButton(ControlRef group, SInt32 position)
@@ -2098,7 +2108,7 @@ static void selectRadioButton(ControlRef group, SInt32 position)
 
 static void valueChanged(ControlRef c)
 {
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 	if (c->groupTitle && c->groupTitle->value != c->value)
 	{
 		HIViewSetValue(c->groupTitle, c->value);
@@ -2142,7 +2152,7 @@ SInt32 HIViewGetValue(HIViewRef inView)
 	return isControl(inView) ? inView->value : 0;
 }
 
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 SInt32 GetControl32BitValue(ControlRef theControl)
 {
 	return HIViewGetValue(theControl);
@@ -2161,7 +2171,7 @@ OSStatus HIViewSetValue(HIViewRef inView, SInt32 inValue)
 	if (!isView(inView))
 		return paramErr;
 	syncRecord(inView);
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 	if (inView->groupTitle)
 	{
 		// the limits are those of the check box or pop-up button that is the title
@@ -2223,7 +2233,7 @@ OSStatus HIViewSetMaximum(HIViewRef inView, SInt32 inValue)
 	if (inView->max == inValue)
 		return noErr;
 	inView->max = inValue;
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 	if (inView->cls == kClassTabs)
 		resizeTabs(inView, inValue);
 #endif
@@ -2243,7 +2253,7 @@ void SetControlValue(ControlRef theControl, SInt16 newValue)
 	HIViewSetValue(theControl, newValue);
 }
 
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 void SetControl32BitValue(ControlRef theControl, SInt32 newValue)
 {
 	HIViewSetValue(theControl, newValue);
@@ -2366,7 +2376,7 @@ Boolean GetAuxiliaryControlRecord(ControlRef theControl, AuxCtlHandle* acHndl)
 }
 #endif
 
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 SInt32 GetControl32BitMinimum(ControlRef theControl)
 {
 	return HIViewGetMinimum(theControl);
@@ -2415,7 +2425,7 @@ OSStatus SetControlTitleWithCFString(ControlRef inControl, CFStringRef inString)
 {
 	if (!isControl(inControl))
 		return paramErr;
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 	if (inControl->groupTitle)
 		return SetControlTitleWithCFString(inControl->groupTitle, inString);
 #endif
@@ -2446,7 +2456,7 @@ OSStatus CopyControlTitleAsCFString(ControlRef inControl, CFStringRef* outString
 {
 	if (!isControl(inControl) || !outString)
 		return paramErr;
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 	if (inControl->groupTitle)
 		return CopyControlTitleAsCFString(inControl->groupTitle, outString);
 #endif
@@ -2454,7 +2464,7 @@ OSStatus CopyControlTitleAsCFString(ControlRef inControl, CFStringRef* outString
 	return noErr;
 }
 
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 void SetControlTitle(ControlRef theControl, ConstStr255Param title)
 {
 	if (!isControl(theControl))
@@ -2488,7 +2498,7 @@ OSStatus SetControlCommandID(ControlRef inControl, UInt32 inCommandID)
 	return noErr;
 }
 
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 OSStatus GetControlCommandID(ControlRef inControl, UInt32* outCommandID)
 {
 	if (!isControl(inControl) || !outCommandID)
@@ -2644,7 +2654,7 @@ static const struct { int cls; OSType kind; } kKinds[] = {
 	{ kClassScrollingText, 'stbx' }, { kClassRadioGroup, 'rgrp' },
 };
 
-#if !__LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 void _HIControlSetKind(ControlRef control, OSType kind)
 {
 	if (isView(control))
@@ -2668,7 +2678,7 @@ OSStatus GetControlKind(ControlRef inControl, ControlKind* outControlKind)
 		{
 			outControlKind->signature = 'appl';
 			outControlKind->kind = inControl->unicodeText ? 'eutx' : kKinds[i].kind;
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 			if (inControl->kindOverride)
 				outControlKind->kind = inControl->kindOverride;
 			// QUIRK: a control of a toolbox object class has the kind 'base'. Not documented. Evidence: black-box observation on
@@ -2725,7 +2735,7 @@ OSStatus GetControlFeatures(ControlRef inControl, UInt32* outFeatures)
 // Keyboard focus
 // ------------------------------------------------------------------------------------------------
 
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 // The control that the focus part is set for is asked in a kEventControlSetFocusPart event, which its handlers answer
 // with the part that has the focus now (kControlFocusNoPart: none). A control that does not handle it and supports
 // focus takes the whole control as the part, or the part that was asked for.
@@ -2742,7 +2752,7 @@ static OSStatus askFocusPart(ControlRef c, ControlPartCode* part)
 	if (status == noErr)
 		GetEventParameter(event, kEventParamControlPart, typeControlPartCode, NULL, sizeof(*part), NULL, part);
 	ReleaseEvent(event);
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 	// a user pane's focus function takes the request and says which part has the focus now
 	if (status == eventNotHandledErr && c->cls == kClassUserPane && c->paneFocus)
 	{
@@ -2957,7 +2967,7 @@ OSErr ReverseKeyboardFocus(WindowRef inWindow)
 // The default and cancel buttons of a window
 // ------------------------------------------------------------------------------------------------
 
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 // QUIRK: any control can be the default or cancel button, also one of another window; the call does not check it and
 // gives noErr. Evidence: black-box observation on Mac OS X 10.14.4 (i386) (tier 2).
 // Test: tests/src/carbon_window_buttons.c
@@ -2986,7 +2996,7 @@ static OSStatus setWindowButton(WindowRef window, ControlRef control, bool cance
 		root->defaultButton = control;
 		if (IsWindowVisible(window))
 		{
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 			// the outline of the classic look is outside the button, which draws only itself
 			if (isControl(old) && g_classicControlLook == kHIClassicControlLookClassic && !_HIDialogsClassicProgram())
 			{
@@ -3069,7 +3079,7 @@ bool _HIControlsHandleButtonKey(WindowRef window, UInt32 modifiers, char charact
 // Embedding
 // ------------------------------------------------------------------------------------------------
 
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 OSStatus EmbedControl(ControlRef inControl, ControlRef inContainer)
 {
 	if (!isControl(inControl) || !isControl(inContainer))
@@ -3106,7 +3116,7 @@ static ControlRef embeddingRoot(WindowRef window)
 	return root;
 }
 
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 // KillControls: disposes of every control that belongs to the window (Inside Macintosh: Macintosh Toolbox Essentials, Control
 // Manager, "KillControls"). The window's controls are the ones in its embedding view and their descendants.
 void KillControls(WindowRef theWindow)
@@ -3118,7 +3128,7 @@ void KillControls(WindowRef theWindow)
 }
 #endif
 
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 OSStatus AutoEmbedControl(ControlRef inControl, WindowRef inWindow)
 {
 	if (!isControl(inControl))
@@ -3151,7 +3161,7 @@ OSStatus AutoEmbedControl(ControlRef inControl, WindowRef inWindow)
 }
 #endif
 
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 OSStatus CountSubControls(ControlRef inControl, UInt16* outNumChildren)
 {
 	if (!isControl(inControl) || !outNumChildren)
@@ -3233,7 +3243,7 @@ static bool hiliteDisabled(ControlRef c)
 // program of the classic launcher. Modern is not different from Automatic there: the pale grays of the modern controls are white at 1 bit.
 static bool monochromeOf(ControlRef c)
 {
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 	enum { kDeviceIsColorAttribute = 0 };   // gdDevType, the attribute bit of a color device
 	SInt16 depth = c->window ? _HIWindowPortDepth(c->window) : 0;
 	GDHandle device = GetMainDevice();
@@ -3286,7 +3296,7 @@ static CTFontRef copyFont(ControlRef c, CGFloat* sizeOut)
 // How far outside the label rectangle the title of a push button is still drawn
 static const CGFloat kPushButtonTitleCutOutset = 3;
 
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 // A title in the system font of the Font Manager (family 0), as the classic control definitions draw it: a program or its launcher can
 // have a system font of its own in its resources. It is drawn into a world of its own and goes through the context as a mask. False
 // when the title is not in the characters of that font, or when the font is an outline font, which comes with gray edges.
@@ -3387,7 +3397,7 @@ static void drawStringCut(CGContextRef ctx, CFStringRef string, CGRect rect, int
 {
 	if (!string || CFStringGetLength(string) == 0)
 		return;
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 	if (crisp && g_classicControlLook == kHIClassicControlLookClassic && !(c->hasFontStyle && c->fontStyle.flags) &&
 		drawTitleInSystemFont(ctx, string, rect, just, level, cut))
 		return;
@@ -3439,7 +3449,7 @@ static void drawString(CGContextRef ctx, CFStringRef string, CGRect rect, int ju
 	drawStringIn(ctx, string, rect, just, c, dim ? 0.5 : 0, false);
 }
 
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 // A white box with its text wrapped to the width that the scroll bar at its right leaves (as 10.14 draws it).
 // Without a context the lines are only counted. Returns how far the text can be scrolled.
 static CGFloat drawScrollingText(ControlRef c, CGContextRef ctx, CGRect bounds)
@@ -3573,7 +3583,7 @@ static bool bevelHasMenu(ControlRef c)
 	return c->cls == kClassBevelButton && c->menu != NULL;
 }
 
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 // QuickDraw pictures: the 'PICT' resource GetPicture() reads and DrawPicture() plays into the current port
 void GetPort(GrafPtr* port);
 void SetPort(GrafPtr port);
@@ -3637,7 +3647,7 @@ static void drawBevelPicture(ControlRef c, CGRect rect)
 }
 #endif
 
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 // The icon content of a bevel button (an icon suite, a color icon or an ICON, from a resource or a handle the application keeps),
 // plotted in the middle of the button, into the window port, at its own size (a larger icon is cut off at the button: the
 // button does not scale it, which kControlBevelButtonScaleIconTag asks for). A disabled button shows the disabled form of the
@@ -3799,7 +3809,7 @@ static void drawBevelContent(ControlRef c, CGContextRef ctx, CGRect rect, bool d
 		CGContextDrawImage(ctx, to, image);
 		CGContextRestoreGState(ctx);
 	}
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 	else if (c->window && (c->content.contentType == kControlContentPictRes || c->content.contentType == kControlContentPictHandle))
 		drawBevelPicture(c, rect);
 	else if (c->window && (c->content.contentType == kControlContentIconSuiteRes || c->content.contentType == kControlContentIconSuiteHandle ||
@@ -3811,7 +3821,7 @@ static void drawBevelContent(ControlRef c, CGContextRef ctx, CGRect rect, bool d
 		drawString(ctx, c->title, CGRectOffset(text, c->bevelTextOffset, 0), align, c, dim);
 }
 
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 extern Boolean _QDIsClassicEnvironment(void);
 #endif
 
@@ -3820,7 +3830,7 @@ extern Boolean _QDIsClassicEnvironment(void);
 // 12-point system font of the classic system, and the title of ours is wider, so the theme's narrower label rectangle would cut it.
 static bool classicTitleCut(ControlRef c, CGRect* cut)
 {
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 	if (c->cls == kClassPushButton && _QDIsClassicEnvironment())
 	{
 		*cut = localRect(c);
@@ -3888,7 +3898,7 @@ static void drawButtonLike(ControlRef c, CGContextRef ctx)
 			ControlRef root = c->window ? _HIWindowGetRootControl(c->window) : NULL;
 
 			info.kind = c->size == kControlSizeSmall ? kThemePushButtonSmall : kThemePushButton;
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 			// The window's default button has the default look in a program that is not a classic one (which outlines it)
 			if (root && root->defaultButton == c && !_HIDialogsClassicProgram())
 				info.adornment = kThemeAdornmentDefault;
@@ -3966,7 +3976,7 @@ static void drawButtonLike(ControlRef c, CGContextRef ctx)
 			drawString(ctx, c->title, label, -1, c, dim);
 		return;
 	}
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 	if (c->cls == kClassPushButton && c->kindOverride == kControlKindPushIconButton)
 	{
 		CGFloat side = MIN(16, CGRectGetHeight(label));
@@ -4102,7 +4112,7 @@ static void trackInfoOf(ControlRef c, HIThemeTrackDrawInfo* info)
 	}
 }
 
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 // ------------------------------------------------------------------------------------------------
 // Tabs, arrows, placards, headers, clocks, wells, round buttons and list boxes: drawing and hit testing
 // ------------------------------------------------------------------------------------------------
@@ -4137,7 +4147,7 @@ static const CGFloat kTabIcon = 16, kTabIconGap = 4;
 
 static CGFloat tabIconLength(ControlRef c, SInt32 index)
 {
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 	if (c->tabs[index].iconSuiteID)
 		return kTabIcon + (textWidth(c, c->tabs[index].name) > 0 ? kTabIconGap : 0);
 #endif
@@ -4273,7 +4283,7 @@ static void drawTabs(ControlRef c, CGContextRef ctx)
 				label.origin.x += icon;
 				label.size.width -= icon;
 			}
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 			drawTabIcon(c, where, c->tabs[i].iconSuiteID, !usable);
 #endif
 		}
@@ -4477,7 +4487,7 @@ static OSStatus defaultDraw(ControlRef c, CGContextRef ctx)
 		case kClassRoot:
 			drawBackgroundOf(c, ctx, bounds);
 			break;
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 		case kClassCustom:
 			drawCustom(c);
 			break;
@@ -4550,7 +4560,7 @@ static OSStatus defaultDraw(ControlRef c, CGContextRef ctx)
 			CFRelease(text);
 			break;
 		}
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 		case kClassPopupArrow:
 		{
 			static const int dx[] = { 1, -1, 0, 0 };
@@ -4578,7 +4588,7 @@ static OSStatus defaultDraw(ControlRef c, CGContextRef ctx)
 			CGRect box = bounds;
 
 			bool hasTitle = c->title != NULL;
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 			hasTitle |= c->groupTitle != NULL;
 #endif
 			if (hasTitle)
@@ -4599,7 +4609,7 @@ static OSStatus defaultDraw(ControlRef c, CGContextRef ctx)
 			break;
 		}
 		default:
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 			drawExtra(c, ctx);
 #endif
 			break;
@@ -4607,7 +4617,7 @@ static OSStatus defaultDraw(ControlRef c, CGContextRef ctx)
 	return noErr;
 }
 
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 // An object that draws with QuickDraw finds the window's port in the event, and as the current port, clipped to the control
 static void sendDrawWithPort(ControlRef c, EventRef event)
 {
@@ -4657,12 +4667,12 @@ static void drawView(ControlRef c, CGContextRef ctx, CGRect dirty, CGRect clip, 
 
 	if (CGRectIsNull(part) || CGRectIsEmpty(part))
 		return;
-#if !__LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 	skipOwnDrawing = skipOwnDrawing || (c->viewFeaturesSet & kHIViewFeatureDoesNotDraw);
 #endif
 	if (c->drawingEnabled && !skipOwnDrawing)
 	{
-#if !__LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 		if (!offscreen && c->displayDamage)
 			updateViewDamageRect(c, CGRectOffset(part, c->boundsOrigin.x - frame.origin.x,
 				c->boundsOrigin.y - frame.origin.y), false);
@@ -4680,7 +4690,7 @@ static void drawView(ControlRef c, CGContextRef ctx, CGRect dirty, CGRect clip, 
 			SetEventParameter(event, kEventParamDirectObject, typeControlRef, sizeof(c), &c);
 			SetEventParameter(event, kEventParamCGContextRef, typeCGContextRef, sizeof(ctx), &ctx);
 			SetEventParameter(event, kEventParamControlPart, typeControlPartCode, sizeof(entire), &entire);
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 			if (c->objectClass && !_HIWindowIsCompositing(c->window))
 				sendDrawWithPort(c, event);
 			else
@@ -4714,7 +4724,7 @@ static void drawControlsNow(ControlRef root, CGRect rect, ControlRef only)
 	if (!ctx)
 		return;
 	takeRecords(root);
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 	_HIControlsClipToPort(ctx, window);
 #endif
 	if (only)
@@ -4724,7 +4734,7 @@ static void drawControlsNow(ControlRef root, CGRect rect, ControlRef only)
 	_HIWindowEndDrawing(window, ctx, rect);
 }
 
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 void DrawControls(WindowRef theWindow)
 {
 	ControlRef root = IsValidWindowPtr(theWindow) ? _HIWindowGetRootControl(theWindow) : NULL;
@@ -4809,7 +4819,7 @@ static ControlPartCode defaultHitTest(ControlRef c, CGPoint local)
 		}
 		case kClassScrollBar:
 			return scrollBarPartAt(c, local);
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 		case kClassCustom:
 		{
 			CGRect f = windowFrame(c);
@@ -4826,7 +4836,7 @@ static ControlPartCode defaultHitTest(ControlRef c, CGPoint local)
 		}
 #endif
 		default:
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 			return hitTestExtra(c, local);
 #else
 			return kControlNoPart;
@@ -4875,7 +4885,7 @@ static ControlRef hitView(ControlRef c, CGPoint p, ControlPartCode* outPart, boo
 	if (c->cls == kClassRoot || (c->id.signature == kHIViewWindowContentID.signature && c->id.id == kHIViewWindowContentID.id))
 		return NULL;
 
-#if !__LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 	if (c->viewFeaturesSet & kHIViewFeatureIgnoresClicks)
 		return NULL;
 #endif
@@ -4890,7 +4900,7 @@ static ControlRef hitView(ControlRef c, CGPoint p, ControlPartCode* outPart, boo
 	return c;
 }
 
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 OSStatus HIViewGetSubviewHit(HIViewRef inView, const HIPoint* inPoint, Boolean inDeep, HIViewRef* outView)
 {
 	if (!isView(inView) || !inPoint || !outView)
@@ -4954,7 +4964,7 @@ ControlRef FindControlUnderMouse(Point inWhere, WindowRef inWindow, ControlPartC
 	return found;
 }
 
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 ControlPartCode FindControl(Point testPoint, WindowRef theWindow, ControlRef* theControl)
 {
 	ControlRef root = IsValidWindowPtr(theWindow) ? _HIWindowGetRootControl(theWindow) : NULL;
@@ -5004,7 +5014,7 @@ static OSStatus sendHit(ControlRef c, ControlPartCode part, UInt32 modifiers)
 	return status;
 }
 
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 static void clickButton(ControlRef button)
 {
 	HiliteControl(button, kControlButtonPart);
@@ -5340,7 +5350,7 @@ done:
 	return part;
 }
 
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 // Tracks a part of a control of a definition function until the mouse is released (Macintosh Toolbox Essentials, Control Manager,
 // TrackControl): the part is highlighted while the pointer is in it, which the definition function's testCntl says, and the action
 // function runs repeatedly meanwhile
@@ -5391,7 +5401,7 @@ static ControlPartCode trackUserPane(ControlRef c, CGPoint start, ControlPartCod
 }
 #endif
 
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 // Tabs, little arrows, wells, round buttons and list boxes follow the mouse until it is released
 static ControlPartCode trackExtra(ControlRef c, CGPoint start, ControlPartCode part, ControlActionUPP action)
 {
@@ -5448,7 +5458,7 @@ static ControlPartCode trackExtra(ControlRef c, CGPoint start, ControlPartCode p
 
 static ControlPartCode trackControlDefault(ControlRef c, CGPoint start, ControlPartCode part, ControlActionUPP action)
 {
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 	// The scroll bars of a list box scroll its list, which the List Manager does from LClick()
 	if (c->cls == kClassScrollBar && c->parent && c->parent->cls == kClassListBox && c->parent->list && !c->parent->listTracking &&
 		!action && !c->action)
@@ -5464,7 +5474,7 @@ static ControlPartCode trackControlDefault(ControlRef c, CGPoint start, ControlP
 #endif
 	switch (c->cls)
 	{
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 		case kClassCustom:
 			return trackCustom(c, start, part, action);
 		case kClassUserPane:
@@ -5492,7 +5502,7 @@ static ControlPartCode trackControlDefault(ControlRef c, CGPoint start, ControlP
 		case kClassScrollBar:
 			return trackScrollBar(c, start, part, action);
 		default:
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 			return trackExtra(c, start, part, action);
 #else
 			return kControlNoPart;
@@ -5561,7 +5571,7 @@ static OSStatus defaultClick(ControlRef c, EventRef event)
 
 	if (!c->enabled || !c->visible)
 		return noErr;
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 	c->clickModifiers = modifiers;
 	if (c->parent && c->parent->cls == kClassListBox)
 		c->parent->clickModifiers = modifiers;
@@ -5603,7 +5613,7 @@ static OSStatus defaultHit(ControlRef c, EventRef event)
 	// buttons that toggle or stick, change their value
 	// (a radio group selects its buttons itself, and a selected one stays selected when clicked again)
 	bool grouped = false;
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 	grouped = c->cls == kClassRadioButton && c->parent && c->parent->cls == kClassRadioGroup;
 #endif
 	if (grouped)
@@ -5639,7 +5649,7 @@ static OSStatus defaultHit(ControlRef c, EventRef event)
 			SetEventParameter(command, kEventParamDirectObject, typeHICommand, sizeof(hi), &hi);
 			// The hit is handled when the command it makes was
 			EventTargetRef target = c->target;
-#if !__LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 			if (c->viewAttributes & kHIViewAttributeSendCommandToUserFocus)
 				target = GetUserFocusEventTarget();
 #endif
@@ -5703,7 +5713,7 @@ static OSStatus controlHandler(EventHandlerCallRef call, EventRef event, void* u
 	return eventNotHandledErr;
 }
 
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 static bool treeHolds(ControlRef c, const void* control)
 {
 	if (c == control)
@@ -6074,7 +6084,7 @@ SInt32 SendControlMessage(ControlRef inControl, SInt16 inMessage, void* inParam)
 	if (!isControl(inControl))
 		return 0;
 	if (inControl->defProc)
-		return callDefinition(inControl, inMessage, (SInt32) (uintptr_t) inParam);
+		return callDefinition(inControl, inMessage, (ControlDefParam) (intptr_t) inParam);
 	switch (inControl->cls)
 	{
 		case kClassPushButton:
@@ -6138,7 +6148,7 @@ OSStatus GetControlRegion(ControlRef inControl, ControlPartCode inPart, RgnHandl
 	if (inPart != kControlStructureMetaPart)
 		return errInvalidPartCode;
 	if (inControl->defProc)
-		callDefinition(inControl, calcCntlRgn, (SInt32) (uintptr_t) outRegion);
+		callDefinition(inControl, calcCntlRgn, (ControlDefParam) (intptr_t) outRegion);
 	else
 	{
 		Rect bounds;
@@ -6193,7 +6203,7 @@ ControlActionUPP GetControlAction(ControlRef theControl)
 }
 #endif
 
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 OSStatus HIViewClick(HIViewRef inView, EventRef inEvent)
 {
 	if (!isView(inView) || !inEvent || !inView->window)
@@ -6327,7 +6337,7 @@ static OSStatus checkPart(ControlRef c, ControlPartCode part)
 	return part == kControlEntireControl ? noErr : errDataNotSupported;
 }
 
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 struct BevelDataTag
 {
 	ResType tag;
@@ -6572,7 +6582,7 @@ static OSStatus getExtraData(ControlRef c, ControlPartCode part, ResType tag, Si
 }
 #endif
 
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 // Where a user pane keeps the function of a tag, or NULL for a tag that names none
 static void** userPaneSlot(ControlRef c, ResType tag)
 {
@@ -6636,7 +6646,7 @@ void InvokeControlUserPaneBackgroundUPP(ControlRef control, ControlBackgroundPtr
 }
 #endif
 
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 static OSStatus animateScrollingText(ControlRef c, Boolean enabled);
 static OSStatus setScrollingTextResource(ControlRef c, SInt16 resourceID);
 
@@ -6668,7 +6678,7 @@ OSStatus SetControlData(ControlRef inControl, ControlPartCode inPart, ResType in
 
 	ControlRef c = inControl;
 
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 	if (c->cls == kClassPopupButton && inTagName == kControlPopupButtonMenuRefTag)
 	{
 		if (inSize != sizeof(MenuRef))
@@ -6723,7 +6733,7 @@ OSStatus SetControlData(ControlRef inControl, ControlPartCode inPart, ResType in
 		default:
 			break;
 	}
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 	if (c->cls == kClassUserPane)
 	{
 		void** slot = userPaneSlot(c, inTagName);
@@ -6769,7 +6779,7 @@ OSStatus SetControlData(ControlRef inControl, ControlPartCode inPart, ResType in
 				changed(c);
 				return noErr;
 			}
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 			{
 				const struct BevelDataTag* tag = bevelDataTag(inTagName);
 
@@ -6882,7 +6892,7 @@ OSStatus SetControlData(ControlRef inControl, ControlPartCode inPart, ResType in
 			}
 			break;
 		default:
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 			return setExtraData(c, inPart, inTagName, inSize, inData);
 #else
 			break;
@@ -6899,7 +6909,7 @@ OSStatus GetControlData(ControlRef inControl, ControlPartCode inPart, ResType in
 
 	ControlRef c = inControl;
 
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 	if (c->cls == kClassPopupButton && inTagName == kControlPopupButtonMenuRefTag)
 		return copyData(&c->menu, sizeof(c->menu), inBufferSize, inBuffer, outActualSize);
 	if (c->cls == kClassGroupBox)
@@ -6952,7 +6962,7 @@ OSStatus GetControlData(ControlRef inControl, ControlPartCode inPart, ResType in
 		default:
 			break;
 	}
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 	if (c->cls == kClassUserPane)
 	{
 		void** slot = userPaneSlot(c, inTagName);
@@ -6970,7 +6980,7 @@ OSStatus GetControlData(ControlRef inControl, ControlPartCode inPart, ResType in
 				return copyData(&c->menu, sizeof(MenuRef), inBufferSize, inBuffer, outActualSize);
 			if (inTagName == kControlBevelButtonContentTag)
 				return copyData(&c->content, sizeof(ControlButtonContentInfo), inBufferSize, inBuffer, outActualSize);
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 			{
 				const struct BevelDataTag* tag = bevelDataTag(inTagName);
 
@@ -7033,7 +7043,7 @@ OSStatus GetControlData(ControlRef inControl, ControlPartCode inPart, ResType in
 				return copyData(&c->content.u.resID, sizeof(SInt16), inBufferSize, inBuffer, outActualSize);
 			break;
 		default:
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 			return getExtraData(c, inPart, inTagName, inBufferSize, inBuffer, outActualSize);
 #else
 			break;
@@ -7043,7 +7053,7 @@ OSStatus GetControlData(ControlRef inControl, ControlPartCode inPart, ResType in
 	return errDataNotSupported;
 }
 
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 OSStatus GetControlDataSize(ControlRef inControl, ControlPartCode inPart, ResType inTagName, Size* outMaxSize)
 {
 	return GetControlData(inControl, inPart, inTagName, 0, NULL, outMaxSize);
@@ -7104,7 +7114,7 @@ static OSStatus finishControl(WindowRef window, ControlRef c, const Rect* bounds
 	return status;
 }
 
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 OSStatus _HIControlsCreateDataBrowser(WindowRef window, const Rect* boundsRect, ControlRef* outControl)
 {
 	ControlRef c;
@@ -7400,7 +7410,7 @@ static OSStatus createProgressBar(WindowRef window, const Rect* boundsRect, SInt
 	return finishControl(window, c, boundsRect, outControl);
 }
 
-#if !__LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 OSStatus CreateRelevanceBarControl(WindowRef window, const Rect* boundsRect, SInt32 value, SInt32 minimum, SInt32 maximum, ControlRef* outControl)
 {
 	if (minimum > maximum)
@@ -7419,13 +7429,13 @@ OSStatus CreateRelevanceBarControl(WindowRef window, const Rect* boundsRect, SIn
 #endif
 
 
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 OSStatus CreateBevelButtonControl(WindowRef window, const Rect* boundsRect, CFStringRef title, UInt16 thickness, UInt16 behavior, ControlButtonContentInfoPtr info, SInt16 menuID, UInt16 menuBehavior, UInt16 menuPlacement, ControlRef* outControl)
 {
 	return createBevelButton(window, boundsRect, title, thickness, behavior, info, menuID, menuBehavior, menuPlacement, outControl);
 }
 
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 static OSStatus groupTitleChanged(EventHandlerCallRef call, EventRef event, void* context)
 {
 	ControlRef group = context, title = group->groupTitle;
@@ -7593,7 +7603,10 @@ static OSStatus animateScrollingText(ControlRef c, Boolean enabled)
 // The arrows and pages of the box's scroll bar, and its indicator
 static void scrollTextBar(ControlRef bar, ControlPartCode part)
 {
-	ControlRef c = (ControlRef) GetControlReference(bar);
+	ControlRef c = NULL;
+	ByteCount actual = 0;
+	if (GetControlProperty(bar, 'CTRL', 'stbx', sizeof(c), &actual, &c) != noErr || actual != sizeof(c) || !c)
+		return;
 	CGFloat line = sizeFont(c->size) + 3;
 	CGFloat page = MAX(line, c->frame.size.height - line);
 	SInt32 value = GetControl32BitValue(bar);
@@ -7657,8 +7670,9 @@ OSStatus CreateScrollingTextBoxControl(WindowRef window, const Rect* boundsRect,
 		status = CreateScrollBarControl(NULL, &bar, 0, 0, 0, 0, true, NewControlActionUPP(scrollTextBar), &c->scrollBar);
 	}
 	if (status == noErr)
+		status = SetControlProperty(c->scrollBar, 'CTRL', 'stbx', sizeof(c), &c);
+	if (status == noErr)
 	{
-		SetControlReference(c->scrollBar, (SRefCon) c);
 		status = HIViewAddSubview(c, c->scrollBar);
 		layoutScrollingText(c);
 	}
@@ -7682,7 +7696,7 @@ OSStatus CreatePopupButtonControl(WindowRef window, const Rect* boundsRect, CFSt
 	return createPopupButton(window, boundsRect, title, menuID, variableWidth, titleWidth, titleJustification, titleStyle, outControl);
 }
 
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 // The menu of a pop-up control is replaced; the control does not own it (an application's menu stays the application's)
 void SetControlPopupMenuHandle(ControlRef control, struct OpaqueMenuRef* popupMenu)
 {
@@ -7734,7 +7748,7 @@ OSStatus CreateUserPaneControl(WindowRef window, const Rect* boundsRect, UInt32 
 
 #endif
 
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 static void disposeExtraData(ControlRef c)
 {
 	if (c->list)
@@ -7953,7 +7967,7 @@ OSStatus CreateListBoxControl(WindowRef window, const Rect* boundsRect, Boolean 
 #undef MAKE_CONTROL
 #endif
 
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 // The pop-up menu control of NewControl and 'CNTL' resources (procID 1008, popupMenuProc, or 400,
 // kControlPopupButtonProc, plus the variant bits): the minimum is the menu's ID, the maximum the title's width, the
 // value the title's style. The menu is taken from the menu list, or read with GetMenu and put in the hierarchical
@@ -8346,7 +8360,7 @@ ControlRef GetNewControl(SInt16 resourceID, WindowRef owningWindow)
 
 // Bevel button menu accessors
 
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 SInt16 GetBevelButtonMenuValue(ControlRef inButton, MenuItemIndex* outValue)
 {
 	if (!isControl(inButton) || inButton->cls != kClassBevelButton || !outValue)
@@ -8356,7 +8370,7 @@ SInt16 GetBevelButtonMenuValue(ControlRef inButton, MenuItemIndex* outValue)
 }
 #endif
 
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 OSStatus SetBevelButtonMenuValue(ControlRef inButton, MenuItemIndex inValue)
 {
 	if (!isControl(inButton) || inButton->cls != kClassBevelButton)
@@ -8370,7 +8384,7 @@ OSStatus SetBevelButtonMenuValue(ControlRef inButton, MenuItemIndex inValue)
 // The image well accessors: the content and the transform of an image well are its control data (Control Manager Reference:
 // SetImageWellContentInfo, GetImageWellContentInfo, SetImageWellTransform). The calls are SetControlData and GetControlData with the
 // image well tags, which also give the errors for a control that is not an image well.
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 OSErr GetBevelButtonContentInfo(ControlRef inButton, ControlButtonContentInfoPtr outContent)
 {
 	if (isControl(inButton) && !outContent)
@@ -8629,7 +8643,7 @@ OSStatus _HICreateControlsFromNibDescription(CFDictionaryRef rootDescription, Wi
 	return noErr;
 }
 
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 // ------------------------------------------------------------------------------------------------
 // Classic Control Manager calls
 // ------------------------------------------------------------------------------------------------
@@ -8681,7 +8695,7 @@ void SetControlPopupMenuID(ControlRef control, short menuID)
 }
 #endif
 
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 // ------------------------------------------------------------------------------------------------
 // Best size, idling, backgrounds, font styles
 // ------------------------------------------------------------------------------------------------
@@ -8769,7 +8783,7 @@ static void idleTree(ControlRef c, UInt32 ticks, LongDateTime now)
 {
 	if (!c->visible)
 		return;
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 	// a user pane that wants idle time gets it from its idle function
 	if (c->cls == kClassUserPane && c->paneIdle && (c->features & kControlWantsIdle))
 		c->paneIdle(c);
@@ -8851,7 +8865,7 @@ OSErr SetControlFontStyle(ControlRef inControl, const ControlFontStyleRec* inSty
 }
 #endif
 
-#if !__LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 HILayoutInfo* _HIViewLayoutInfo(HIViewRef view, bool allocate)
 {
 	if (!isLiveView(view))

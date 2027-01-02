@@ -4,7 +4,7 @@
 #include <CarbonCore/MacErrors.h>
 #include <CarbonCore/MixedModeCallable.h>
 
-#if !__LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 #define UPP(name) \
 	name##UPP New##name##UPP(name##ProcPtr userRoutine) \
 	{ \
@@ -19,7 +19,7 @@ UPP(ControlKeyFilter)
 UPP(ControlCNTLToCollection)
 UPP(ControlColor)
 
-SInt32 InvokeControlDefUPP(SInt16 varCode, ControlRef theControl, ControlDefProcMessage message, SInt32 param, ControlDefUPP userUPP)
+SInt32 InvokeControlDefUPP(SInt16 varCode, ControlRef theControl, ControlDefProcMessage message, ControlDefParam param, ControlDefUPP userUPP)
 {
 	return userUPP ? _MixedModeCallableProc(userUPP)(varCode, theControl, message, param) : 0;
 }
