@@ -99,17 +99,62 @@ void mach_init(const char **apple)
 }
 port_t task_self_trap(void) { return (port_t)rt_trap(T_TASK_SELF, 0, 0, 0, 0, 0, 0, 0, 0); }
 port_t mach_thread_self(void) { return (port_t)rt_trap(T_THREAD_SELF, 0, 0, 0, 0, 0, 0, 0, 0); }
-int vm_allocate(port_t t, unsigned long *a, unsigned long n, int flags) { return (int)rt_trap(T_VM_ALLOCATE, t, (long)a, (long)n, flags, 0, 0, 0, 0); }
-int vm_deallocate(port_t t, unsigned long a, unsigned long n) { return (int)rt_trap(T_VM_DEALLOCATE, t, (long)a, (long)n, 0, 0, 0, 0, 0); }
-int vm_protect(port_t t, unsigned long a, unsigned long n, int max, int prot) { return (int)rt_trap(T_VM_PROTECT, t, (long)a, (long)n, max, prot, 0, 0, 0); }
+int vm_allocate(port_t t, unsigned long *a, unsigned long n, int flags)
+{
+#if defined(__i386__)
+	if (!a) return KR_INVALID_ARGUMENT;
+	uint64_t tmp = *a;
+	int kr = (int)rt_trap(T_VM_ALLOCATE, t, (long)&tmp, (long)n, 0, flags, 0, 0, 0);
+	if (kr == KR_OK) {
+		if (tmp > 0xffffffffULL) {
+			rt_trap(T_VM_DEALLOCATE, t, (long)(uint32_t)tmp, (long)(uint32_t)(tmp >> 32), (long)n, 0, 0, 0, 0);
+			return KR_FAIL;
+		}
+		*a = (unsigned long)tmp;
+	}
+	return kr;
+#else
+	return (int)rt_trap(T_VM_ALLOCATE, t, (long)a, (long)n, flags, 0, 0, 0, 0);
+#endif
+}
+int vm_deallocate(port_t t, unsigned long a, unsigned long n)
+{
+#if defined(__i386__)
+	return (int)rt_trap(T_VM_DEALLOCATE, t, (long)a, 0, (long)n, 0, 0, 0, 0);
+#else
+	return (int)rt_trap(T_VM_DEALLOCATE, t, (long)a, (long)n, 0, 0, 0, 0, 0);
+#endif
+}
+int vm_protect(port_t t, unsigned long a, unsigned long n, int max, int prot)
+{
+#if defined(__i386__)
+	return (int)rt_trap(T_VM_PROTECT, t, (long)a, 0, (long)n, 0, max, prot, 0);
+#else
+	return (int)rt_trap(T_VM_PROTECT, t, (long)a, (long)n, max, prot, 0, 0, 0);
+#endif
+}
 void *memmove(void *, const void *, unsigned long);
 void *memset(void *, int, unsigned long);
 int vm_copy(port_t t, unsigned long src, unsigned long n, unsigned long dst) { (void)t; memmove((void *)dst, (void *)src, n); return KR_OK; }
 int mach_port_allocate(port_t t, int right, port_t *name) { return (int)rt_trap(T_PORT_ALLOCATE, t, right, (long)name, 0, 0, 0, 0, 0); }
 int mach_port_deallocate(port_t t, port_t name) { return (int)rt_trap(T_PORT_DEALLOCATE, t, name, 0, 0, 0, 0, 0, 0); }
 int mach_port_insert_right(port_t t, port_t name, port_t poly, int ptype) { return (int)rt_trap(T_PORT_INSERT_RIGHT, t, name, poly, ptype, 0, 0, 0, 0); }
-int mach_port_construct(port_t t, void *opts, unsigned long ctx, port_t *name) { return (int)rt_trap(T_PORT_CONSTRUCT, t, (long)opts, (long)ctx, (long)name, 0, 0, 0, 0); }
-int mach_port_destruct(port_t t, port_t name, int srdelta, unsigned long guard) { return (int)rt_trap(T_PORT_DESTRUCT, t, name, srdelta, (long)guard, 0, 0, 0, 0); }
+int mach_port_construct(port_t t, void *opts, uint64_t ctx, port_t *name)
+{
+#if defined(__i386__)
+	return (int)rt_trap(T_PORT_CONSTRUCT, t, (long)opts, (long)(uint32_t)ctx, (long)(uint32_t)(ctx >> 32), (long)name, 0, 0, 0);
+#else
+	return (int)rt_trap(T_PORT_CONSTRUCT, t, (long)opts, (long)ctx, (long)name, 0, 0, 0, 0);
+#endif
+}
+int mach_port_destruct(port_t t, port_t name, int srdelta, uint64_t guard)
+{
+#if defined(__i386__)
+	return (int)rt_trap(T_PORT_DESTRUCT, t, name, srdelta, (long)(uint32_t)guard, (long)(uint32_t)(guard >> 32), 0, 0, 0);
+#else
+	return (int)rt_trap(T_PORT_DESTRUCT, t, name, srdelta, (long)guard, 0, 0, 0, 0);
+#endif
+}
 int thread_switch(port_t t, int opt, unsigned time) { return (int)rt_trap(T_THREAD_SWITCH, t, opt, time, 0, 0, 0, 0, 0); }
 int mach_timebase_info(void *info) { return (int)rt_trap(T_TIMEBASE, (long)info, 0, 0, 0, 0, 0, 0, 0); }
 unsigned long long mach_absolute_time(void)
