@@ -30,7 +30,8 @@ dh=src/desktop-integration/darlinghost bridge=src/desktop-integration/macos-brid
 b=$src/build-macos # where the suites leave their output and look for the output of others
 passed=0 partly=0 failed=0 differ=0
 vm=$(sysctl -n kern.hv_vmm_present 2> /dev/null); case $vm in 1) vm="a virtual machine" ;; 0) vm="real hardware" ;; *) vm="unknown hardware" ;; esac
-machine="macOS $(sw_vers -productVersion) ($(sw_vers -buildVersion)) on $vm, $(csrutil status 2> /dev/null | sed 's/^System Integrity Protection status/SIP/; s/\.$//')"
+sip=$(csrutil status 2> /dev/null | sed 's/^System Integrity Protection status/SIP/; s/\.$//')
+machine="macOS $(sw_vers -productVersion) ($(sw_vers -buildVersion)) on $vm${sip:+, $sip}"
 export JOBS="${JOBS:-3}"
 
 # attaching a debugger needs a right that a runner should not need: a suite that tries gets this, and it leaves a mark
@@ -52,7 +53,8 @@ bounded() {
 	perl -e '
 		my $s = shift; my $p = fork; die "fork: $!" unless defined $p;
 		if (!$p) { setpgrp(0, 0); exec @ARGV; exit 127 }
-		$SIG{ALRM} = sub { kill "TERM", -$p; sleep 2; kill "KILL", -$p; waitpid($p, 0); exit 142 };
+		my $stop = sub { my $sig = shift; kill "TERM", -$p; sleep 2; kill "KILL", -$p; waitpid($p, 0); exit($sig eq "ALRM" ? 142 : $sig eq "INT" ? 130 : 143) };
+		$SIG{ALRM} = $stop; $SIG{INT} = $stop; $SIG{TERM} = $stop;
 		alarm $s; waitpid($p, 0); my $r = $?; alarm 0; kill "KILL", -$p;
 		exit($r & 127 ? 128 + ($r & 127) : $r >> 8)' "$@"
 }
@@ -62,7 +64,7 @@ failure() { # NAME SECONDS STATUS ROWS T0 LOG
 	text="status $3, $(grep -cE "$FAILED" "$6") FAIL lines: $(grep -m1 -E "$FAILED" "$6" || tail -1 "$6")"
 	[ "$3" != 142 ] || text="over $2 s"
 	echo "----- $1, the end of its log"; tail -60 "$6"; echo "-----"
-	failed=$((failed + 1)); note FAIL "$1" "$4" $((SECONDS - $5)) "$(echo "$text" | tr '\t' ' ' | cut -c1-400)"
+	failed=$((failed + 1)); note FAIL "$1" "$4" $((SECONDS - $5)) "$(printf '%s\n' "$text" | tr '\t' ' ' | cut -c1-400)"
 }
 # build NAME SECONDS PRODUCT FILE [ARGUMENT...]: a step without rows that others need
 build() {
@@ -80,24 +82,24 @@ suite() {
 	case $file in *.py) run=(python3 -I) ;; esac
 	rm -f "$out/bin/lldb-called"
 	(cd "$src" && bounded "$secs" "${run[@]}" "$file" "$@") > "$log" 2>&1 < /dev/null || rc=$?
-	rows=$(grep -cE "$ROW" "$log"); fails=$(grep -cE "$FAILED" "$log")
+	rows=$(LC_ALL=C grep -acE "$ROW" "$log"); fails=$(LC_ALL=C grep -acE "$FAILED" "$log")
 	if [ "$rc" = 0 ] && [ "$rows" -gt 0 ] && [ "$fails" = 0 ]; then
 		state=ok text=$(tail -1 "$log"); passed=$((passed + 1))
-	elif [ "${LLDB:-0}" = 1 ] && [ "$rows" -gt 0 ] && [ "$fails" = 1 ] && [ -e "$out/bin/lldb-called" ] &&
+	elif [ "${LLDB:-0}" = 1 ] && [ "$rc" -gt 0 ] && [ "$rc" -lt 128 ] && [ "$rows" -gt 0 ] && [ "$fails" = 1 ] && [ -e "$out/bin/lldb-called" ] &&
 		grep -q '^FAIL: no region listing (lldb attach failed?)$' "$log"; then
 		state=part text="stopped at its lldb step, which is not run here"; partly=$((partly + 1))
-	elif [ "$rc" != 0 ] && [ "$rows" -gt 0 ] && [ "$fails" = 0 ] && [ "$vm" = "a virtual machine" ] &&
+	elif [ "$rc" = 1 ] && [ "$rows" -gt 0 ] && [ "$fails" = 0 ] && [ "$vm" = "a virtual machine" ] &&
 		[ "$(tail -1 "$log")" = "quirk_exec_mmap: DOES NOT HOLD" ]; then
 		# The guests of the rows before it ran, so mapping without PROT_EXEC and adding it later, as the mapper does, works here.
 		state=differs text="quirk_exec_mmap does not hold here: $machine"; differ=$((differ + 1))
 	else
 		state=FAIL
 	fi
-	grep -iE "$SKIPPED" "$log" | grep -vx 'SKIPPED: none' | sed "s|^[[:space:]]*|$name	|" >> "$out/off"
+	LC_ALL=C grep -aiE "$SKIPPED" "$log" | LC_ALL=C grep -avixE '[[:space:]]*SKIPPED: none[[:space:]]*' | tr '\t' ' ' | sed "s|^[[:space:]]*|$name	|" >> "$out/off"
 	[ $state != FAIL ] || { failure "$name" "$secs" "$rc" "$rows" "$t0" "$log"; return 1; }
-	note "$state" "$name" "$rows" $((SECONDS - t0)) "$(echo "$text" | tr '\t' ' ' | cut -c1-400)"
+	note "$state" "$name" "$rows" $((SECONDS - t0)) "$(printf '%s\n' "$text" | tr '\t' ' ' | cut -c1-400)"
 }
-ROW='^[[:space:]]*(ok|caught|red)([[:space:]:]|$)|(^|[[:space:]])(OK|PASS)([[:space:]:(]|$)|[0-9]+ (rows|checks) passed'
+ROW='^[[:space:]]*(ok|caught|red)([[:space:]:]|$)|(^|[[:space:]])(OK|PASS)([[:space:]:(]|$)|[1-9][0-9]* (rows|checks) passed'
 SKIPPED='^[[:space:]]*(skip(ped)?|not run)([[:space:]:]|$)|[^a-z]skipped([^a-z]|$)'
 
 # the guest dyld, the launcher and the private libSystem; run.sh runs the suites of its folder after deps.sh, which needs lldb,
@@ -114,9 +116,12 @@ quick() {
 	suite arch_lint 120 "$t/arch_lint.sh"
 	suite arch_lint-self-test 300 "$t/arch_lint.sh" --self-test
 	for n in launcher_imports launchd_env_unit prefix_account_unit gmem_run binder_run map32_run machsrv_unit machsrv_dict_unit \
-		machsrv_table_unit machsrv_symgate shared_cache guest_sys_run guest_sys_mt guest_stop_run guest_thr_run guest_mach_unit; do
+		machsrv_table_unit machsrv_symgate shared_cache guest_sys_run guest_sys_fd guest_sys_mt guest_stop_run guest_thr_run \
+		guest_mach_unit guest_mach_calls_unit region_check_test; do
 		suite "$n" 600 "$t/$n.sh"
 	done
+	suite libsystem_strip_test 60 "$t/libsystem_strip_test.py" "$src/$p/libsystem/strip_dep.py"
+	not_run fetch_sparse "$t/fetch_sparse.sh" "needs a full, non-sparse darling-libdispatch checkout"
 	LLDB=1 suite mapper 300 "$t/run.sh"
 	export OUT="$out/dmac"
 	build dmac/build 120 "$out/dmac/dmac" "$p/dmac/build.sh" && export DMAC="$OUT/dmac"
@@ -146,10 +151,15 @@ guests() {
 		guest_suite "dyld-port/$n" 2400 "$p/dyld-port/$n.sh"
 	done
 	for n in mach_m3 mach_m6 libsystem_mach libsystem_machmsg libsystem_dispatch_syms libsystem_dispatch_syms2 \
-		libsystem_dispatch_syms3 libsystem_helpers libsystem_zone libsystem_qos libdispatch_run; do
+		libsystem_dispatch_syms3 libsystem_helpers libsystem_zone libsystem_qos libdispatch_run \
+		libsystem_oslock libsystem_objcsup libsystem_dyld_objc libsystem_libm libsystem_libcfn cxa_demangle libobjc_run; do
 		guest_suite "$n" 1200 "$t/$n.sh"
 	done
 	with_dmac
+	not_run vchroot_escape "$t/vchroot_escape/run.py" "needs a portable temp dir and syscalls.master"
+	not_run guest_commpage "$t/guest_commpage.sh" "needs the FEX engine"
+	not_run ppc_time "$t/ppc_time.sh" "needs the Dolphin engine"
+	not_run ppc_libc "$t/ppc_libc.sh" "needs the Dolphin engine"
 	not_run sandbox_test "$t/first_window/sandbox_test.py" "needs dh-run and dh-provider, for its two memory rows"
 	not_run first_window "$t/first_window/first_window.sh" "needs a screen"
 	not_run x86guest "$t/x86guest/run.sh" "needs the FEX engine and lldb"
@@ -163,6 +173,7 @@ guest_suite() { # NAME SECONDS FILE [ARGUMENT...], for a suite that needs build_
 }
 with_dmac() { # needs the engines folder that the suites above have filled
 	local lib=$b/dyld/out/libc/root/usr/lib/libSystem.B.dylib
+	[ "$ready" = 1 ] || return 0
 	in_tree "dmac with guests" "$p/dmac/build.sh" || return 0
 	OUT="$out/dmac" build dmac/build 120 "$out/dmac/dmac" "$p/dmac/build.sh" || return 0
 	export DMAC="$out/dmac/dmac"
@@ -171,6 +182,7 @@ with_dmac() { # needs the engines folder that the suites above have filled
 	OUT="$out/dmac" REQUIRE=arm64 PART=run guest_suite dmac/bundle-run 300 "$t/dmac/bundle.sh"
 	OUT="$out/dmac" REQUIRE=arm64 guest_suite dmac/prefix_start 600 "$t/dmac/prefix_start.sh"
 	guest_suite mach_mode 300 "$t/mach_mode/run.sh" "$DMAC" "$b" "$lib" "$out/mach_mode"
+	guest_suite own_process 600 "$t/own_process/run.sh" "$DMAC" "$b" "$lib" "$out/own_process"
 	unset DMAC
 }
 
@@ -200,7 +212,7 @@ finish() { # also when the script is stopped half way
 	exit $rc
 }
 complete=0
-trap finish EXIT; trap 'exit 130' INT TERM
+trap finish EXIT; trap 'exit 130' INT; trap 'exit 143' TERM
 echo "macos-host: $group, $(uname -m), $machine, $(clang --version | head -1)"
 "$group"
 complete=1

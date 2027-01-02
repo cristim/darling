@@ -61,7 +61,7 @@ jobs:
         path: |
           build-macos/musl
           build-macos/dyld/ext
-        key: macos-host-sources-${{ hashFiles('src/startup/mldr/macos/**/fetch.sh') }}
+        key: macos-host-sources-${{ hashFiles('src/startup/mldr/macos/**/fetch.sh', 'src/startup/mldr-macos/**/fetch.sh', 'src/startup/mldr/macos/dyld-port/build.sh') }}
 
     - name: Test the script that runs the suites
       if: matrix.group == 'quick'

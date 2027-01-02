@@ -14,6 +14,7 @@ stand_in() { printf '#!/bin/bash\n%s\n' "$2" > "$t/$1.sh"; } # NAME BODY
 
 check() { # SCRIPT: 0 when it behaves; prints the first difference
 	local rc=0 s=$work/summary want
+	rm -rf "$tree/build-macos" "$t"/*.sh "$t/dmac"/*.sh "$t/$p/dyld-port"/*.sh "$t/$p/libsystem/libc"/*.sh
 	cp "$1" "$tree/tools/ci/macos-host.sh"; : > "$s"
 	stand_in arch_lint 'echo "ok: one"; echo "  SKIP: row-in-ok needs an engine"'
 	stand_in gmem_run 'echo "ok: one"; echo "SKIP row-in-fail: no engine"; echo "FAIL: planted"; exit 1'
@@ -37,7 +38,7 @@ check() { # SCRIPT: 0 when it behaves; prints the first difference
 	[ "$rc" = 0 ] && grep -qF '### quick: 5 ok, 0 in part, 1 differ here, 0 FAIL' "$s" &&
 		grep -qE '^\| mapper \| quirk_exec_mmap does not hold here: macOS [0-9.]+ \(.*\) on a virtual machine' "$s" || { echo "quirk, virtual: status $rc"; return 1; }
 	rc=0; VM=0 host quick; [ "$rc" = 1 ] || { echo "quirk, real hardware: status $rc"; return 1; }
-	rc=0; rm "$t"/*.sh
+	rc=0; rm -f "$t"/*.sh "$t/dmac"/*.sh
 	host quick
 	[ "$rc" = 1 ] || { echo "status $rc when no suite ran"; return 1; }
 	rc=0; : > "$s"; host lookups
@@ -45,6 +46,18 @@ check() { # SCRIPT: 0 when it behaves; prints the first difference
 	stand_in libsystem_bootstrap 'echo "ok: one"'; rc=0; : > "$s"; host lookups
 	[ "$rc" = 1 ] && grep -qF '| libsystem_bootstrap | the guest dyld and launcher were not built |' "$s" || { echo "lookups with suite but no dyld: status $rc"; return 1; }
 	rm "$t/libsystem_bootstrap.sh"
+	stand_in $p/libsystem/libc/fetch 'echo broken; exit 3'; stand_in $p/dyld-port/run 'echo "ok: one"'; rc=0; : > "$s"; host lookups
+	[ "$rc" = 1 ] && grep -qF '| FAIL | musl |' "$s" || { echo "lookups with failing musl and no lookup suites: status $rc"; return 1; }
+	rm "$t/$p/libsystem/libc/fetch.sh" "$t/$p/dyld-port/run.sh"
+	# 0 checks passed must not count as a row
+	stand_in arch_lint 'echo "0 checks passed"'; rc=0; : > "$s"; host quick
+	[ "$rc" = 1 ] && grep -qF '| FAIL | arch_lint | 0 |' "$s" || { echo "0 checks passed: status $rc"; return 1; }
+	# part and differs must not mask a timeout (142) or signal crash (139)
+	stand_in run 'echo "ok: one"; lldb || echo "FAIL: no region listing (lldb attach failed?)"; exit 142'; rc=0; : > "$s"; host quick
+	[ "$rc" = 1 ] && grep -qF '| FAIL | mapper |' "$s" || { echo "mapper timeout masked as part: status $rc"; return 1; }
+	stand_in run 'echo "ok: one"; echo "quirk_exec_mmap: DOES NOT HOLD"; exit 139'; rc=0; : > "$s"; VM=1 host quick
+	[ "$rc" = 1 ] && grep -qF '| FAIL | mapper |' "$s" || { echo "mapper crash masked as differs: status $rc"; return 1; }
+	rm "$t"/*.sh
 	# builds print no rows; without one of them its guests do not run
 	rm -rf "$tree/build-macos"; rc=0; : > "$s"
 	stand_in $p/libsystem/libc/fetch 'mkdir -p "$1/src/string"; echo x > "$1/src/string/memcpy.c"; echo fetched'
@@ -77,5 +90,11 @@ plant "the quirk counts as passed" 's/differ=\$((differ + 1))/passed=$((passed +
 plant "the quirk may fail on real hardware" 's/ && \[ "\$vm" = "a virtual machine" \]//'
 plant "a failed build passes" 's/^	\[ "\$rc" = 0 \] || { failure .*/	true/'
 plant "a group without a suite passes" '/no suite of this group ran/d'
+plant "lookups bypass ignores failed builds" 's/ && \[ "\$failed" = 0 \]//'
+plant "lookups bypass ignores not-run suites" 's/\[ "\$(grep -c .\^not run. "\$out\/table")" = 0 \]/true/'
+plant "quick shares lookups all-absent bypass" 's/\[ "\$group" = lookups \] && //'
+plant "zero checks passed counts as a row" 's/\[1-9\]\[0-9\]\* (rows|checks) passed/[0-9]+ (rows|checks) passed/'
+plant "part masks a timeout" 's/ && \[ "\$rc" -gt 0 \] && \[ "\$rc" -lt 128 \]//'
+plant "differs masks a crash" 's/\[ "\$rc" = 1 \] && /[ "$rc" != 0 ] \&\& /'
 [ $bad = 0 ] && echo "test-macos-host: all as expected"
 exit $bad
