@@ -1950,6 +1950,7 @@ void map_glue(uint64_t img_entry) {
   const uint64_t glue = g_is32 ? kGlue32 : kGlue;
   long r = gmem_map(reinterpret_cast<uint64_t>(g_win) + glue, GMEM_PAGE, GMEM_PROT_READ | GMEM_PROT_WRITE, GMEM_MAP_PRIVATE | GMEM_MAP_ANON, -1, 0);
   if (r < 0) die("map start glue failed (%ld)", r);
+  if (guest_sys_win_reserve_host(&g_sys, glue, GMEM_PAGE)) die("glue: cannot reserve range");
   memcpy(g_win + glue, g_is32 ? code32 : code64, sizeof code64);
   uint64_t libc_exit = 0;
   for (size_t i = 0; i < g_nloaded; ++i)
@@ -2105,6 +2106,9 @@ size_t load_dylib(const macho_arch* arch, uint64_t base, const char* guest, cons
   g_loading[idx] = 1;
   macho_map_image_as(arch, base, host, &g_loaded[idx]);
   check_dylib_clear(guest, g_loaded[idx]);
+  for (int i = 0; i < g_loaded[idx].nsegs; ++i)
+    if (g_loaded[idx].segs[i].mapped && guest_sys_win_reserve_host(&g_sys, g_loaded[idx].segs[i].vmaddr, g_loaded[idx].segs[i].vmsize) != 0)
+      die("dylib %s: cannot reserve segment at 0x%llx", guest, (unsigned long long)g_loaded[idx].segs[i].vmaddr);
   const macho_image* my_deps[MACHO_MAX_DEPS];
   int nmy_deps = 0;
   load_image_deps(arch, base, g_loaded[idx], my_deps, &nmy_deps);
@@ -2193,23 +2197,25 @@ uint64_t load_macho(const char* path) {
   if (munmap(g_win, size) != 0) die("release guest window: %s", strerror(errno));
   long r = gmem_init(reinterpret_cast<uint64_t>(g_win), size);
   if (r < 0) die("gmem_init failed (%ld)", r);
+  g_sys.win = g_win;
+  g_sys.win_size = size;
+  g_sys.use_gmem = true;
+  g_sys.allow_shared_fixed = true;
+  if (guest_sys_win_init_window(&g_sys, g_is32 ? kMmap32Lo : kMmapLo, g_is32 ? kMmap32Hi : kMmapHi)) die("guest_sys_win_init_window failed");
+  if (guest_sys_win_allow(&g_sys, g_is32 ? 0x10000u : 0x400000u, g_is32 ? kMmap32Lo : kMmapLo)) die("guest_sys_win_allow failed");
   // The commpage slot, before any image: one that overlaps it fails to map. publish_commpage() fills it.
   g_sys.slot = g_is32 ? GUEST_COMMPAGE32 : GUEST_COMMPAGE64_SLOT;
   g_sys.slot_len = GUEST_COMMPAGE_SLOT_LEN;
   g_sys.alias = g_is32 ? 0 : GUEST_COMMPAGE64;
   r = gmem_map(reinterpret_cast<uint64_t>(g_win) + g_sys.slot, g_sys.slot_len, GMEM_PROT_READ | GMEM_PROT_WRITE, GMEM_MAP_PRIVATE | GMEM_MAP_ANON, -1, 0);
   if (r < 0) die("map the commpage failed (%ld)", r);
+  if (guest_sys_win_reserve_host(&g_sys, g_sys.slot, g_sys.slot_len)) die("commpage: cannot reserve range");
   static struct macho_image img;
   const struct macho_image* lib_ptrs[MACHO_MAX_DEPS];
   int nlibs = 0;
   macho_die_status = 70; // a refused image is a harness failure, not a guest exit status
   const struct macho_arch* arch = g_is32 ? &macho_arch_i386 : &macho_arch_x86_64_fex;
   const uint64_t base = reinterpret_cast<uint64_t>(g_win);
-  g_sys.win = g_win;
-  g_sys.win_size = size;
-  g_sys.use_gmem = true;
-  g_sys.allow_shared_fixed = true;
-  if (guest_sys_win_init(&g_sys, g_is32 ? kMmap32Lo : kMmapLo, g_is32 ? kMmap32Hi : kMmapHi)) die("guest_sys_win_init failed");
   if (guest_sys_hits_slot(&g_sys, g_is32 ? kMmap32Lo : kMmapLo, g_is32 ? kMmap32Hi - kMmap32Lo : kMmapHi - kMmapLo))
     die("the commpage slot lies in the mmap area"); // "anywhere" would hand it out
   g_sys.invalidate = fex_invalidate;
@@ -2240,6 +2246,7 @@ uint64_t load_macho(const char* path) {
   const uint64_t lo = g_is32 ? kStack32Lo : kStack64Lo, hi = g_is32 ? kStack32Hi : kStack64Hi;
   r = gmem_map(base + lo, hi - lo, GMEM_PROT_READ | GMEM_PROT_WRITE, GMEM_MAP_PRIVATE | GMEM_MAP_ANON, -1, 0);
   if (r < 0) die("map stack failed (%ld)", r);
+  if (guest_sys_win_reserve_host(&g_sys, lo, hi - lo)) die("stack: cannot reserve range");
   build_start(path, g_gargc, g_gargv);
   map_glue(img.entry);
   if (gmem_set_strict(1) < 0) die("gmem_set_strict failed");

@@ -57,6 +57,8 @@ static inline uint64_t guest_dyld_start(const struct guest_dyld_in *in, struct m
 				GMEM_PROT_READ | GMEM_PROT_WRITE, GMEM_MAP_PRIVATE | GMEM_MAP_ANON, -1, 0);
 	if (r < 0)
 		gs->die_fn("map stack failed (%ld)", r);
+	if (guest_sys_win_reserve_host(gs, in->stack_hi - GUEST_DYLD_STACK, GUEST_DYLD_STACK) != 0)
+		gs->die_fn("stack: cannot reserve range");
 
 	const char **env = (const char **)calloc(GUEST_START_MAX_STRINGS, sizeof *env);
 	size_t envc = 0;

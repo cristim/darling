@@ -144,6 +144,7 @@ static struct guest_sys g_gs = {
 	.win_size = WINDOW_SIZE,
 	.use_gmem = true,
 	.allow_shared_fixed = false,
+	.allow_owned_fixed = true,
 	.die_fn = gs_die,
 };
 
@@ -619,6 +620,9 @@ static int load_dylib(uint64_t base, const char *guest, const char *host)
 	g_loading[idx] = 1;
 	macho_map_image_as(&macho_arch_ppc, base, host, &g_loaded[idx]);
 	check_dylib_clear(guest, &g_loaded[idx]);
+	for (int i = 0; i < g_loaded[idx].nsegs; i++)
+		if (g_loaded[idx].segs[i].mapped && guest_sys_win_reserve_host(&g_gs, g_loaded[idx].segs[i].vmaddr, g_loaded[idx].segs[i].vmsize) != 0)
+			die("dylib %s: cannot reserve segment at 0x%llx", guest, (unsigned long long)g_loaded[idx].segs[i].vmaddr);
 	const struct macho_image *my_deps[MACHO_MAX_DEPS];
 	int nmy_deps = 0;
 	load_image_deps(base, &g_loaded[idx], my_deps, &nmy_deps);
@@ -657,7 +661,8 @@ static uint32_t load_macho(const char *path, uint32_t *sp)
 {
 	void *raw = mmap(NULL, 3 * WINDOW_SIZE, PROT_NONE, MAP_PRIVATE | MAP_ANON | MAP_NORESERVE, -1, 0);
 	if (raw == MAP_FAILED) die("reserve guest window: %s", strerror(errno));
-	if (guest_sys_win_init(&g_gs, MMAP_LO, MMAP_HI)) die("guest_sys_win_init failed");
+	if (guest_sys_win_init_window(&g_gs, MMAP_LO, MMAP_HI)) die("guest_sys_win_init_window failed");
+	if (guest_sys_win_allow(&g_gs, 0x10000u, MMAP_LO)) die("guest_sys_win_allow failed");
 	if (guest_zone_read(&g_zone)) die("cannot read the host's time zone");
 	g_gs.win = (uint8_t *)(((uintptr_t)raw + (1u << 20) + WINDOW_SIZE - 1) & ~(WINDOW_SIZE - 1)); /* PROT_NONE space on both sides */
 	if (munmap(g_gs.win, WINDOW_SIZE) != 0) die("release guest window: %s", strerror(errno));
@@ -677,6 +682,7 @@ static uint32_t load_macho(const char *path, uint32_t *sp)
 	report_span("exe", &img);
 	r = gmem_map(base + STACK_LO, STACK_HI - STACK_LO, GMEM_PROT_READ | GMEM_PROT_WRITE, GMEM_MAP_PRIVATE | GMEM_MAP_ANON, -1, 0);
 	if (r < 0) die("map stack failed (%ld)", r);
+	if (guest_sys_win_reserve_host(&g_gs, STACK_LO, STACK_HI - STACK_LO)) die("stack: cannot reserve range");
 	*sp = build_start(path);
 	fprintf(stderr, "ppcg_host: window 0x%llx\n", (unsigned long long)base);
 	return (uint32_t)img.entry;
