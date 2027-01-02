@@ -1,0 +1,168 @@
+name: macOS userland nightly
+
+# Builds Darling's macOS-host userland across all 4 guest CPU architectures (arm64, x86_64, i386, ppc)
+# and both macOS host engine architectures (arm64, x86_64), then assembles and verifies a nightly
+# tarball artifact with MANIFEST.json, MANIFEST.txt, and SHA256SUMS.
+#
+# Components whose recipe is not in the checked-out tree are recorded honestly as "absent" (never
+# as "built"). Set input `strict: true` once all userland recipes are present on the branch.
+# Reusable via workflow_call.
+
+on:
+  workflow_call:
+    inputs:
+      macos_intel_runner:
+        description: Hosted Intel macOS runner label for cross-building guest slices and x86_64 host engines
+        type: string
+        default: macos-15-intel
+      macos_arm64_runner:
+        description: Hosted arm64 macOS runner label for arm64 host engines
+        type: string
+        default: macos-26
+      strict:
+        description: Fail assembly unless all 4 guest arches and both host engines are built
+        type: boolean
+        default: false
+  workflow_dispatch:
+    inputs:
+      macos_intel_runner:
+        description: Hosted Intel macOS runner label
+        type: choice
+        default: macos-15-intel
+        options:
+        - macos-15-intel
+        - macos-26-intel
+      macos_arm64_runner:
+        description: Hosted arm64 macOS runner label
+        type: choice
+        default: macos-26
+        options:
+        - macos-26
+        - macos-15
+      strict:
+        description: Fail assembly unless all 6 components are built
+        type: boolean
+        default: false
+  schedule:
+  # Scheduled runs only ever happen on the default branch. Offset from ppc-build (02:37) and macos-host (04:17).
+  - cron: '43 3 * * *'
+
+concurrency:
+  group: nightly-macos-userland-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != format('refs/heads/{0}', github.event.repository.default_branch) }}
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  guest-userland:
+    name: guest-${{ matrix.arch }}
+    runs-on: ${{ inputs.macos_intel_runner || 'macos-15-intel' }}
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: [arm64, x86_64, i386, ppc]
+    steps:
+    - name: Checkout Darling
+      uses: actions/checkout@v4
+      with:
+        persist-credentials: false
+        submodules: false
+
+    - name: Build guest userland slice (${{ matrix.arch }})
+      run: tools/ci/nightly-macos-userland.sh guest "${{ matrix.arch }}" "$RUNNER_TEMP/out"
+
+    - name: Upload guest artifact
+      if: always()
+      uses: actions/upload-artifact@v4
+      with:
+        name: macos-userland-guest-${{ matrix.arch }}
+        path: |
+          ${{ runner.temp }}/out/status.json
+          ${{ runner.temp }}/out/guest-${{ matrix.arch }}.tar.gz
+        if-no-files-found: error
+        retention-days: 7
+
+  host-engines:
+    name: engine-${{ matrix.host_arch }}
+    runs-on: ${{ matrix.host_arch == 'arm64' && (inputs.macos_arm64_runner || 'macos-26') || (inputs.macos_intel_runner || 'macos-15-intel') }}
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        host_arch: [arm64, x86_64]
+    steps:
+    - name: Checkout Darling
+      uses: actions/checkout@v4
+      with:
+        persist-credentials: false
+        submodules: false
+
+    - name: Build macOS host engine (${{ matrix.host_arch }})
+      run: tools/ci/nightly-macos-userland.sh engine "${{ matrix.host_arch }}" "$RUNNER_TEMP/out"
+
+    - name: Upload host engine artifact
+      if: always()
+      uses: actions/upload-artifact@v4
+      with:
+        name: macos-userland-engine-${{ matrix.host_arch }}
+        path: |
+          ${{ runner.temp }}/out/status.json
+          ${{ runner.temp }}/out/engine-${{ matrix.host_arch }}.tar.gz
+        if-no-files-found: error
+        retention-days: 7
+
+  assemble:
+    name: assemble-and-verify
+    needs: [guest-userland, host-engines]
+    if: ${{ !cancelled() && !contains(needs.*.result, 'cancelled') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+    - name: Checkout Darling
+      uses: actions/checkout@v4
+      with:
+        persist-credentials: false
+        sparse-checkout-cone-mode: false
+        sparse-checkout: |
+          /tools/ci/
+
+    - name: Download all component artifacts
+      uses: actions/download-artifact@v4
+      with:
+        pattern: macos-userland-*
+        path: ${{ runner.temp }}/in
+
+    - name: Test the driver script
+      run: tools/ci/test-nightly-macos-userland.sh
+
+    - name: Assemble nightly tarball and manifest
+      env:
+        STRICT: ${{ inputs.strict && '--strict' || '' }}
+        COMMIT_SHA: ${{ github.sha }}
+      run: |
+        args=("$RUNNER_TEMP/in" "$RUNNER_TEMP/nightly" --commit "$COMMIT_SHA")
+        if [ -n "$STRICT" ]; then
+          args+=("$STRICT")
+        fi
+        tools/ci/nightly-macos-userland.sh assemble "${args[@]}"
+
+    - name: Verify assembled nightly tarball
+      run: tools/ci/nightly-macos-userland.sh verify "$RUNNER_TEMP/nightly"
+
+    - name: Upload verifiable nightly artifact
+      uses: actions/upload-artifact@v4
+      with:
+        name: darling-macos-userland-nightly
+        path: |
+          ${{ runner.temp }}/nightly/darling-macos-userland-*.tar.gz
+          ${{ runner.temp }}/nightly/MANIFEST.json
+          ${{ runner.temp }}/nightly/MANIFEST.txt
+          ${{ runner.temp }}/nightly/SHA256SUMS
+        if-no-files-found: error
+        retention-days: 14
