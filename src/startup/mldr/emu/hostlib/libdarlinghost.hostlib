@@ -37,6 +37,11 @@ fn dh_vdec_copy_frame 4:out 4:count=5
 fn dh_vdec_release
 fn dh_vdec_flush
 fn dh_vdec_destroy
+fn dh_gl_create 3:out
+fn dh_gl_resize
+fn dh_gl_submit 3:count=4 5:out 5:count=6 7:out
+fn dh_gl_swap 3:out 3:count=4 5:out 6:out
+fn dh_gl_destroy
 fn dh_map 5:out 6:out 7:out
 fn dh_sync
 fn dh_unmap

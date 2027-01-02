@@ -277,6 +277,30 @@ int32_t dh_vdec_release(uint32_t conn, uint32_t s, uint32_t slot);
 int32_t dh_vdec_flush(uint32_t conn, uint32_t s, uint32_t token_lo, uint32_t token_hi, uint32_t timeout_us);
 int32_t dh_vdec_destroy(uint32_t conn, uint32_t s);
 
+/* opengl: host CGL offscreen FBO backend (i386, x86_64, arm64) */
+#define DH_GL_MAX_DIM 4096u
+#define DH_GL_PROFILE_LEGACY 0u /* OpenGL 2.1 compatibility */
+#define DH_GL_PROFILE_CORE32 1u /* OpenGL 3.2 Core */
+#define DH_GL_PROFILE_CORE41 2u /* OpenGL 4.1 Core */
+typedef struct dh_gl_desc {
+	uint32_t width, height;
+	uint32_t profile;
+	uint32_t color_bits, depth_bits, stencil_bits;
+	uint32_t samples;
+	uint32_t share_ctx;
+	uint32_t cmd_bytes;
+	uint32_t flags;
+} dh_gl_desc;
+DH_STATIC_ASSERT(sizeof(dh_gl_desc) == 40, gl_desc);
+
+int32_t dh_gl_create(uint32_t conn, const dh_gl_desc *d, uint32_t *ctx);
+int32_t dh_gl_resize(uint32_t conn, uint32_t ctx, uint32_t width, uint32_t height);
+int32_t dh_gl_submit(uint32_t conn, uint32_t ctx, const void *cmds, uint32_t cmd_bytes,
+                     void *reply, uint32_t reply_bytes, uint32_t *reply_len);
+int32_t dh_gl_swap(uint32_t conn, uint32_t ctx, void *pixels, uint32_t buf_bytes,
+                   uint32_t *out_w, uint32_t *out_h);
+int32_t dh_gl_destroy(uint32_t conn, uint32_t ctx);
+
 /* buffer mapping, every guest: native maps the memory entry; emulated gets a bridge copy buffer synced at sync points */
 int32_t dh_map(uint32_t conn, uint32_t ch, uint32_t region, uint32_t flags, uint32_t *addr_lo, uint32_t *addr_hi, uint32_t *len);
 int32_t dh_sync(uint32_t conn, uint32_t ch, uint32_t region, uint32_t dir, uint32_t offset, uint32_t bytes);
