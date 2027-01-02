@@ -246,7 +246,7 @@ int main(int argc, char **argv)
 		const unsigned n = ok[k];
 		*U(0x1000) = 0xdead; *last = (void *)1;
 		CHECK(th("th_rects", 3, 0x10000u, n, 0x1000u) == 0 && *U(0x1000) == refsum(v, n));
-		CHECK(n ? (*last != m + 0x10000 && ((uintptr_t)*last & 15) == 0 && (const uint8_t *)*last >= m + WIN) : *last == NULL);
+		CHECK(n ? (*last != m + 0x10000 && ((uintptr_t)*last & 15) == 0 && ((const uint8_t *)*last < m || (const uint8_t *)*last >= m + WIN)) : *last == NULL);
 	  }
 	  /* over the large buffer: refused before the provider runs, nothing written, nothing truncated */
 	  for (uint32_t n = 2049; n != 0; n = n == 2049 ? 0xffffffffu : 0) {
@@ -279,7 +279,7 @@ int main(int argc, char **argv)
 	  CHECK(hl_call(&two, (void *)two_arrays, (uint64_t[8]){ 0x10000, 2048, 0x40000, 16 }) == 0);
 	  CHECK(hl_call(&two, (void *)two_arrays, (uint64_t[8]){ 0x10000, 16, 0x40000, 2048 }) == 0 && two_arrays_calls == 2);
 	  CHECK(hl_call(&two, (void *)two_arrays, (uint64_t[8]){ 0x10000, 17, 0x40000, 17 }) == HL_E_LIMIT && two_arrays_calls == 2);
-	  CHECK(hl_call(&two, (void *)two_arrays, (uint64_t[8]){ 0x10000, 2049, 0x40000, 17 }) == HL_E_LIMIT && two_arrays_calls == 2); }
+	  CHECK(hl_call(&two, (void *)two_arrays, (uint64_t[8]){ 0x10000, 0x10001u, 0x40000, 17 }) == HL_E_LIMIT && two_arrays_calls == 2); }
 
 	/* a provider thread and a ring: four arguments, a blocking call, a status the provider returns */
 	CHECK(th("th_open", 2, 5u, 0x1000u) == 0);

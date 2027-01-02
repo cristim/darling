@@ -24,7 +24,7 @@ static inline const char *hl_gate_verify(struct hl_gate *g, const struct macho_i
 	for (size_t i = 0; i < g->n && !own && r; i++)
 		if (hl_stub_verify(img, &g->tabs[i]) == 1) return "a stub of a table outside a library of its install name";
 	if (r < 0) return "its hostlib stub does not match this host's table (hash)";
-	if (own) g->verified |= 1u << own->index;
+	if (own) g->verified |= 1u << own->index; /* own->index < HL_LIB_COUNT (16), enforced by hl_provider_open */
 	return NULL;
 }
 
