@@ -40,6 +40,11 @@ check() { # SCRIPT: 0 when it behaves; prints the first difference
 	rc=0; rm "$t"/*.sh
 	host quick
 	[ "$rc" = 1 ] || { echo "status $rc when no suite ran"; return 1; }
+	rc=0; : > "$s"; host lookups
+	[ "$rc" = 0 ] && grep -qF '| libsystem_bootstrap | not in this tree |' "$s" || { echo "lookups with no suites in tree: status $rc"; return 1; }
+	stand_in libsystem_bootstrap 'echo "ok: one"'; rc=0; : > "$s"; host lookups
+	[ "$rc" = 1 ] && grep -qF '| libsystem_bootstrap | the guest dyld and launcher were not built |' "$s" || { echo "lookups with suite but no dyld: status $rc"; return 1; }
+	rm "$t/libsystem_bootstrap.sh"
 	# builds print no rows; without one of them its guests do not run
 	rm -rf "$tree/build-macos"; rc=0; : > "$s"
 	stand_in $p/libsystem/libc/fetch 'mkdir -p "$1/src/string"; echo x > "$1/src/string/memcpy.c"; echo fetched'

@@ -204,5 +204,11 @@ trap finish EXIT; trap 'exit 130' INT TERM
 echo "macos-host: $group, $(uname -m), $machine, $(clang --version | head -1)"
 "$group"
 complete=1
-[ $((passed + partly + differ)) != 0 ] || { echo "macos-host: FAIL: no suite of this group ran"; exit 1; }
+if [ $((passed + partly + differ)) = 0 ]; then
+	if [ "$group" = lookups ] && [ "$failed" = 0 ] && [ "$(grep -c '^absent' "$out/table")" -gt 0 ] &&
+		[ "$(grep -c '^not run' "$out/table")" = 0 ]; then
+		exit 0
+	fi
+	echo "macos-host: FAIL: no suite of this group ran"; exit 1
+fi
 [ "$failed" = 0 ]
