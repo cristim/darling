@@ -71,7 +71,7 @@ static void get_obj_log(uint16_t op, GLuint obj, GLsizei max_len, GLsizei *out_l
 	if (!max_len || !log) { UNLOCK(); return; }
 	uint32_t ask = (uint32_t)max_len > DH_GL_MAX_LOG ? DH_GL_MAX_LOG : (uint32_t)max_len;
 	uint8_t *rep = malloc(4u + ask);
-	if (!rep) { UNLOCK(); return; }
+	if (!rep) { dh_gl_set_err(ctx, GL_OUT_OF_MEMORY); UNLOCK(); return; }
 	uint32_t got = 0, len = 0;
 	if (dh_gl_cmd_flush(ctx) == 0 && dh_gl_append_u32x2(ctx, op, obj, ask) == 0 &&
 	    dh_gl_cmd_sync(ctx, rep, 4u + ask, &got) == 0 && got >= 4) {
@@ -212,6 +212,32 @@ void glTexParameteri(GLenum target, GLenum pname, GLint param)
 	LOCK(); dh_gl_cmd_append(ctx, DH_GL_OP_TEX_PARAM_I, pay, sizeof pay); UNLOCK();
 }
 
+static void append_tex_sub_chunked(CGLContextObj ctx, GLenum target, GLint level, GLint x, GLint y,
+                                   GLsizei w, GLsizei h, GLenum fmt, GLenum type, const uint8_t *pixels)
+{
+	uint64_t raw = 0, stride = 0;
+	if (!dh_gl_pixel_row_info(fmt, type, (uint32_t)w, ctx->unpack_align, &raw, &stride) || !h) return;
+	if (stride > DH_GL_UPLOAD_CHUNK) { dh_gl_set_err(ctx, GL_OUT_OF_MEMORY); return; }
+	GLsizei max_rows = stride ? (GLsizei)(DH_GL_UPLOAD_CHUNK / stride) : h;
+	if (max_rows < 1) max_rows = 1;
+	GLsizei done = 0;
+	while (done < h) {
+		GLsizei rows = h - done > max_rows ? max_rows : h - done;
+		uint64_t len64 = (uint64_t)(rows - 1) * stride + raw;
+		uint32_t len = (uint32_t)len64;
+		uint8_t *buf = malloc(36u + len);
+		if (!buf) { dh_gl_set_err(ctx, GL_OUT_OF_MEMORY); return; }
+		uint32_t hdr[9] = { target, (uint32_t)level, (uint32_t)x, (uint32_t)(y + done),
+		                    (uint32_t)w, (uint32_t)rows, fmt, type, len };
+		memcpy(buf, hdr, 36);
+		if (len) memcpy(buf + 36, pixels + (size_t)done * (size_t)stride, len);
+		int rc = dh_gl_cmd_append(ctx, DH_GL_OP_TEX_SUB_IMAGE_2D, buf, 36u + len);
+		free(buf);
+		if (rc != 0) return;
+		done += rows;
+	}
+}
+
 void glTexImage2D(GLenum target, GLint level, GLint ifmt, GLsizei w, GLsizei h, GLint border, GLenum fmt, GLenum type, const void *pixels)
 {
 	(void)border; CUR(); LOCK();
@@ -222,11 +248,18 @@ void glTexImage2D(GLenum target, GLint level, GLint ifmt, GLsizei w, GLsizei h, 
 	if (pixels && (!dh_gl_pixel_bytes(fmt, type, (uint32_t)w, (uint32_t)h, 1, ctx->unpack_align, &need) || need > DH_GL_MAX_TEX_BYTES)) {
 		dh_gl_set_err(ctx, GL_INVALID_VALUE); UNLOCK(); return;
 	}
-	uint32_t len = pixels ? (uint32_t)need : 0u;
+	uint32_t cmax = ctx->cmd_max ? ctx->cmd_max : DH_GL_CMD_DEFAULT;
+	if (!pixels || need == 0 || 32u + need > cmax - 64u) {
+		uint32_t hdr[8] = { target, (uint32_t)level, (uint32_t)ifmt, (uint32_t)w, (uint32_t)h, fmt, type, 0u };
+		if (dh_gl_cmd_append(ctx, DH_GL_OP_TEX_IMAGE_2D, hdr, 32) == 0 && pixels && need)
+			append_tex_sub_chunked(ctx, target, level, 0, 0, w, h, fmt, type, (const uint8_t *)pixels);
+		UNLOCK(); return;
+	}
+	uint32_t len = (uint32_t)need;
 	uint8_t *buf = malloc(32u + len);
 	if (!buf) { dh_gl_set_err(ctx, GL_OUT_OF_MEMORY); UNLOCK(); return; }
 	uint32_t hdr[8] = { target, (uint32_t)level, (uint32_t)ifmt, (uint32_t)w, (uint32_t)h, fmt, type, len };
-	memcpy(buf, hdr, 32); if (len) memcpy(buf + 32, pixels, len);
+	memcpy(buf, hdr, 32); memcpy(buf + 32, pixels, len);
 	dh_gl_cmd_append(ctx, DH_GL_OP_TEX_IMAGE_2D, buf, 32u + len);
 	free(buf); UNLOCK();
 }
@@ -242,11 +275,17 @@ void glTexSubImage2D(GLenum target, GLint level, GLint x, GLint y, GLsizei w, GL
 	if (!dh_gl_pixel_bytes(fmt, type, (uint32_t)w, (uint32_t)h, 1, ctx->unpack_align, &need) || need > DH_GL_MAX_TEX_BYTES) {
 		dh_gl_set_err(ctx, GL_INVALID_VALUE); UNLOCK(); return;
 	}
+	if (need == 0) { UNLOCK(); return; }
+	uint32_t cmax = ctx->cmd_max ? ctx->cmd_max : DH_GL_CMD_DEFAULT;
+	if (36u + need > cmax - 64u) {
+		append_tex_sub_chunked(ctx, target, level, x, y, w, h, fmt, type, (const uint8_t *)pixels);
+		UNLOCK(); return;
+	}
 	uint32_t len = (uint32_t)need;
 	uint8_t *buf = malloc(36u + len);
 	if (!buf) { dh_gl_set_err(ctx, GL_OUT_OF_MEMORY); UNLOCK(); return; }
 	uint32_t hdr[9] = { target, (uint32_t)level, (uint32_t)x, (uint32_t)y, (uint32_t)w, (uint32_t)h, fmt, type, len };
-	memcpy(buf, hdr, 36); if (len) memcpy(buf + 36, pixels, len);
+	memcpy(buf, hdr, 36); memcpy(buf + 36, pixels, len);
 	dh_gl_cmd_append(ctx, DH_GL_OP_TEX_SUB_IMAGE_2D, buf, 36u + len);
 	free(buf); UNLOCK();
 }
@@ -260,6 +299,10 @@ void glTexImage3D(GLenum target, GLint level, GLint ifmt, GLsizei w, GLsizei h, 
 	uint64_t need = 0;
 	if (pixels && (!dh_gl_pixel_bytes(fmt, type, (uint32_t)w, (uint32_t)h, (uint32_t)d, ctx->unpack_align, &need) || need > DH_GL_MAX_TEX_BYTES)) {
 		dh_gl_set_err(ctx, GL_INVALID_VALUE); UNLOCK(); return;
+	}
+	uint32_t cmax = ctx->cmd_max ? ctx->cmd_max : DH_GL_CMD_DEFAULT;
+	if (pixels && 36u + need > cmax - 64u) {
+		dh_gl_set_err(ctx, GL_OUT_OF_MEMORY); UNLOCK(); return;
 	}
 	uint32_t len = pixels ? (uint32_t)need : 0u;
 	uint8_t *buf = malloc(36u + len);
@@ -287,8 +330,12 @@ void glBindRenderbuffer(GLenum t, GLuint rb) { CUR(); LOCK(); dh_gl_append_u32x2
 
 void glRenderbufferStorage(GLenum t, GLenum ifmt, GLsizei w, GLsizei h)
 {
-	CUR(); uint32_t pay[4] = { t, ifmt, (uint32_t)w, (uint32_t)h };
-	LOCK(); dh_gl_cmd_append(ctx, DH_GL_OP_RBO_STORAGE, pay, sizeof pay); UNLOCK();
+	CUR(); LOCK();
+	if (w < 0 || h < 0 || (uint32_t)w > DH_GL_MAX_TEX_DIM || (uint32_t)h > DH_GL_MAX_TEX_DIM) {
+		dh_gl_set_err(ctx, GL_INVALID_VALUE); UNLOCK(); return;
+	}
+	uint32_t pay[4] = { t, ifmt, (uint32_t)w, (uint32_t)h };
+	dh_gl_cmd_append(ctx, DH_GL_OP_RBO_STORAGE, pay, sizeof pay); UNLOCK();
 }
 void glFramebufferRenderbuffer(GLenum t, GLenum a, GLenum rbt, GLuint rb)
 {

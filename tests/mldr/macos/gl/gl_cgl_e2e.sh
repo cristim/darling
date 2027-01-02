@@ -1,7 +1,7 @@
 #!/bin/bash
 # SPDX-License-Identifier: GPL-3.0-only
 # End-to-end test for DARLING_HOST_GL (OpenGL.framework over dh_gl_*):
-# compiles libOpenGL_host.dylib with zero host OpenGL linkage, checks OpenLara 60/60 + Cocotron CGL exports,
+# compiles libOpenGL_host.dylib with zero host OpenGL linkage, checks OpenLara 65/65 + Cocotron CGL exports,
 # and runs gl_cgl_test against dh-provider under dh-run --offscreen.
 set -euo pipefail
 
@@ -74,7 +74,7 @@ clang "${OGL_CF[@]}" -dynamiclib -install_name "@rpath/libOpenGL_host.dylib" \
 	"$OGL/host_gl/gl_api_state.c" "$OGL/host_gl/gl_api_shader_tex.c" \
 	"$T/libdarlinghost_host.dylib" -Wl,-rpath,"$T" -framework CoreFoundation -o "$T/libOpenGL_host.dylib"
 
-# 5. Verify zero host OpenGL dependency and 60/60 OpenLara gl* + Cocotron CGL* exports
+# 5. Verify zero host OpenGL dependency and 65/65 OpenLara gl* + Cocotron CGL* exports
 if otool -L "$T/libOpenGL_host.dylib" | grep -q "OpenGL.framework"; then
 	echo "FAIL: libOpenGL_host.dylib links host OpenGL.framework" >&2; exit 1
 fi
@@ -104,6 +104,7 @@ cgl_need = [
     "_CGLSetCurrentContext","_CGLGetCurrentContext","_CGLGetParameter","_CGLSetParameter",
     "_CGLFlushDrawable","_CGLUpdateContext","_CGLGetWindowForContext","_CGLDestroyWindow",
     "_CGLContextMakeCurrentAndAttachToWindow","_CGLSetDrawableRefreshRate","_CGLCopyWindowLastSwapBGRA",
+    "_CGLGetWindowForMacOSSurface",
 ]
 miss_gl = [s for s in openlara_gl if s not in exp]
 miss_cgl = [s for s in cgl_need if s not in exp]

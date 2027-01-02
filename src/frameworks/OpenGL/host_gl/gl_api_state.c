@@ -34,10 +34,10 @@ void glColorMask(GLboolean r, GLboolean g, GLboolean b, GLboolean a)
 void glPixelStorei(GLenum pname, GLint param)
 {
 	CUR(); LOCK();
+	if (pname != GL_UNPACK_ALIGNMENT && pname != GL_PACK_ALIGNMENT) { dh_gl_set_err(ctx, GL_INVALID_ENUM); UNLOCK(); return; }
 	if (param != 1 && param != 2 && param != 4 && param != 8) { dh_gl_set_err(ctx, GL_INVALID_VALUE); UNLOCK(); return; }
 	if (pname == GL_UNPACK_ALIGNMENT) ctx->unpack_align = (uint32_t)param;
-	else if (pname == GL_PACK_ALIGNMENT) ctx->pack_align = (uint32_t)param;
-	else { dh_gl_set_err(ctx, GL_INVALID_ENUM); UNLOCK(); return; }
+	else ctx->pack_align = (uint32_t)param;
 	uint32_t v[2] = { pname, (uint32_t)param };
 	dh_gl_cmd_append(ctx, DH_GL_OP_PIXEL_STOREI, v, sizeof v);
 	UNLOCK();
@@ -139,6 +139,23 @@ void glGenBuffers(GLsizei n, GLuint *ids) { gen_ids(DH_GL_OP_GEN_BUFFERS, n, ids
 void glDeleteBuffers(GLsizei n, const GLuint *ids) { del_ids(DH_GL_OP_DELETE_BUFFERS, n, ids); }
 void glBindBuffer(GLenum target, GLuint buf) { CUR(); LOCK(); dh_gl_append_u32x2(ctx, DH_GL_OP_BIND_BUFFER, target, buf); UNLOCK(); }
 
+static void append_buf_subdata_chunked(CGLContextObj ctx, GLenum target, uint32_t off, uint32_t sz, const uint8_t *data)
+{
+	uint32_t done = 0;
+	while (done < sz) {
+		uint32_t n = sz - done > DH_GL_UPLOAD_CHUNK ? DH_GL_UPLOAD_CHUNK : sz - done;
+		uint8_t *buf = malloc(12u + n);
+		if (!buf) { dh_gl_set_err(ctx, GL_OUT_OF_MEMORY); return; }
+		uint32_t hdr[3] = { target, off + done, n };
+		memcpy(buf, hdr, 12);
+		memcpy(buf + 12, data + done, n);
+		int rc = dh_gl_cmd_append(ctx, DH_GL_OP_BUFFER_SUB_DATA, buf, 12u + n);
+		free(buf);
+		if (rc != 0) return;
+		done += n;
+	}
+}
+
 void glBufferData(GLenum target, GLsizeiptr size, const void *data, GLenum usage)
 {
 	CUR(); LOCK();
@@ -146,14 +163,20 @@ void glBufferData(GLenum target, GLsizeiptr size, const void *data, GLenum usage
 		dh_gl_set_err(ctx, size < 0 ? GL_INVALID_VALUE : GL_OUT_OF_MEMORY);
 		UNLOCK(); return;
 	}
-	uint32_t sz = (uint32_t)size, has = data ? 1u : 0u;
-	uint32_t plen = 16u + (has ? sz : 0u);
-	uint8_t *buf = malloc(plen);
+	uint32_t sz = (uint32_t)size;
+	uint32_t cmax = ctx->cmd_max ? ctx->cmd_max : DH_GL_CMD_DEFAULT;
+	if (!data || sz == 0 || (uint64_t)16u + sz > cmax - 64u) {
+		uint32_t hdr[4] = { target, sz, usage, 0 };
+		if (dh_gl_cmd_append(ctx, DH_GL_OP_BUFFER_DATA, hdr, 16) == 0 && data && sz)
+			append_buf_subdata_chunked(ctx, target, 0, sz, (const uint8_t *)data);
+		UNLOCK(); return;
+	}
+	uint8_t *buf = malloc(16u + sz);
 	if (!buf) { dh_gl_set_err(ctx, GL_OUT_OF_MEMORY); UNLOCK(); return; }
-	uint32_t hdr[4] = { target, sz, usage, has };
+	uint32_t hdr[4] = { target, sz, usage, 1u };
 	memcpy(buf, hdr, 16);
-	if (has && sz) memcpy(buf + 16, data, sz);
-	dh_gl_cmd_append(ctx, DH_GL_OP_BUFFER_DATA, buf, plen);
+	memcpy(buf + 16, data, sz);
+	dh_gl_cmd_append(ctx, DH_GL_OP_BUFFER_DATA, buf, 16u + sz);
 	free(buf);
 	UNLOCK();
 }
@@ -161,18 +184,12 @@ void glBufferData(GLenum target, GLsizeiptr size, const void *data, GLenum usage
 void glBufferSubData(GLenum target, GLintptr off, GLsizeiptr size, const void *data)
 {
 	CUR(); LOCK();
-	if (off < 0 || size < 0 || (uint64_t)off > UINT32_MAX || (uint64_t)size > DH_GL_MAX_BUF_BYTES) {
+	if (off < 0 || size < 0 || (uint64_t)off > UINT32_MAX || (uint64_t)size > DH_GL_MAX_BUF_BYTES ||
+	    (uint64_t)off + (uint64_t)size > UINT32_MAX) {
 		dh_gl_set_err(ctx, GL_INVALID_VALUE); UNLOCK(); return;
 	}
 	if (!size || !data) { UNLOCK(); return; }
-	uint32_t sz = (uint32_t)size;
-	uint8_t *buf = malloc(12u + sz);
-	if (!buf) { dh_gl_set_err(ctx, GL_OUT_OF_MEMORY); UNLOCK(); return; }
-	uint32_t hdr[3] = { target, (uint32_t)off, sz };
-	memcpy(buf, hdr, 12);
-	memcpy(buf + 12, data, sz);
-	dh_gl_cmd_append(ctx, DH_GL_OP_BUFFER_SUB_DATA, buf, 12u + sz);
-	free(buf);
+	append_buf_subdata_chunked(ctx, target, (uint32_t)off, (uint32_t)size, (const uint8_t *)data);
 	UNLOCK();
 }
 
@@ -309,11 +326,12 @@ void glReadPixels(GLint x, GLint y, GLsizei w, GLsizei h, GLenum fmt, GLenum typ
 	CUR(); if (!pixels) return;
 	LOCK();
 	uint64_t need = 0;
-	if (w <= 0 || h <= 0 || (uint32_t)w > DH_GL_MAX_DIM || (uint32_t)h > DH_GL_MAX_DIM ||
+	if (w < 0 || h < 0 || (uint32_t)w > DH_GL_MAX_DIM || (uint32_t)h > DH_GL_MAX_DIM ||
 	    !dh_gl_pixel_bytes(fmt, type, (uint32_t)w, (uint32_t)h, 1, ctx->pack_align, &need) ||
 	    need > DH_GL_REPLY_BYTES - 4u) {
 		dh_gl_set_err(ctx, GL_INVALID_VALUE); UNLOCK(); return;
 	}
+	if (w == 0 || h == 0) { UNLOCK(); return; }
 	uint32_t cap = 4u + (uint32_t)need, got = 0, len = 0;
 	uint8_t *rep = malloc(cap);
 	if (!rep) { dh_gl_set_err(ctx, GL_OUT_OF_MEMORY); UNLOCK(); return; }
