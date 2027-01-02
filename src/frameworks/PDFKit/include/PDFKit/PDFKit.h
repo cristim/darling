@@ -22,6 +22,9 @@
 #define _PDFKit_H_
 
 #import <Foundation/Foundation.h>
+#import <CoreGraphics/CoreGraphics.h>
+#import <PDFKit/PDFKitExport.h>
+#include <stdbool.h>
 
 #import <PDFKit/AKChildAnnotationProtocol.h>
 #import <PDFKit/AKControllerDelegateProtocol.h>
@@ -199,31 +202,42 @@
 #import <PDFKit/PDFActionPrivate.h>
 #import <PDFKit/PDFAction.h>
 
-void* PDFPointEqualToPoint(void);
-void* PDFPointFromCGPoint(void);
-void* PDFPointMake(void);
-void* PDFPointToCGPoint(void);
-void* PDFRectContainsPoint(void);
-void* PDFRectContainsRect(void);
-void* PDFRectEqualToRect(void);
-void* PDFRectFromCGRect(void);
-void* PDFRectGetMaxX(void);
-void* PDFRectGetMaxY(void);
-void* PDFRectGetMidX(void);
-void* PDFRectGetMidY(void);
-void* PDFRectGetMinX(void);
-void* PDFRectGetMinY(void);
-void* PDFRectInset(void);
-void* PDFRectIntegral(void);
-void* PDFRectIntersection(void);
-void* PDFRectIntersectsRect(void);
-void* PDFRectIsEmpty(void);
-void* PDFRectMake(void);
-void* PDFRectOffset(void);
-void* PDFRectToCGRect(void);
-void* PDFRectUnion(void);
-void* PDFSizeFromCGSize(void);
-void* PDFSizeMake(void);
-void* PDFSizeToCGSize(void);
+typedef NSPoint PDFPoint;
+typedef NSRect PDFRect;
+typedef NSSize PDFSize;
+
+#define PDFPointZero NSZeroPoint
+#define PDFSizeZero NSZeroSize
+#define PDFRectZero NSZeroRect
+#define PDFRectNull NSRectFromCGRect(CGRectNull)
+
+PDFKIT_EXPORT PDFPoint PDFPointMake(CGFloat x, CGFloat y);
+PDFKIT_EXPORT bool PDFPointEqualToPoint(PDFPoint a, PDFPoint b);
+PDFKIT_EXPORT PDFPoint PDFPointFromCGPoint(CGPoint point);
+PDFKIT_EXPORT CGPoint PDFPointToCGPoint(PDFPoint point);
+
+PDFKIT_EXPORT PDFRect PDFRectMake(CGFloat x, CGFloat y, CGFloat width, CGFloat height);
+PDFKIT_EXPORT bool PDFRectContainsPoint(PDFRect rect, PDFPoint point);
+PDFKIT_EXPORT bool PDFRectContainsRect(PDFRect rect1, PDFRect rect2);
+PDFKIT_EXPORT bool PDFRectEqualToRect(PDFRect rect1, PDFRect rect2);
+PDFKIT_EXPORT PDFRect PDFRectFromCGRect(CGRect rect);
+PDFKIT_EXPORT CGFloat PDFRectGetMinX(PDFRect rect);
+PDFKIT_EXPORT CGFloat PDFRectGetMidX(PDFRect rect);
+PDFKIT_EXPORT CGFloat PDFRectGetMaxX(PDFRect rect);
+PDFKIT_EXPORT CGFloat PDFRectGetMinY(PDFRect rect);
+PDFKIT_EXPORT CGFloat PDFRectGetMidY(PDFRect rect);
+PDFKIT_EXPORT CGFloat PDFRectGetMaxY(PDFRect rect);
+PDFKIT_EXPORT PDFRect PDFRectInset(PDFRect rect, CGFloat dx, CGFloat dy);
+PDFKIT_EXPORT PDFRect PDFRectIntegral(PDFRect rect);
+PDFKIT_EXPORT PDFRect PDFRectIntersection(PDFRect rect1, PDFRect rect2);
+PDFKIT_EXPORT bool PDFRectIntersectsRect(PDFRect rect1, PDFRect rect2);
+PDFKIT_EXPORT bool PDFRectIsEmpty(PDFRect rect);
+PDFKIT_EXPORT PDFRect PDFRectOffset(PDFRect rect, CGFloat dx, CGFloat dy);
+PDFKIT_EXPORT CGRect PDFRectToCGRect(PDFRect rect);
+PDFKIT_EXPORT PDFRect PDFRectUnion(PDFRect rect1, PDFRect rect2);
+
+PDFKIT_EXPORT PDFSize PDFSizeMake(CGFloat w, CGFloat h);
+PDFKIT_EXPORT PDFSize PDFSizeFromCGSize(CGSize size);
+PDFKIT_EXPORT CGSize PDFSizeToCGSize(PDFSize size);
 
 #endif

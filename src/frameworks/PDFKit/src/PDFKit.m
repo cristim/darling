@@ -17,170 +17,190 @@
  along with Darling.  If not, see <http://www.gnu.org/licenses/>.
 */
 
+#import <PDFKit/PDFKit.h>
+#include <math.h>
 
-#include <PDFKit/PDFKit.h>
-#include <stdlib.h>
-#include <stdio.h>
-
-static int verbose = 0;
-
-__attribute__((constructor))
-static void initme(void) {
-    verbose = getenv("STUB_VERBOSE") != NULL;
+static inline bool pdf_rect_is_null(CGRect r) {
+    return (isinf(r.origin.x) && r.origin.x > 0) || (isinf(r.origin.y) && r.origin.y > 0);
 }
 
-void* PDFPointEqualToPoint(void)
-{
-    if (verbose) puts("STUB: PDFPointEqualToPoint called");
-    return NULL;
+static inline CGRect pdf_rect_standardize(CGRect r) {
+    if (pdf_rect_is_null(r))
+        return CGRectNull;
+    if (r.size.width < 0)
+        r.origin.x += r.size.width;
+    if (r.size.height < 0)
+        r.origin.y += r.size.height;
+    r.size.width = (CGFloat)fabs((double)r.size.width);
+    r.size.height = (CGFloat)fabs((double)r.size.height);
+    return r;
 }
 
-void* PDFPointFromCGPoint(void)
-{
-    if (verbose) puts("STUB: PDFPointFromCGPoint called");
-    return NULL;
+PDFPoint PDFPointMake(CGFloat x, CGFloat y) {
+    return NSMakePoint(x, y);
 }
 
-void* PDFPointMake(void)
-{
-    if (verbose) puts("STUB: PDFPointMake called");
-    return NULL;
+bool PDFPointEqualToPoint(PDFPoint a, PDFPoint b) {
+    return a.x == b.x && a.y == b.y;
 }
 
-void* PDFPointToCGPoint(void)
-{
-    if (verbose) puts("STUB: PDFPointToCGPoint called");
-    return NULL;
+PDFPoint PDFPointFromCGPoint(CGPoint point) {
+    return NSMakePoint(point.x, point.y);
 }
 
-void* PDFRectContainsPoint(void)
-{
-    if (verbose) puts("STUB: PDFRectContainsPoint called");
-    return NULL;
+CGPoint PDFPointToCGPoint(PDFPoint point) {
+    return CGPointMake(point.x, point.y);
 }
 
-void* PDFRectContainsRect(void)
-{
-    if (verbose) puts("STUB: PDFRectContainsRect called");
-    return NULL;
+PDFSize PDFSizeMake(CGFloat w, CGFloat h) {
+    return NSMakeSize(w, h);
 }
 
-void* PDFRectEqualToRect(void)
-{
-    if (verbose) puts("STUB: PDFRectEqualToRect called");
-    return NULL;
+PDFSize PDFSizeFromCGSize(CGSize size) {
+    return NSMakeSize(size.width, size.height);
 }
 
-void* PDFRectFromCGRect(void)
-{
-    if (verbose) puts("STUB: PDFRectFromCGRect called");
-    return NULL;
+CGSize PDFSizeToCGSize(PDFSize size) {
+    return CGSizeMake(size.width, size.height);
 }
 
-void* PDFRectGetMaxX(void)
-{
-    if (verbose) puts("STUB: PDFRectGetMaxX called");
-    return NULL;
+PDFRect PDFRectMake(CGFloat x, CGFloat y, CGFloat width, CGFloat height) {
+    return NSMakeRect(x, y, width, height);
 }
 
-void* PDFRectGetMaxY(void)
-{
-    if (verbose) puts("STUB: PDFRectGetMaxY called");
-    return NULL;
+PDFRect PDFRectFromCGRect(CGRect rect) {
+    return NSMakeRect(rect.origin.x, rect.origin.y, rect.size.width, rect.size.height);
 }
 
-void* PDFRectGetMidX(void)
-{
-    if (verbose) puts("STUB: PDFRectGetMidX called");
-    return NULL;
+CGRect PDFRectToCGRect(PDFRect rect) {
+    return CGRectMake(rect.origin.x, rect.origin.y, rect.size.width, rect.size.height);
 }
 
-void* PDFRectGetMidY(void)
-{
-    if (verbose) puts("STUB: PDFRectGetMidY called");
-    return NULL;
+CGFloat PDFRectGetMinX(PDFRect rect) {
+    CGRect r = pdf_rect_standardize(PDFRectToCGRect(rect));
+    return pdf_rect_is_null(r) ? (CGFloat)INFINITY : r.origin.x;
 }
 
-void* PDFRectGetMinX(void)
-{
-    if (verbose) puts("STUB: PDFRectGetMinX called");
-    return NULL;
+CGFloat PDFRectGetMidX(PDFRect rect) {
+    CGRect r = pdf_rect_standardize(PDFRectToCGRect(rect));
+    return pdf_rect_is_null(r) ? (CGFloat)INFINITY : r.origin.x + r.size.width * (CGFloat)0.5;
 }
 
-void* PDFRectGetMinY(void)
-{
-    if (verbose) puts("STUB: PDFRectGetMinY called");
-    return NULL;
+CGFloat PDFRectGetMaxX(PDFRect rect) {
+    CGRect r = pdf_rect_standardize(PDFRectToCGRect(rect));
+    return pdf_rect_is_null(r) ? (CGFloat)INFINITY : r.origin.x + r.size.width;
 }
 
-void* PDFRectInset(void)
-{
-    if (verbose) puts("STUB: PDFRectInset called");
-    return NULL;
+CGFloat PDFRectGetMinY(PDFRect rect) {
+    CGRect r = pdf_rect_standardize(PDFRectToCGRect(rect));
+    return pdf_rect_is_null(r) ? (CGFloat)INFINITY : r.origin.y;
 }
 
-void* PDFRectIntegral(void)
-{
-    if (verbose) puts("STUB: PDFRectIntegral called");
-    return NULL;
+CGFloat PDFRectGetMidY(PDFRect rect) {
+    CGRect r = pdf_rect_standardize(PDFRectToCGRect(rect));
+    return pdf_rect_is_null(r) ? (CGFloat)INFINITY : r.origin.y + r.size.height * (CGFloat)0.5;
 }
 
-void* PDFRectIntersection(void)
-{
-    if (verbose) puts("STUB: PDFRectIntersection called");
-    return NULL;
+CGFloat PDFRectGetMaxY(PDFRect rect) {
+    CGRect r = pdf_rect_standardize(PDFRectToCGRect(rect));
+    return pdf_rect_is_null(r) ? (CGFloat)INFINITY : r.origin.y + r.size.height;
 }
 
-void* PDFRectIntersectsRect(void)
-{
-    if (verbose) puts("STUB: PDFRectIntersectsRect called");
-    return NULL;
+bool PDFRectIsEmpty(PDFRect rect) {
+    CGRect r = PDFRectToCGRect(rect);
+    return pdf_rect_is_null(r) || r.size.width == 0 || r.size.height == 0;
 }
 
-void* PDFRectIsEmpty(void)
-{
-    if (verbose) puts("STUB: PDFRectIsEmpty called");
-    return NULL;
+bool PDFRectEqualToRect(PDFRect rect1, PDFRect rect2) {
+    CGRect a = pdf_rect_standardize(PDFRectToCGRect(rect1));
+    CGRect b = pdf_rect_standardize(PDFRectToCGRect(rect2));
+    if (pdf_rect_is_null(a) && pdf_rect_is_null(b))
+        return true;
+    if (pdf_rect_is_null(a) || pdf_rect_is_null(b))
+        return false;
+    return a.origin.x == b.origin.x && a.origin.y == b.origin.y &&
+           a.size.width == b.size.width && a.size.height == b.size.height;
 }
 
-void* PDFRectMake(void)
-{
-    if (verbose) puts("STUB: PDFRectMake called");
-    return NULL;
+bool PDFRectContainsPoint(PDFRect rect, PDFPoint point) {
+    if (PDFRectIsEmpty(rect))
+        return false;
+    CGRect r = pdf_rect_standardize(PDFRectToCGRect(rect));
+    return point.x >= r.origin.x && point.x < r.origin.x + r.size.width &&
+           point.y >= r.origin.y && point.y < r.origin.y + r.size.height;
 }
 
-void* PDFRectOffset(void)
-{
-    if (verbose) puts("STUB: PDFRectOffset called");
-    return NULL;
+bool PDFRectContainsRect(PDFRect rect1, PDFRect rect2) {
+    CGRect a = pdf_rect_standardize(PDFRectToCGRect(rect1));
+    CGRect b = pdf_rect_standardize(PDFRectToCGRect(rect2));
+    if (pdf_rect_is_null(a) || pdf_rect_is_null(b))
+        return false;
+    return a.origin.x <= b.origin.x && a.origin.y <= b.origin.y &&
+           (a.origin.x + a.size.width) >= (b.origin.x + b.size.width) &&
+           (a.origin.y + a.size.height) >= (b.origin.y + b.size.height);
 }
 
-void* PDFRectToCGRect(void)
-{
-    if (verbose) puts("STUB: PDFRectToCGRect called");
-    return NULL;
+PDFRect PDFRectOffset(PDFRect rect, CGFloat dx, CGFloat dy) {
+    CGRect r = PDFRectToCGRect(rect);
+    if (pdf_rect_is_null(r))
+        return PDFRectFromCGRect(CGRectNull);
+    r.origin.x += dx;
+    r.origin.y += dy;
+    return PDFRectFromCGRect(r);
 }
 
-void* PDFRectUnion(void)
-{
-    if (verbose) puts("STUB: PDFRectUnion called");
-    return NULL;
+PDFRect PDFRectInset(PDFRect rect, CGFloat dx, CGFloat dy) {
+    CGRect r = pdf_rect_standardize(PDFRectToCGRect(rect));
+    if (pdf_rect_is_null(r))
+        return PDFRectFromCGRect(CGRectNull);
+    r.origin.x += dx;
+    r.origin.y += dy;
+    r.size.width -= dx * (CGFloat)2.0;
+    r.size.height -= dy * (CGFloat)2.0;
+    if (r.size.width < 0 || r.size.height < 0)
+        return PDFRectFromCGRect(CGRectNull);
+    return PDFRectFromCGRect(r);
 }
 
-void* PDFSizeFromCGSize(void)
-{
-    if (verbose) puts("STUB: PDFSizeFromCGSize called");
-    return NULL;
+PDFRect PDFRectIntegral(PDFRect rect) {
+    CGRect r = pdf_rect_standardize(PDFRectToCGRect(rect));
+    if (pdf_rect_is_null(r))
+        return PDFRectFromCGRect(CGRectNull);
+    CGFloat minX = (CGFloat)floor((double)r.origin.x);
+    CGFloat minY = (CGFloat)floor((double)r.origin.y);
+    CGFloat maxX = (CGFloat)ceil((double)(r.origin.x + r.size.width));
+    CGFloat maxY = (CGFloat)ceil((double)(r.origin.y + r.size.height));
+    return PDFRectMake(minX, minY, maxX - minX, maxY - minY);
 }
 
-void* PDFSizeMake(void)
-{
-    if (verbose) puts("STUB: PDFSizeMake called");
-    return NULL;
+PDFRect PDFRectIntersection(PDFRect rect1, PDFRect rect2) {
+    CGRect a = pdf_rect_standardize(PDFRectToCGRect(rect1));
+    CGRect b = pdf_rect_standardize(PDFRectToCGRect(rect2));
+    if (pdf_rect_is_null(a) || pdf_rect_is_null(b))
+        return PDFRectFromCGRect(CGRectNull);
+    CGFloat minX = (CGFloat)fmax((double)a.origin.x, (double)b.origin.x);
+    CGFloat minY = (CGFloat)fmax((double)a.origin.y, (double)b.origin.y);
+    CGFloat maxX = (CGFloat)fmin((double)(a.origin.x + a.size.width), (double)(b.origin.x + b.size.width));
+    CGFloat maxY = (CGFloat)fmin((double)(a.origin.y + a.size.height), (double)(b.origin.y + b.size.height));
+    if (maxX <= minX || maxY <= minY)
+        return PDFRectFromCGRect(CGRectNull);
+    return PDFRectMake(minX, minY, maxX - minX, maxY - minY);
 }
 
-void* PDFSizeToCGSize(void)
-{
-    if (verbose) puts("STUB: PDFSizeToCGSize called");
-    return NULL;
+bool PDFRectIntersectsRect(PDFRect rect1, PDFRect rect2) {
+    return !pdf_rect_is_null(PDFRectToCGRect(PDFRectIntersection(rect1, rect2)));
+}
+
+PDFRect PDFRectUnion(PDFRect rect1, PDFRect rect2) {
+    CGRect a = pdf_rect_standardize(PDFRectToCGRect(rect1));
+    CGRect b = pdf_rect_standardize(PDFRectToCGRect(rect2));
+    if (pdf_rect_is_null(a))
+        return PDFRectFromCGRect(b);
+    if (pdf_rect_is_null(b))
+        return PDFRectFromCGRect(a);
+    CGFloat minX = (CGFloat)fmin((double)a.origin.x, (double)b.origin.x);
+    CGFloat minY = (CGFloat)fmin((double)a.origin.y, (double)b.origin.y);
+    CGFloat maxX = (CGFloat)fmax((double)(a.origin.x + a.size.width), (double)(b.origin.x + b.size.width));
+    CGFloat maxY = (CGFloat)fmax((double)(a.origin.y + a.size.height), (double)(b.origin.y + b.size.height));
+    return PDFRectMake(minX, minY, maxX - minX, maxY - minY);
 }
