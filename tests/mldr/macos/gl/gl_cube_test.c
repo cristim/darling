@@ -299,9 +299,12 @@ static void test_hostile(uint32_t conn)
 	vp = 0;
 	h = (dh_gl_cmd_hdr){ DH_GL_OP_BIND_FBO, 0, 16 }; memcpy(vsw + vp, &h, 8); memcpy(vsw + vp + 8, bf, 8); vp += 16;
 	h = (dh_gl_cmd_hdr){ DH_GL_OP_DELETE_FBOS, 0, 16 }; memcpy(vsw + vp, &h, 8); memcpy(vsw + vp + 8, fb_del, 8); vp += 16;
-	uint32_t qfb[2] = { GL_FRAMEBUFFER_BINDING, 1 };
+	uint32_t qfb[2] = { GL_FRAMEBUFFER_BINDING, 1 }, fbst = 0;
 	h = (dh_gl_cmd_hdr){ DH_GL_OP_GET_INTEGERV, 0, 16 }; memcpy(vsw + vp, &h, 8); memcpy(vsw + vp + 8, qfb, 8); vp += 16;
-	CHECK(dh_gl_submit(conn, ctx, vsw, vp, &cur_fb, 4, &rlen) == DH_OK && rlen == 4 && cur_fb != 0, "delete bound fbo rebinds backing");
+	CHECK(dh_gl_submit(conn, ctx, vsw, vp, &cur_fb, 4, &rlen) == DH_OK && rlen == 4 && cur_fb == 0, "delete bound fbo reports default 0");
+	uint32_t chk_fb = GL_FRAMEBUFFER;
+	h = (dh_gl_cmd_hdr){ DH_GL_OP_CHECK_FBO, 0, 12 }; memcpy(tp, &h, 8); memcpy(tp + 8, &chk_fb, 4);
+	CHECK(dh_gl_submit(conn, ctx, tp, 12, &fbst, 4, &rlen) == DH_OK && rlen == 4 && fbst == GL_FRAMEBUFFER_COMPLETE, "backing fbo complete");
 	h = (dh_gl_cmd_hdr){ DH_GL_OP_PIXEL_STOREI, 0, 16 };
 	uint32_t ps[2] = { GL_UNPACK_ROW_LENGTH, 16 }; memcpy(tp, &h, 8); memcpy(tp + 8, ps, 8);
 	CHECK(dh_gl_submit(conn, ctx, tp, 16, NULL, 0, NULL) == DH_E_INVAL, "disallowed pixelstorei");

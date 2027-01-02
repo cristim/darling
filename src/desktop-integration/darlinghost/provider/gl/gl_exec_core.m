@@ -84,12 +84,14 @@ static int gl_pixel_bytes(uint32_t fmt, uint32_t type, uint32_t w, uint32_t h, u
 	default: return 0;
 	}
 	if (!align || (align & (align - 1)) || align > 8) return 0;
+	if (!w || !h || !d) { *out = 0; return 1; }
 	uint64_t raw = (uint64_t)w * bpp;
 	uint64_t row = (raw + (align - 1u)) & ~(uint64_t)(align - 1u);
-	if (h && row > UINT64_MAX / h) return 0;
-	uint64_t slice = row * h;
-	if (d && slice > UINT64_MAX / d) return 0;
-	*out = slice * d;
+	uint64_t rows = (uint64_t)(d - 1u) * h + (h - 1u);
+	if (rows && row > UINT64_MAX / rows) return 0;
+	uint64_t prefix = rows * row;
+	if (raw > UINT64_MAX - prefix) return 0;
+	*out = prefix + raw;
 	return 1;
 }
 
@@ -448,12 +450,15 @@ int32_t dh_gl_exec_core_op(dh_gl_ctx *ctx, uint16_t op, const uint8_t *p, uint32
 		if (!max_cnt || !cnt || cnt > max_cnt) return DH_E_INVAL;
 		GLint vals[4] = { 0 };
 		glGetIntegerv(pname, vals);
+		if ((pname == GL_FRAMEBUFFER_BINDING || pname == GL_READ_FRAMEBUFFER_BINDING) && (GLuint)vals[0] == ctx->fbo)
+			vals[0] = 0;
 		return gl_write_bytes(b, vals, cnt * 4u) ? DH_OK : DH_E_TOO_BIG;
 	}
 	case DH_GL_OP_READ_PIXELS: {
 		int32_t i[4]; uint32_t u[3]; uint64_t need = 0;
 		if (!gl_read_bytes(p, end, off, i, 16) || !gl_read_bytes(p, end, off, u, 12)) return DH_E_INVAL;
-		if (i[2] <= 0 || i[3] <= 0 || (uint32_t)i[2] > DH_GL_MAX_DIM || (uint32_t)i[3] > DH_GL_MAX_DIM) return DH_E_INVAL;
+		if (i[2] < 0 || i[3] < 0 || (uint32_t)i[2] > DH_GL_MAX_DIM || (uint32_t)i[3] > DH_GL_MAX_DIM) return DH_E_INVAL;
+		if (!i[2] || !i[3]) return gl_write_u32(b, 0) ? DH_OK : DH_E_TOO_BIG;
 		if (!gl_pixel_bytes(u[0], u[1], (uint32_t)i[2], (uint32_t)i[3], 1, ctx->pack_align, &need)) return DH_E_INVAL;
 		if (need > u[2] || b->reply_cap - b->reply_len < 4 || need > (uint64_t)(b->reply_cap - b->reply_len) - 4u || need > DH_GL_REPLY_BYTES)
 			return DH_E_TOO_BIG;
