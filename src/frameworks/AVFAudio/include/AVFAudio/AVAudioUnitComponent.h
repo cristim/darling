@@ -36,6 +36,18 @@ extern NSString *const AVAudioUnitTypeMIDIProcessor;
 extern NSString *const AVAudioUnitManufacturerNameApple;
 
 @interface AVAudioUnitComponent : NSObject
+{
+@private
+    AudioComponent _audioComponent;
+    AudioComponentDescription _audioComponentDescription;
+    NSString *_name;
+    NSString *_typeName;
+    NSString *_localizedTypeName;
+    NSString *_manufacturerName;
+    NSUInteger _version;
+    NSString *_versionString;
+    NSArray<NSString *> *_userTagNames;
+}
 
 @property (nonatomic, readonly) NSString *name;
 @property (nonatomic, readonly) NSString *typeName;
