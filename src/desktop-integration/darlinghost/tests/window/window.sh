@@ -452,7 +452,7 @@ for s in "${SECTIONS[@]}"; do
 		mut menu_test dh_menu_state.h "no choice from the old menu while a new one waits" 's->owner && s->shown == s->newest;' 's->owner && s->shown;'
 		mut menu_test dh_menu_state.h "another connection is refused" 'if (s->owner && s->owner != who) return 0;' ''
 		mut menu_test dh_menu_state.h "has all the time" 's->asked && !s->asking && now' 's->asked && now'
-		section menuapp menu_app_test 30
+		section menuapp menu_app_test 36
 		W=dh_window_menu.m
 		mut menu_app_test $W "a choice from the old menu while the new one waits does nothing but beep" '	if (!ok) DHS_BEEP();' ''
 		mut menu_app_test $W "before the program's menu stand the provider's own Hide and Quit" '	NSApp.mainMenu = plain_menu();
@@ -462,6 +462,10 @@ for s in "${SECTIONS[@]}"; do
 		mut menu_app_test $W "an item of the menu before does nothing" 'dhm_choice_ok(&st) && [i.representedObject unsignedIntValue] == st.shown;' 'dhm_choice_ok(&st);'
 		mut menu_app_test $W "an open menu is not changed" '	if (open_menus) return; // the end' '	// the end'
 		mut menu_app_test $W "an item with Cmd-Q of the guest has no shortcut" 'if (!key || dhw_menu_key_reserved(key, mods)) continue;' 'if (!key) continue;'
+		mut menu_app_test $W "dynamic guest name adopts sanitized title with (Darling)" 'if (name_locked) return;' 'return;'
+		mut menu_app_test $W "the first title is the program's name, from who started it" 'if (name_locked) return;' ''
+		mut menu_app_test $W "disconnect resets dynamic name to Darling program" 'if (gone && !name_locked) set_process_name(default_name);' ''
+		mut menu_app_test $W "dhs_menu_prepare flushes queued guest name before start" 'if (has_waiting) { last = -apply_gap; apply(); }' '(void)has_waiting;'
 		;;
 	hostile)
 		XSRC=(dh_window.c dh_region.c region_wrap.c mock_core.c dh_log.c dh_window_draw.c dh_draw.c)

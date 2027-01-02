@@ -8,6 +8,7 @@
 
 typedef void (*dhs_menu_event)(void *who, const dh_event *ev);
 void dhs_menu_name(const char *utf8); // the program's name, before the loop runs; NULL: none was given
+int dhs_menu_has_name(void); // before the loop runs or on main only: 1 if dhs_menu_name locked an explicit name, 0 to adopt guest item 0
 int32_t dhs_menu(void *who, dhs_menu_event event, const void *body, uint32_t size, uint32_t *serial); // body: checked by dhw_check_menu, copied here
 int32_t dhs_menu_answer(void *who, uint32_t asking);
 void dhs_menu_gone(void *who);  // after it returns who gets no event any more
@@ -15,6 +16,7 @@ void dhs_menu_full(void *who);  // a choice was dropped, as the guest has not ta
 #ifdef __OBJC__
 #import <AppKit/AppKit.h>
 void dhs_menu_start(void); // main, before the loop runs: Quit from the Dock goes the same way as from the menu
+void dhs_menu_prepare(void); // main: flush any waiting menu and ensure dhs_menu_start has run
 // The bar for a checked body: the provider's first menu, which takes in the items of the guest's first title, then the others.
 NSMenu *dhs_menu_build(const void *body, uint32_t serial);
 #endif

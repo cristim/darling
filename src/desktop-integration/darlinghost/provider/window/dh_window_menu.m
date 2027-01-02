@@ -19,7 +19,10 @@ static void *waiting;           // under lock: a copy of the newest menu that ma
 static uint32_t waiting_serial;
 static dhs_menu_event tell;     // under lock, as st.owner
 static int queued;              // under lock: main will come
+static NSString *const default_name = @"Darling program";
 static NSString *name = @"Darling program"; // main, and before the loop
+static int name_locked;         // 1 when dhs_menu_name locked an explicit name; 0 adopts guest item 0
+static int menu_started;        // main: dhs_menu_start has run
 static int open_menus;          // main: the user has a menu open, so it stays as it is
 static double last;             // main: when the last menu was built
 static NSAlert *question __attribute__((unused)); // main
@@ -113,8 +116,33 @@ static NSMenu *plain_menu(void) { // while the program has given no menu: Hide a
 	return bar;
 }
 
+static void set_process_name(NSString *n) { // main only
+	if ([name isEqualToString:n] && [NSProcessInfo.processInfo.processName isEqualToString:n]) return;
+	name = n;
+	NSProcessInfo.processInfo.processName = name;
+	NSMutableDictionary *info = (NSMutableDictionary *)NSBundle.mainBundle.infoDictionary;
+	if ([info isKindOfClass:NSMutableDictionary.class]) info[@"CFBundleName"] = name;
+}
+
+static void adopt_guest_name(const void *body) { // main only
+	if (name_locked) return;
+	const dhw_menu_body *b = body;
+	const dhw_menu_item *it = (const dhw_menu_item *)(b + 1);
+	const uint8_t *text = (const uint8_t *)(it + b->count);
+	for (uint32_t i = 0; i < b->count; i++) {
+		if (it[i].parent) continue;
+		uint8_t c[NAME_MAX_BYTES];
+		uint32_t n = dhw_title_clean(text + it[i].title_off, it[i].title_len, c, sizeof c);
+		NSString *s = n ? [[NSString alloc] initWithBytes:c length:n encoding:NSUTF8StringEncoding] : nil;
+		set_process_name(s.length ? [s stringByAppendingString:@" (Darling)"] : default_name);
+		return;
+	}
+	set_process_name(default_name);
+}
+
 NSMenu *dhs_menu_build(const void *body, uint32_t serial) {
 	const dhw_menu_body *b = body; const dhw_menu_item *it = (const dhw_menu_item *)(b + 1); const uint8_t *text = (const uint8_t *)(it + b->count);
+	adopt_guest_name(body);
 	if (!target) target = [DHSMenuTarget new];
 	NSMenu *bar = new_menu(@""), *first = new_menu(name);
 	NSMenuItem *f = [bar addItemWithTitle:name action:NULL keyEquivalent:@""]; f.submenu = first;
@@ -149,8 +177,10 @@ static void apply(void) { // main; queued stays set until the newest menu stands
 	void *b = waiting; uint32_t s = waiting_serial; int gone = !st.owner;
 	waiting = NULL; queued = 0;
 	os_unfair_lock_unlock(&lock);
+	if (gone && !name_locked) set_process_name(default_name);
 	if (gone) { free(b); NSApp.mainMenu = plain_menu(); return; }
 	if (!b) return;
+	if (!menu_started) { adopt_guest_name(b); dhs_menu_start(); }
 	NSMenu *m = dhs_menu_build(b, s);
 	free(b);
 	NSApp.mainMenu = m;
@@ -193,10 +223,17 @@ void dhs_menu_full(void *who) { (void)who; dispatch_async(dispatch_get_main_queu
 
 void dhs_menu_name(const char *utf8) {
 	uint8_t c[NAME_MAX_BYTES]; uint32_t n = utf8 ? (uint32_t)strnlen(utf8, 4096) : 0;
-	if (!n || !dhw_utf8_ok((const uint8_t *)utf8, n) || !(n = dhw_title_clean((const uint8_t *)utf8, n, c, sizeof c))) return;
+	if (!n || !dhw_utf8_ok((const uint8_t *)utf8, n) || !(n = dhw_title_clean((const uint8_t *)utf8, n, c, sizeof c))) {
+		name = default_name; name_locked = 0;
+		return;
+	}
 	name = [[[NSString alloc] initWithBytes:c length:n encoding:NSUTF8StringEncoding] stringByAppendingString:@" (Darling)"];
+	name_locked = 1;
 }
+int dhs_menu_has_name(void) { return name_locked; }
 void dhs_menu_start(void) {
+	if (menu_started) return;
+	menu_started = 1;
 	if (!target) target = [DHSMenuTarget new];
 	NSApp.delegate = target;
 	// AppKit takes the title of the first menu from the process, whatever the item says.
@@ -211,4 +248,12 @@ void dhs_menu_start(void) {
 		open_menus = 0;
 		apply_soon(0); // after the chosen item was sent
 	}];
+}
+void dhs_menu_prepare(void) { // main only
+	if (menu_started) return;
+	os_unfair_lock_lock(&lock);
+	int has_waiting = waiting != NULL;
+	os_unfair_lock_unlock(&lock);
+	if (has_waiting) { last = -apply_gap; apply(); }
+	if (!menu_started) dhs_menu_start();
 }

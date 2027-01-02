@@ -21,11 +21,12 @@ static int32_t give(void *who, uint32_t *serial) {
 static void spin(double s) { [NSRunLoop.currentRunLoop runUntilDate:[NSDate dateWithTimeIntervalSinceNow:s]]; }
 static NSMenuItem *at(NSArray<NSNumber *> *path) { NSMenu *m = NSApp.mainMenu; NSMenuItem *i = nil; for (NSNumber *n in path) { if (n.integerValue >= m.numberOfItems) return nil; i = [m itemAtIndex:n.integerValue]; m = i.submenu; } return i; }
 static void choose(NSMenuItem *i) { [i.menu performActionForItemAtIndex:[i.menu indexOfItem:i]]; }
-static void table(const char *first) {
-	count = tlen = 0; uint32_t a = add(100, 0, DHW_MK_SUBMENU, 1, 0, 0, "Fake Finder"); add(1, a, DHW_MK_ITEM, 1, 0, 0, "About"); add(2, a, DHW_MK_ITEM, 1, 'q', DH_MOD_CMD, "Not Quit");
+static void table_named(const char *app, const char *first) {
+	count = tlen = 0; uint32_t a = add(100, 0, DHW_MK_SUBMENU, 1, 0, 0, app); add(1, a, DHW_MK_ITEM, 1, 0, 0, "About"); add(2, a, DHW_MK_ITEM, 1, 'q', DH_MOD_CMD, "Not Quit");
 	uint32_t f = add(101, 0, DHW_MK_SUBMENU, 1, 0, 0, "File"); add(3, f, DHW_MK_ITEM, 1, 'N', DH_MOD_CMD, first); add(4, f, DHW_MK_SEPARATOR, 0, 0, 0, ""); add(5, f, DHW_MK_ITEM, 0, 0, 0, "Greyed");
 	uint32_t s = add(6, f, DHW_MK_SUBMENU, 1, 0, 0, "More"); add(0xFFFFFFFF, s, DHW_MK_ITEM, 1 | DHW_MS_CHECKED, 0xF702, DH_MOD_CMD | DH_MOD_ALT, "Deep"); add(8, s, DHW_MK_ITEM, 1, 0, 0, "\xE2\x80\xAE");
 }
+static void table(const char *first) { table_named("Fake Finder", first); }
 int main(void) { @autoreleasepool {
 	dhs_menu_name("Mi\xE2\x80\xAEnes"); [NSApplication sharedApplication]; [NSApp setActivationPolicy:NSApplicationActivationPolicyProhibited]; dhs_menu_start();
 	uint32_t one = 0, two = 0, x = 0; table("New"); CHECK("a menu is taken", give(&A, &one) == DH_OK && one); CHECK("before the program's menu stand the provider's own Hide and Quit", NSApp.mainMenu.numberOfItems == 1 && at(@[@0]).submenu.numberOfItems == 5 && at(@[@0, @4]).action == @selector(quit:)); spin(0.1);
@@ -49,8 +50,37 @@ int main(void) { @autoreleasepool {
 	CHECK("the Dock's Quit goes the same way", [target applicationShouldTerminate:NSApp] == NSTerminateCancel && n_got == 2); dhs_menu_answer(&A, 0);
 	n = at(@[@1, @0]); dhs_menu_gone(&A); choose(n); CHECK("no choice after the guest's end", n_got == 2); spin(0.4); CHECK("its menu goes, Hide and Quit stay", NSApp.mainMenu.numberOfItems == 1 && at(@[@0]).submenu.numberOfItems == 5); choose(at(@[@0, @4])); CHECK("Quit asks the user then", asked == 1); CHECK("then another may set one", give(&B, &x) == DH_OK);
 	spin(0.3); asked = 0; choose(at(@[@0, @7])); spin(4); CHECK("a busy program has 5 seconds", asked == 0); spin(2); CHECK("then the user is asked and the program goes on", asked == 1);
+	// Dynamic guest app name when dhs_menu_name was not given (NULL unlocks).
+	dhs_menu_name(NULL);
+	set_process_name(default_name);
+	CHECK("unlocking name clears has_name and resets default", !dhs_menu_has_name() && [NSProcessInfo.processInfo.processName isEqual:@"Darling program"]);
+	table_named("Pu\xE2\x80\xAEzzles", "New"); give(&B, &x); spin(0.35);
+	CHECK("dynamic guest name adopts sanitized title with (Darling)",
+		[at(@[@0]).title isEqual:@"Puzzles (Darling)"] && [at(@[@0]).submenu.title isEqual:@"Puzzles (Darling)"] &&
+		[[at(@[@0]).submenu itemAtIndex:3].title isEqual:@"Hide Puzzles (Darling)"] &&
+		[[at(@[@0]).submenu itemAtIndex:7].title isEqual:@"Quit Puzzles (Darling)"] &&
+		[NSProcessInfo.processInfo.processName isEqual:@"Puzzles (Darling)"] &&
+		[NSBundle.mainBundle.infoDictionary[@"CFBundleName"] isEqual:@"Puzzles (Darling)"]);
+	table_named("\xE2\x80\xAE", "New"); give(&B, &x); spin(0.35);
+	CHECK("hidden-only guest title falls back to Darling program",
+		[at(@[@0]).title isEqual:@"Darling program"] && [NSProcessInfo.processInfo.processName isEqual:@"Darling program"]);
+	table_named("Puzzles", "New"); give(&B, &x); spin(0.35);
+	count = tlen = 0; give(&B, &x); spin(0.35);
+	CHECK("empty menu resets dynamic guest name to Darling program",
+		[at(@[@0]).title isEqual:@"Darling program"] && [NSProcessInfo.processInfo.processName isEqual:@"Darling program"]);
+	table_named("Puzzles", "New"); give(&B, &x); spin(0.35);
+	dhs_menu_gone(&B); spin(0.35);
+	CHECK("disconnect resets dynamic name to Darling program",
+		[at(@[@0]).title isEqual:@"Darling program"] && [NSProcessInfo.processInfo.processName isEqual:@"Darling program"] &&
+		[[at(@[@0]).submenu itemAtIndex:0].title isEqual:@"Hide Darling program"]);
+	menu_started = 0; last = now_ns() / 1e9;
+	table_named("Bean", "New"); give(&B, &x); dhs_menu_prepare();
+	CHECK("dhs_menu_prepare flushes queued guest name before start",
+		menu_started && [at(@[@0]).title isEqual:@"Bean (Darling)"] && [NSProcessInfo.processInfo.processName isEqual:@"Bean (Darling)"]);
+	dhs_menu_gone(&B); spin(0.35);
+	dhs_menu_name("Mi\xE2\x80\xAEnes");
 	fflush(stdout);
 	if (fails) return 1;
-	end_now = 1; choose(at(@[@0, @7])); // the user's End Now ends this process with 0
+	end_now = 1; choose(at(@[@0, @4])); // the user's End Now ends this process with 0
 	printf("FAIL End Now did not end it\n"); return 1;
 } }

@@ -29,6 +29,7 @@
 @end
 
 static int activates = 1; // set once, before the loop runs
+static int regular;       // main only: activation policy switched to Regular (deferred until guest menu/show if no --app-name)
 static int entered, left; // main only: this program has taken the front once, for its first window; the user is in another program now
 static __weak DHSWindow *typed_to; // without activation: the ordinary window that was shown or clicked last gets the keys sent to this process
 static NSMutableArray<DHSWindow *> *all; // main only: every window that has its NSWindow
@@ -218,7 +219,8 @@ void dhs_main(int activate) {
 	activates = activate;
 	@autoreleasepool {
 		[NSApplication sharedApplication];
-		[NSApp setActivationPolicy:activate ? NSApplicationActivationPolicyRegular : NSApplicationActivationPolicyAccessory];
+		regular = activate && dhs_menu_has_name();
+		[NSApp setActivationPolicy:regular ? NSApplicationActivationPolicyRegular : NSApplicationActivationPolicyAccessory];
 #ifdef DHS_TRACE // by hand only: every mouse button event this process gets, before AppKit gives it to a window
 		(void)[NSEvent addLocalMonitorForEventsMatchingMask:NSEventMaskLeftMouseDown | NSEventMaskLeftMouseUp handler:^(NSEvent *e) {
 			NSPoint p = e.locationInWindow; dh_log("dh-trace: type %lu window %ld at %.1f,%.1f active %d key %ld\n", (unsigned long)e.type, (long)e.windowNumber, p.x, p.y, NSApp.active, (long)NSApp.keyWindow.windowNumber);
@@ -251,7 +253,7 @@ void dhs_main(int activate) {
 				}
 			}];
 		}
-		dhs_menu_start();
+		if (!activate || dhs_menu_has_name()) dhs_menu_start();
 		[NSApp run];
 	}
 	exit(0);
@@ -311,6 +313,7 @@ static void apply(DHSWindow *o, const dhw_set_body *b) {
 		if (!activates) { typed_to = o; [o->nsw orderFrontRegardless]; break; }
 		// The program takes the front once, for its first window. After that only the user brings it back: a program that shows a window while
 		// the user is in another one gets it among its own windows, behind those of the program in front, and the keyboard stays there.
+		if (!regular) { dhs_menu_prepare(); regular = 1; [NSApp setActivationPolicy:NSApplicationActivationPolicyRegular]; }
 		if (left) { [o->nsw orderFront:nil]; break; }
 		[o->nsw makeKeyAndOrderFront:nil];
 		if (!entered) { entered = 1; [NSApp activateIgnoringOtherApps:YES]; }
