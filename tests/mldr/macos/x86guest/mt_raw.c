@@ -11,6 +11,7 @@ typedef unsigned int u32;
 #define SYS_pipe BSD(42)
 #define SYS_sigaltstack BSD(53)
 #define SYS_gethostuuid BSD(142)
+#define SYS_pthread_kill BSD(328)
 #define SYS_mmap BSD(197)
 #define SYS_disable_threadsignal BSD(331)
 #define SYS_bsdthread_create BSD(360)
@@ -430,6 +431,18 @@ static void row_app(void) {
 	CHECK(r == 1, 113);
 	CHECK(ev.flags & 0x4000, 114); /* arch-lint: not-page */
 	CHECK(ev.data == 0, 150 + (ev.data < 100 ? (int)ev.data : 99));
+
+	u64 self_port = SYS(TRAP_thread_self, 0, 0, 0);
+	r = sys6(SYS_pthread_kill, self_port, 32, 0, 0, 0, 0, &err);
+	CHECK(err && r == 22, 120);
+	r = sys6(SYS_pthread_kill, self_port, (u64)-1, 0, 0, 0, 0, &err);
+	CHECK(err && r == 22, 123);
+	r = sys6(SYS_pthread_kill, 0xdeadbeefu, 0, 0, 0, 0, 0, &err);
+	CHECK(err && r == 3, 121);
+	r = sys6(SYS_pthread_kill, self_port, 0, 0, 0, 0, 0, &err);
+	CHECK(!err && r == 0, 122);
+	r = sys6(SYS_pthread_kill, self_port | (1ull << 32), 0, 0, 0, 0, 0, &err);
+	CHECK(!err && r == 0, 124);
 }
 
 void cmain(u64 argc, char **argv) {

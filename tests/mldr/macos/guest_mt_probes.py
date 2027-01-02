@@ -44,6 +44,8 @@ PROBES = [
      "      if (0) {", "app", "status 101"),
     ("sigaltstack accepts short stack", "fex:fex_host.cpp", "      } else if (next.size < MINSIGSTKSZ) {",
      "      } else if (0) {", "app", "status 105"),
+    ("pthread_kill accepts bogus port", "fex:fex_host.cpp", "    else if (static_cast<uint32_t>(a0) != pthread_mach_thread_np(pthread_self())) err = ESRCH;",
+     "    else if (0) err = ESRCH;", "app", "status 121"),
 ]
 
 

@@ -103,6 +103,7 @@ constexpr uint64_t kSysUnlink = 10, kSysChdir = 12, kSysGetuid = 24, kSysGeteuid
                    kSysRename = 128, kSysMkdir = 136, kSysRmdir = 137, kSysUtimes = 138, kSysFutimes = 139,
                    kSysGethostuuid = 142,
                    kSysPread = 153, kSysPwrite = 154, kSysGetrlimit = 194, kSysFtruncate = 201, kSysIssetugid = 327,
+                   kSysPthreadKill = 328,
                    kSysStat = 338, kSysFstat = 339, kSysLstat = 340, kSysGetdirentries64 = 344,
                    kSysKqueue = 362, kSysKevent = 363, kSysKevent64 = 369, kSysKeventQos = 374, kSysOpenat = 463, kSysGetentropy = 500;
 constexpr uint64_t kBsdClass = 2ull << 24;
@@ -745,6 +746,14 @@ SysResult bsd_call(uint64_t nr, const uint64_t* a, uint64_t pc, uint64_t rsp = 0
   case kSysKill:
     err = guest_sys_kill(&g_sys, static_cast<int32_t>(a0), static_cast<int32_t>(a1), a2, g_is32 ? "eip" : "rip", pc);
     break;
+  case kSysPthreadKill: {
+    // Self-only host-disposition delivery (mirrors guest_sys_kill); peers return ESRCH.
+    const int sig = static_cast<int>(a1);
+    if (sig < 0 || sig >= 32) err = EINVAL;
+    else if (static_cast<uint32_t>(a0) != pthread_mach_thread_np(pthread_self())) err = ESRCH;
+    else if (sig != 0) err = pthread_kill(pthread_self(), sig);
+    break;
+  }
   case kSysDup:
     err = guest_sys_dup(&g_sys, a0, &ret);
     break;
