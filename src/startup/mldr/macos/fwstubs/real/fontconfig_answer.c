@@ -12,7 +12,8 @@ static const char inter_path[] = "/usr/share/darling/fonts/Inter/InterVariable.t
 static const char inter_name[] = "Inter";
 static const char inter_style[] = "Regular";
 static const char banner[] = "STUB fontconfig: using InterVariable.ttf fallback when present\n";
-static char said, token[64];
+static char said;
+static void *token[8];
 static void *one_font[1] = { token };
 static struct { int nfont, sfont; void **fonts; } none, single = { 1, 1, one_font };
 
@@ -29,19 +30,17 @@ static int eq_s(const char *a, const char *b) {
 	return *a == *b;
 }
 
-#define FC_ADD(name, ...) FC_API int name(__VA_ARGS__) { return 1; }
-
 FC_API void *FcInitLoadConfig(void) { say_once(); return 0; }
 FC_API void *FcPatternCreate(void) { say_once(); return token; }
 FC_API void *FcObjectSetCreate(void) { say_once(); return token; }
 FC_API void *FcCharSetCreate(void) { say_once(); return token; }
 FC_API void *FcNameParse(const unsigned char *s) { (void)s; say_once(); return token; }
 
-FC_ADD(FcPatternAddString, void *p, const char *o, const unsigned char *s)
-FC_ADD(FcPatternAddInteger, void *p, const char *o, int i)
-FC_ADD(FcPatternAddCharSet, void *p, const char *o, const void *c)
-FC_ADD(FcObjectSetAdd, void *s, const char *o)
-FC_ADD(FcCharSetAddChar, void *c, unsigned u)
+FC_API int FcPatternAddString(void *p, const char *o, const unsigned char *s) { (void)p; (void)o; (void)s; return 1; }
+FC_API int FcPatternAddInteger(void *p, const char *o, int i) { (void)p; (void)o; (void)i; return 1; }
+FC_API int FcPatternAddCharSet(void *p, const char *o, const void *c) { (void)p; (void)o; (void)c; return 1; }
+FC_API int FcObjectSetAdd(void *s, const char *o) { (void)s; (void)o; return 1; }
+FC_API int FcCharSetAddChar(void *c, unsigned u) { (void)c; (void)u; return 1; }
 
 FC_API int FcPatternGetString(const void *p, const char *o, int n, unsigned char **s) {
 	(void)p;
@@ -58,7 +57,10 @@ FC_API int FcPatternGetString(const void *p, const char *o, int n, unsigned char
 
 FC_API int FcPatternGetInteger(const void *p, const char *o, int n, int *i) {
 	(void)p;
-	if (n == 0 && eq_s(o, "index") && have_inter()) { if (i) *i = 0; return 0; }
+	if (n == 0 && have_inter()) {
+		if (eq_s(o, "index")) { if (i) *i = 0; return 0; }
+		if (eq_s(o, "weight")) { if (i) *i = 80; return 0; }
+	}
 	return 1;
 }
 
@@ -86,10 +88,10 @@ FC_API int FcPatternGetLangSet(const void *p, const char *o, int n, void **l) {
 
 FC_API int FcCharSetIsSubset(const void *a, const void *b) { (void)a; (void)b; return 1; }
 FC_API int FcLangSetHasLang(const void *l, const unsigned char *lang) { (void)l; (void)lang; return 2; }
-FC_API int FcConfigBuildFonts(void *c) { (void)c; return 1; }
+FC_API int FcConfigBuildFonts(void *c) { (void)c; return 0; }
 FC_API int FcConfigParseAndLoadFromMemory(void *c, const unsigned char *b, int complain) {
 	(void)c; (void)b; (void)complain;
-	return 1;
+	return 0;
 }
 FC_API void FcConfigAppFontClear(void *c) { (void)c; }
 FC_API void FcStrFree(unsigned char *s) { (void)s; }
@@ -126,5 +128,8 @@ static double lerp_table(const double *a, const double *b, double v) {
 	while (i < last && a[i + 1] <= v) i++;
 	return a[i + 1] == a[i] ? b[i + 1] : b[i] + (v - a[i]) * (b[i + 1] - b[i]) / (a[i + 1] - a[i]);
 }
-FC_API double FcWeightToOpenTypeDouble(double w) { return w < 0 ? -1 : lerp_table(fc, ot, w); }
+FC_API double FcWeightToOpenTypeDouble(double w) {
+	if (!(w >= 0.0 && w <= 215.0)) return -1.0;
+	return lerp_table(fc, ot, w);
+}
 FC_API int FcWeightFromOpenType(int w) { return w < 0 ? -1 : (int)(lerp_table(ot, fc, w) + 0.5); }
