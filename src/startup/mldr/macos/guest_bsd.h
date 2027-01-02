@@ -28,6 +28,7 @@ struct guest_bsd_sigaction { uint64_t handler; uint32_t mask, flags; };
 
 struct guest_bsd {
 	struct guest_sys *gs;    /* null: these calls are off */
+	bool is32;               /* 32-bit ILP32 guest (i386) */
 	char exec_path[1024];    /* as the guest sees it */
 	uint64_t usrstack;       /* top of the main stack */
 	struct guest_bsd_sigaction sig[32];
@@ -67,25 +68,28 @@ static inline int guest_bsd_copy(const struct guest_sys *gs, uint64_t g, const v
 /* sysctl's way to hand out a value: the size alone, the whole value, or as much as fits and ENOMEM. */
 static inline int guest_bsd_value(struct guest_bsd *b, const void *v, uint64_t len, uint64_t old, uint64_t oldlenp)
 {
+	const size_t szw = b->is32 ? 4 : 8;
 	uint64_t room = 0, n = len;
 	int err;
 	if (!oldlenp)
 		return old ? EFAULT : 0;
 	if (old) {
-		if ((err = GUEST_BSD_IN(oldlenp, &room, 8)))
+		if ((err = GUEST_BSD_IN(oldlenp, &room, szw)))
 			return err;
 		if (room < n)
 			n = room;
-		if ((err = GUEST_BSD_OUT(old, v, n)))
-			return err;
 	}
-	if ((err = GUEST_BSD_OUT(oldlenp, &n, 8)))
+	if (b->is32 && n > UINT32_MAX)
+		return ENOMEM;
+	if (old && (err = GUEST_BSD_OUT(old, v, n)))
+		return err;
+	if ((err = GUEST_BSD_OUT(oldlenp, &n, szw)))
 		return err;
 	return old && n < len ? ENOMEM : 0;
 }
 
 /* The allow list. mib0 0: by name only. */
-enum guest_bsd_kind { GB_STR, GB_U32, GB_U64, GB_HOST32, GB_HOST64, GB_USRSTACK };
+enum guest_bsd_kind { GB_STR, GB_U32, GB_U64, GB_HOST32, GB_HOST64, GB_USRSTACK, GB_USRSTACK32 };
 struct guest_bsd_ctl { const char *name; int mib0, mib1; enum guest_bsd_kind kind; const char *str; uint64_t num; };
 
 static inline const struct guest_bsd_ctl *guest_bsd_ctls(unsigned *n)
@@ -100,6 +104,7 @@ static inline const struct guest_bsd_ctl *guest_bsd_ctls(unsigned *n)
 		{ "kern.bootargs", 0, 0, GB_STR, "", 0 },
 		{ "kern.argmax", 1, 8, GB_U32, 0, 1048576 },
 		{ "kern.secure_kernel", 0, 0, GB_U32, 0, 0 },
+		{ "kern.usrstack", 1, 35, GB_USRSTACK32, 0, 0 },
 		{ "kern.usrstack64", 1, 59, GB_USRSTACK, 0, 0 },
 		{ "hw.machine", 6, 1, GB_STR, "x86_64", 0 },
 		{ "hw.cputype", 0, 0, GB_U32, 0, 7 },
@@ -125,17 +130,23 @@ static inline const struct guest_bsd_ctl *guest_bsd_ctls(unsigned *n)
 	return t;
 }
 
-static inline int guest_bsd_ctl_answer(struct guest_bsd *b, const struct guest_bsd_ctl *c, const uint64_t *a)
+static inline int guest_bsd_ctl_answer(struct guest_bsd *b, const struct guest_bsd_ctl *c, const uint64_t *a, bool by_name)
 {
 	uint64_t v = c->num;
 	size_t n = 8;
 	if (a[4] || a[5])
 		return EPERM; /* nothing can be set */
 	switch (c->kind) {
-	case GB_STR:
-		return guest_bsd_value(b, c->str, strlen(c->str) + 1, a[2], a[3]);
+	case GB_STR: {
+		const char *s = (c->mib0 == 6 && c->mib1 == 1 && b->is32) ? "i386" : c->str;
+		return guest_bsd_value(b, s, strlen(s) + 1, a[2], a[3]);
+	}
 	case GB_USRSTACK:
 		v = b->usrstack;
+		break;
+	case GB_USRSTACK32:
+		v = (uint32_t)b->usrstack;
+		n = 4;
 		break;
 	case GB_HOST32:
 	case GB_HOST64:
@@ -147,7 +158,11 @@ static inline int guest_bsd_ctl_answer(struct guest_bsd *b, const struct guest_b
 	default:
 		break;
 	}
-	return guest_bsd_value(b, &v, c->kind == GB_U32 || c->kind == GB_HOST32 ? 4 : 8, a[2], a[3]);
+	if (c->kind == GB_U32 || c->kind == GB_HOST32 || c->kind == GB_USRSTACK32)
+		n = 4;
+	else if (b->is32 && !by_name && c->mib0 == 6 && (c->mib1 == 7 || c->mib1 == 16))
+		n = 4;
+	return guest_bsd_value(b, &v, n, a[2], a[3]);
 }
 
 #define GUEST_BSD_MIB_OWN 100 /* first number of a name that has no fixed one: then the row in the table */
@@ -214,7 +229,7 @@ static inline int guest_bsd_sysctl(struct guest_bsd *b, const uint64_t *a)
 	for (unsigned i = 0; i < n; i++)
 		if (len == 2 && ((t[i].mib0 && t[i].mib0 == mib[0] && t[i].mib1 == mib[1]) ||
 				 (!t[i].mib0 && mib[0] == GUEST_BSD_MIB_OWN && mib[1] >= 0 && (unsigned)mib[1] == i)))
-			return guest_bsd_ctl_answer(b, &t[i], a);
+			return guest_bsd_ctl_answer(b, &t[i], a, false);
 	b->gs->die_fn("unsupported guest sysctl %d.%d.%d.%d (%u numbers)", mib[0], mib[1], mib[2], mib[3], len);
 	return ENOSYS;
 }
@@ -227,7 +242,7 @@ static inline int guest_bsd_sysctlbyname(struct guest_bsd *b, const uint64_t *a)
 	if (err)
 		return err;
 	const struct guest_bsd_ctl *t = guest_bsd_ctls(&n);
-	return guest_bsd_ctl_answer(b, &t[idx], a);
+	return guest_bsd_ctl_answer(b, &t[idx], a, true);
 }
 
 /* proc_info(callnum, pid, flavor, arg, buffer, size): the path of the guest's own program */
@@ -270,13 +285,26 @@ static inline int guest_bsd_sigact(struct guest_bsd *b, const uint64_t *a)
 		return EINVAL;
 	old = b->sig[sig];
 	if (a[1]) { /* struct __sigaction: handler, trampoline, mask, flags */
-		struct { uint64_t handler, tramp; uint32_t mask, flags; } in;
-		if ((err = GUEST_BSD_IN(a[1], &in, sizeof in)))
-			return err;
-		next.handler = in.handler, next.mask = in.mask, next.flags = in.flags;
+		if (b->is32) {
+			struct { uint32_t handler, tramp, mask, flags; } in;
+			if ((err = GUEST_BSD_IN(a[1], &in, sizeof in)))
+				return err;
+			next.handler = in.handler, next.mask = in.mask, next.flags = in.flags;
+		} else {
+			struct { uint64_t handler, tramp; uint32_t mask, flags; } in;
+			if ((err = GUEST_BSD_IN(a[1], &in, sizeof in)))
+				return err;
+			next.handler = in.handler, next.mask = in.mask, next.flags = in.flags;
+		}
 		b->sig[sig] = next;
 	}
-	return a[2] ? GUEST_BSD_OUT(a[2], &old, sizeof old) : 0;
+	if (!a[2])
+		return 0;
+	if (b->is32) {
+		struct { uint32_t handler, mask, flags; } old32 = { (uint32_t)old.handler, old.mask, old.flags };
+		return GUEST_BSD_OUT(a[2], &old32, sizeof old32);
+	}
+	return GUEST_BSD_OUT(a[2], &old, sizeof old);
 }
 
 static inline int guest_bsd_mask(struct guest_bsd *b, const uint64_t *a)

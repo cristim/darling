@@ -29,6 +29,8 @@ constexpr size_t kGdtBytes = ((kGdtEntries * sizeof(FEXCore::Core::CPUState::gdt
 FexThread g_fex[GUEST_THR_MAX];
 guest_bsdthread g_pthread;
 const guest_abi g_abi64 {false, false};
+const guest_abi g_abi32 {true, false};
+const guest_abi* fex_guest_abi() { return g_is32 ? &g_abi32 : &g_abi64; }
 std::mutex g_threads_m; // g_live, exiting, and the end of a thread
 std::condition_variable g_threads_cv;
 unsigned g_live = 1;
@@ -165,12 +167,21 @@ void fex_thread_set_entry(FexThread& f, const guest_thread_entry& e) {
   auto& s = f.th->CurrentFrame->State;
   s.rip = e.pc;
   s.gregs[FEXCore::X86State::REG_RSP] = e.sp;
-  s.gregs[FEXCore::X86State::REG_RDI] = e.arg[0];
-  s.gregs[FEXCore::X86State::REG_RSI] = e.arg[1];
-  s.gregs[FEXCore::X86State::REG_RDX] = e.arg[2];
-  s.gregs[FEXCore::X86State::REG_RCX] = e.arg[3];
-  s.gregs[FEXCore::X86State::REG_R8] = e.arg[4];
-  s.gregs[FEXCore::X86State::REG_R9] = e.arg[5];
+  if (g_is32) { // i386 _thread_start/_start_wqthread (libpthread/src/pthread_asm.S): eax, ebx, ecx, edx, edi, esi
+    s.gregs[FEXCore::X86State::REG_RAX] = static_cast<uint32_t>(e.arg[0]);
+    s.gregs[FEXCore::X86State::REG_RBX] = static_cast<uint32_t>(e.arg[1]);
+    s.gregs[FEXCore::X86State::REG_RCX] = static_cast<uint32_t>(e.arg[2]);
+    s.gregs[FEXCore::X86State::REG_RDX] = static_cast<uint32_t>(e.arg[3]);
+    s.gregs[FEXCore::X86State::REG_RDI] = static_cast<uint32_t>(e.arg[4]);
+    s.gregs[FEXCore::X86State::REG_RSI] = static_cast<uint32_t>(e.arg[5]);
+  } else {
+    s.gregs[FEXCore::X86State::REG_RDI] = e.arg[0];
+    s.gregs[FEXCore::X86State::REG_RSI] = e.arg[1];
+    s.gregs[FEXCore::X86State::REG_RDX] = e.arg[2];
+    s.gregs[FEXCore::X86State::REG_RCX] = e.arg[3];
+    s.gregs[FEXCore::X86State::REG_R8] = e.arg[4];
+    s.gregs[FEXCore::X86State::REG_R9] = e.arg[5];
+  }
   if (e.tsd_base) s.gs_cached = e.tsd_base;
 }
 
@@ -214,15 +225,15 @@ void* fex_thread_main(void* arg) {
   t->pthread = pthread_self();
   t->port = port;
   guest_thr_unlock();
-  const int err = guest_bsdthread_store_port(&g_pthread, &g_sys, &g_abi64, e.arg[0], port);
+  const int err = guest_bsdthread_store_port(&g_pthread, &g_sys, fex_guest_abi(), e.arg[0], port);
   if (err) { // the creator tears the thread down
     mach_port_deallocate(mach_task_self(), port);
     stack_t off {nullptr, 0, SS_DISABLE};
     sigaltstack(&off, nullptr);
     guest_thr_set_current(nullptr);
   } else {
-    if (g_macho) (void)mach_trap64(27, std::array<uint64_t, 6>{}.data(), 0);
-    f.th->CurrentFrame->State.gregs[FEXCore::X86State::REG_RSI] = port;
+    if (g_macho) (void)mach_trap_gmc(27, std::array<uint64_t, 6>{}.data(), 0);
+    f.th->CurrentFrame->State.gregs[g_is32 ? FEXCore::X86State::REG_RBX : FEXCore::X86State::REG_RSI] = port;
   }
   {
     std::lock_guard lk(start.m);
@@ -416,11 +427,57 @@ void fex_thread_terminate(uint64_t addr, uint64_t size, uint32_t kport, uint32_t
   }
 }
 
+// Shared pthread/workq/sync BSD call dispatch for x86_64 and i386 dyld starts.
+bool fex_thread_bsd_call(uint32_t bsd_nr, const uint64_t* a, const uint64_t* sync_a, uint64_t pc,
+                         uint64_t* ret, int* err, bool* leave, bool* keep_rip) {
+  constexpr uint64_t kSetSelf = 0x100; // BSDTHREAD_CTL_SET_SELF
+  constexpr uint64_t kAllowKill = 0x1000; // BSDTHREAD_CTL_WORKQ_ALLOW_KILL (XNU bsd/pthread/bsdthread_private.h:60)
+  *ret = 0;
+  *err = 0;
+  switch (bsd_nr) {
+  case 331: // __disable_threadsignal: the guest gets no signals from outside
+    return true;
+  case 360:
+    *err = fex_thread_create(a[0], a[1], a[2], a[3], static_cast<uint32_t>(a[4]), ret);
+    return true;
+  case 361:
+    fex_thread_terminate(a[0], a[1], static_cast<uint32_t>(a[2]), static_cast<uint32_t>(a[3]));
+    *leave = true;
+    return true;
+  case 366:
+    *err = guest_bsdthread_register(&g_pthread, &g_sys, fex_guest_abi(), a, ret);
+    return true;
+  case 367: // workq_open
+    if (!g_pthread.registered || !g_pthread.wqthread || !g_pthread.pthsize || !g_pthread.tsd_offset) *err = EINVAL;
+    else __atomic_store_n(&g_workq_open, true, __ATOMIC_RELEASE);
+    return true;
+  case 368: // workq_kernreturn
+    *err = fex_workq_kernreturn(a[0], a[1], a[2], a[3], pc, ret, keep_rip);
+    return true;
+  case 372: {
+    uint64_t id = 0;
+    pthread_threadid_np(nullptr, &id);
+    *ret = id;
+    return true;
+  }
+  case 478: { // bsdthread_ctl: scheduling hints only
+    // Darling's libsystem_kernel asks for its ring to the Linux server (0x44525250, 0x44525251): there is none
+    if (a[0] == 0x44525250 || a[0] == 0x44525251) *err = EINVAL;
+    else if (a[0] == kAllowKill) *err = (a[2] || a[3]) ? EINVAL : 0;
+    else if (a[0] != kSetSelf) die("unsupported guest bsdthread_ctl command 0x%llx at %s 0x%llx", (unsigned long long)a[0], g_is32 ? "eip" : "rip", (unsigned long long)pc);
+    return true;
+  }
+  default:
+    if (!guest_sync_args(bsd_nr)) return false;
+    *err = guest_sync_call(&g_sys, bsd_nr, sync_a, ret);
+    return true;
+  }
+}
+
 // Guest pthread calls of an x86_64 guest. False: not one of them. *leave: the thread has ended its guest life and the
 // caller jumps to exit_jmp once nothing of its frame needs a destructor.
 bool fex_thread_call(FEXCore::Core::CpuStateFrame* Frame, uint64_t nr, const uint64_t* a, uint64_t pc, bool* leave, bool* keep_rip) {
   constexpr uint64_t kTsdBase = (3ull << 24) | 3, kThreadSelfTrap = (1ull << 24) | 27;
-  constexpr uint64_t kSetSelf = 0x100; // BSDTHREAD_CTL_SET_SELF
   auto& s = Frame->State;
   uint64_t ret = 0;
   int err = 0;
@@ -439,50 +496,15 @@ bool fex_thread_call(FEXCore::Core::CpuStateFrame* Frame, uint64_t nr, const uin
     return true;
   }
   if ((nr >> 24) != 2) return false;
-  switch (nr & 0xffffff) {
-  case 331: // __disable_threadsignal: the guest gets no signals from outside
-    break;
-  case 360:
-    err = fex_thread_create(a[0], a[1], a[2], a[3], static_cast<uint32_t>(a[4]), &ret);
-    break;
-  case 361:
-    fex_thread_terminate(a[0], a[1], static_cast<uint32_t>(a[2]), static_cast<uint32_t>(a[3]));
-    *leave = true;
+  const uint32_t bsd_nr = static_cast<uint32_t>(nr & 0xffffff);
+  const unsigned sn = guest_sync_args(bsd_nr);
+  uint64_t sync_a[GUEST_SYNC_ARGS] = {a[0], a[1], a[2], a[3], a[4], a[5]};
+  if (sn > 6 && guest_read(&g_sys, s.gregs[FEXCore::X86State::REG_RSP] + 8, sync_a + 6, (sn - 6) * 8)) {
+    err = EFAULT;
+  } else if (!fex_thread_bsd_call(bsd_nr, a, sync_a, pc, &ret, &err, leave, keep_rip)) {
+    return false;
+  } else if (*leave || *keep_rip) {
     return true;
-  case 366:
-    err = guest_bsdthread_register(&g_pthread, &g_sys, &g_abi64, a, &ret);
-    break;
-  case 367: // workq_open
-    if (!g_pthread.registered || !g_pthread.wqthread || !g_pthread.pthsize || !g_pthread.tsd_offset) err = EINVAL;
-    else __atomic_store_n(&g_workq_open, true, __ATOMIC_RELEASE);
-    break;
-  case 368: // workq_kernreturn
-    err = fex_workq_kernreturn(a[0], a[1], a[2], a[3], pc, &ret, keep_rip);
-    if (*keep_rip) return true;
-    break;
-  case 372: {
-    uint64_t id = 0;
-    pthread_threadid_np(nullptr, &id);
-    ret = id;
-    break;
-  }
-  case 478: { // bsdthread_ctl: scheduling hints only
-    constexpr uint64_t kAllowKill = 0x1000; // BSDTHREAD_CTL_WORKQ_ALLOW_KILL (XNU bsd/pthread/bsdthread_private.h:60)
-    // Darling's libsystem_kernel asks for its ring to the Linux server (0x44525250, 0x44525251): there is none
-    if (a[0] == 0x44525250 || a[0] == 0x44525251) err = EINVAL;
-    else if (a[0] == kAllowKill) err = (a[2] || a[3]) ? EINVAL : 0;
-    else if (a[0] != kSetSelf) die("unsupported guest bsdthread_ctl command 0x%llx at rip 0x%llx", (unsigned long long)a[0], (unsigned long long)pc);
-    break;
-  }
-  default: { // ulock and psynch
-    const unsigned n = guest_sync_args(static_cast<uint32_t>(nr & 0xffffff));
-    if (!n) return false;
-    uint64_t args[GUEST_SYNC_ARGS] = {a[0], a[1], a[2], a[3], a[4], a[5]};
-    // the seventh and eighth are on the guest's stack, above its return address
-    if (n > 6 && guest_read(&g_sys, s.gregs[FEXCore::X86State::REG_RSP] + 8, args + 6, (n - 6) * 8)) err = EFAULT;
-    else err = guest_sync_call(&g_sys, static_cast<uint32_t>(nr & 0xffffff), args, &ret);
-    break;
-  }
   }
   uint32_t fl = g_ctx->ReconstructCompactedEFLAGS(Frame->Thread, false, nullptr, 0);
   g_ctx->SetFlagsFromCompactedEFLAGS(Frame->Thread, err ? fl | 1u : fl & ~1u);

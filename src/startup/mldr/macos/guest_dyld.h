@@ -76,8 +76,9 @@ static inline uint64_t guest_dyld_start(const struct guest_dyld_in *in, struct m
 	const char *apple[GUEST_START_APPLE];
 	uint64_t random[4];
 	arc4random_buf(random, sizeof random);
-	const int applec = guest_start_apple(text, apple, in->exec_path, in->stack_hi, GUEST_DYLD_STACK, random, 8);
-	const struct guest_start s = { gs->win, in->stack_hi, in->room, 8, 0 };
+	const unsigned word = in->arch->magic == 0xfeedfacfu ? 8u : 4u;
+	const int applec = guest_start_apple(text, apple, in->exec_path, in->stack_hi, GUEST_DYLD_STACK, random, word);
+	const struct guest_start s = { gs->win, in->stack_hi, in->room, word, in->arch->big_endian };
 	if (!applec || guest_start_build(&s, in->prog->header, (const char *const *)in->argv, (size_t)in->argc, env, envc, apple,
 					 (size_t)applec, sp))
 		gs->die_fn("arguments and environment exceed %llu bytes", (unsigned long long)in->room);
