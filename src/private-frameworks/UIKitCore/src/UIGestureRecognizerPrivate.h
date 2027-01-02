@@ -30,6 +30,8 @@ FOUNDATION_EXPORT void _UIKitGestureSendTouchEvent(UIWindow *window, UIEvent *ev
 /* The pointer moved with no button held (view nil when it left the window). */
 FOUNDATION_EXPORT void _UIKitHoverMoved(UIWindow * _Nullable window, UIView * _Nullable view, CGPoint location,
                                         NSTimeInterval timestamp) __attribute__((visibility("hidden")));
+/* Removes a detached hover recognizer from the active hover list. */
+FOUNDATION_EXPORT void _UIKitHoverRemoved(UIGestureRecognizer *recognizer) __attribute__((visibility("hidden")));
 /* A trackpad magnification or rotation.  phase is a UITouchPhase. */
 FOUNDATION_EXPORT void _UIKitNativeTransform(UIView *view, BOOL rotation, CGFloat delta, CGPoint location,
                                              UITouchPhase phase) __attribute__((visibility("hidden")));

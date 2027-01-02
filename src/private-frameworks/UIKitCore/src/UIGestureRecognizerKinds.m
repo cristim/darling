@@ -414,16 +414,24 @@ void _UIKitNativeTransform(UIView *hit, BOOL rotation, CGFloat delta, CGPoint lo
 
 - (CGFloat)zOffset { return 0; }
 
-/* Hover recognizers take no part in touch sequences. */
+/* Hover recognizers take no part in touch sequences and never prevent or get prevented by them. */
 - (BOOL)_acceptsButtonMask:(UIEventButtonMask)mask { return NO; }
+- (BOOL)canPreventGestureRecognizer:(UIGestureRecognizer *)prevented { return NO; }
+- (BOOL)canBePreventedByGestureRecognizer:(UIGestureRecognizer *)preventing { return NO; }
 
 @end
+
+static NSMutableArray<UIGestureRecognizer *> *hovering;
+
+void _UIKitHoverRemoved(UIGestureRecognizer *recognizer)
+{
+	[hovering removeObjectIdenticalTo:recognizer];
+}
 
 /* Hover recognizers follow the pointer outside the touch gesture environment:
  * each begins when the pointer enters its view and ends when it leaves. */
 void _UIKitHoverMoved(UIWindow *window, UIView *hit, CGPoint location, NSTimeInterval timestamp)
 {
-	static NSMutableArray<UIGestureRecognizer *> *hovering;
 	if (hovering == nil)
 		hovering = [[NSMutableArray alloc] init];
 	NSMutableArray *under = [NSMutableArray array];
@@ -432,7 +440,7 @@ void _UIKitHoverMoved(UIWindow *window, UIView *hit, CGPoint location, NSTimeInt
 			if ([each isKindOfClass:[UIHoverGestureRecognizer class]] && [each isEnabled])
 				[under addObject:each];
 	for (UIGestureRecognizer *each in [hovering copy]) {
-		if ([under containsObject:each])
+		if (![hovering containsObject:each] || [under containsObject:each])
 			continue;
 		[hovering removeObjectIdenticalTo:each];
 		[each _setWindowLocation:location window:window ?: [each _window]];
@@ -440,6 +448,8 @@ void _UIKitHoverMoved(UIWindow *window, UIView *hit, CGPoint location, NSTimeInt
 		[each _finishSequence];
 	}
 	for (UIGestureRecognizer *each in under) {
+		if ([each view] == nil || ![each isEnabled])
+			continue;
 		[each _setWindowLocation:location window:window];
 		if ([hovering containsObject:each]) {
 			[each setState:UIGestureRecognizerStateChanged];

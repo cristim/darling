@@ -177,6 +177,13 @@ static BOOL hasRecognized(UIGestureRecognizerState state)
 	if (enabled)
 		return;
 	_pending = UIGestureRecognizerStatePossible;
+	if ([self isKindOfClass:[UIHoverGestureRecognizer class]]) {
+		_UIKitHoverRemoved(self);
+		if (_state == UIGestureRecognizerStateBegan || _state == UIGestureRecognizerStateChanged)
+			[self setState:UIGestureRecognizerStateCancelled];
+		[self _finishSequence];
+		return;
+	}
 	if (_state == UIGestureRecognizerStateBegan || _state == UIGestureRecognizerStateChanged)
 		[self setState:UIGestureRecognizerStateCancelled];
 	else if (_state == UIGestureRecognizerStatePossible && [sActive containsObject:self])
@@ -429,6 +436,8 @@ static BOOL hasRecognized(UIGestureRecognizerState state)
 	if (![list containsObject:recognizer])
 		return;
 	UIGestureRecognizer *retained = recognizer;
+	if ([retained isKindOfClass:[UIHoverGestureRecognizer class]])
+		_UIKitHoverRemoved(retained);
 	if ([retained state] == UIGestureRecognizerStateBegan || [retained state] == UIGestureRecognizerStateChanged)
 		[retained setState:UIGestureRecognizerStateCancelled];
 	[retained _finishSequence];
