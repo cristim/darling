@@ -154,11 +154,11 @@ for spec in "${specs[@]}"; do
 	[ $rc = 0 ] || [ $rc = 77 ] || failed=$((failed + 1))
 	# a run that was stopped can leave a setting behind, which would change what the next one sees
 	if [ $rc != 0 ] && [ $rc != 77 ]; then
-		for key in ClassicScreenSize ClassicScreenDepth ClassicScreenScale; do
+		for key in ClassicScreenSize ClassicScreenDepth ClassicScreenScale ClassicFonts ClassicFontNames; do
 			timeout 60 darling shell defaults delete org.darlinghq.classic $key > /dev/null 2>&1 < /dev/null
 		done
 	fi
-	echo "$name rc=$rc $((SECONDS - start))s $(grep -E '^(PASS|FAIL)' "$OUT/$name.log" | tail -1)" | tee -a "$OUT/summary"
+	echo "$name rc=$rc $((SECONDS - start))s $(grep -E '^(PASS|FAIL|SKIP)' "$OUT/$name.log" | tail -1)" | tee -a "$OUT/summary"
 done
 echo "run-all.sh: ${#specs[@]} runs, $failed failed"
 [ $failed = 0 ]

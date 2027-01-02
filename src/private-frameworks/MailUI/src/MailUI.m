@@ -4,6 +4,7 @@
 #import <MailUI/MailUI.h>
 #import <WebKit/WKProcessPool.h>
 #import <darling-stub-forwarding.h>
+#import <objc/runtime.h>
 #import <dispatch/dispatch.h>
 #include <errno.h>
 
@@ -303,6 +304,19 @@ MAILUI_FWD_CLASS(RichMessageChildCellView)
 
 #undef MAILUI_FWD_CLASS
 
+// The field keeps what Mail puts in and shows nothing of it. GUESS: the value is an array, empty at first.
+static char kMUIAddressesKey;
+
+@implementation MUIAddressField (Addresses)
+- (NSArray *)addresses
+{
+	NSArray *addresses = objc_getAssociatedObject(self, &kMUIAddressesKey);
+	return addresses ? addresses : [NSArray array];
+}
+- (void)setAddresses:(NSArray *)addresses { objc_setAssociatedObject(self, &kMUIAddressesKey, addresses, OBJC_ASSOCIATION_COPY); }
+- (BOOL)isEmpty { return [[self addresses] count] == 0; }
+@end
+
 @implementation MUICollectionView (Layout)
 // GUESS: with NO, Mail raises an exception while it makes its first window. See PROVENANCE.md.
 - (BOOL)_tryToEncapsulateSubtreeLayout { return YES; }
@@ -395,5 +409,51 @@ MAILUI_FLAG(red, systemRedColor)
 + (NSString *)mui_remoteContentProxySchemePrefix
 {
 	return @"mail-remote-content-";
+}
+@end
+
+// The suggesters suggest nothing.
+@implementation MUISearchResultsSuggester (Start)
++ (instancetype)linksSuggesterWithBundleID:(NSString *)bundleID messageRepository:(id)repository senderQueryManager:(id)manager
+{
+	(void)bundleID;
+	(void)repository;
+	(void)manager;
+	DARLING_NOT_IMPLEMENTED();
+	return [[[self alloc] init] autorelease];
+}
++ (instancetype)documentsSuggesterWithBundleID:(NSString *)bundleID messageRepository:(id)repository senderQueryManager:(id)manager
+{
+	(void)bundleID;
+	(void)repository;
+	(void)manager;
+	DARLING_NOT_IMPLEMENTED();
+	return [[[self alloc] init] autorelease];
+}
+@end
+
+@implementation MUISearchRecentSuggester (Start)
++ (instancetype)suggesterWithPersistentDirectory:(id)directory
+{
+	(void)directory;
+	DARLING_NOT_IMPLEMENTED();
+	return [[[self alloc] init] autorelease];
+}
+@end
+
+@implementation MUISearchRankedSuggester (Start)
++ (instancetype)suggesterWithBundleID:(NSString *)bundleID
+{
+	(void)bundleID;
+	DARLING_NOT_IMPLEMENTED();
+	return [[[self alloc] init] autorelease];
+}
+@end
+
+@implementation MUIRichMessageCellBase (Start)
++ (CGFloat)_calculateRowHeightUsingTextField:(NSTextField *)textField
+{
+	DARLING_NOT_IMPLEMENTED();
+	return textField.intrinsicContentSize.height;
 }
 @end

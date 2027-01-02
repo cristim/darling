@@ -391,6 +391,28 @@ static CGFloat itemHeight(void)
 	return bar < 17 ? bar - 1 : 16;
 }
 
+// The columns of a menu of the classic screen: from its left side to the marks and to the titles. Where the pixels are half as wide, the
+// marks are wider, and so are the columns. GUESS: how much, the books have only pictures.
+static CGFloat classicMarkColumn(void)
+{
+	return _HIClassicScreenPixelsAcross() > 1 ? 6 : _HIClassicScreenIsLow() ? 2 : 4;
+}
+
+static CGFloat classicTitleColumn(void)
+{
+	return _HIClassicScreenPixelsAcross() > 1 ? 22 : 14;
+}
+
+// The middle of a line of text in the menu bar. In a low one the text is above the bar's line, with one free line between them if there is
+// room, so that the descenders do not touch it. GUESS: one line. In a picture of a menu bar of 13 lines on an Apple IIGS, which has no
+// descenders, 2 lines are free below the letters.
+static CGFloat classicBarMiddle(void)
+{
+	CGFloat room = barHeight() - 1, text = room < 16 ? _HIClassicTextHeight() : 0;
+
+	return text > 0 && text + 1 < room ? room - 1 - text / 2 : room / 2;
+}
+
 static CGFloat menuPadding(void)
 {
 	return _HIClassicScreenOn() ? 1 : kMenuPadding;
@@ -636,6 +658,7 @@ struct MenuLayout
 	CGFloat height;       // of the window
 	ItemCount count;
 	struct ItemLayout* items;
+	bool above, below;    // (a menu that is too tall for the screen) items are hidden there: a row with an arrow takes the place of the next one
 };
 
 static CFStringRef copyKeyEquivalentText(const struct HIMenuItemInfo* info)
@@ -990,7 +1013,15 @@ static void computeLayout(MenuRef menu, struct MenuLayout* layout)
 		trailing = 23 + maxKey + 9;
 	if (anySubmenu && trailing < 39)
 		trailing = 39;
-	layout->width = ceil(kMarkColumn + maxText + trailing);
+	CGFloat before = kMarkColumn;
+
+	if (_HIClassicScreenOn() && _HIClassicScreenPixelsAcross() > 1)
+	{
+		// the wider column of the marks, lines and arrow
+		before += classicTitleColumn() - 14;
+		trailing += anySubmenu ? 8 : 4;
+	}
+	layout->width = ceil(before + maxText + trailing);
 	if (layout->width < 80)
 		layout->width = 80;
 	layout->height = y + menuPadding() + (_HIClassicScreenOn() ? 1 : 0);	// (the shadow)
@@ -1070,19 +1101,54 @@ static void drawInkText(CGContextRef ctx, CFStringRef text, CGFloat x, CGFloat m
 	CGColorRelease(color);
 }
 
+// Where the items of a menu's window begin and end, from its top: between the lines around them
+static CGFloat itemsTop(void)
+{
+	return menuPadding();
+}
+
+static CGFloat itemsBottom(const struct MenuLayout* layout)
+{
+	return layout->height - menuPadding() - (_HIClassicScreenOn() ? 1 : 0);	// (the shadow)
+}
+
+// The arrows at the ends of a menu that is too tall for the screen: a triangle that points to the hidden items (Inside Macintosh:
+// Macintosh Toolbox Essentials, Menu Manager, "Menus": a downward-pointing one at the last item, an upward-pointing one at the first).
+// GUESS: 6 pixels high and 11 wide, in the column of the titles; the documentation has no size.
+static void drawScrollArrows(CGContextRef ctx, const struct MenuLayout* layout, CGFloat x, CGFloat line, struct MenuInk ink)
+{
+	enum { kRows = 6 };
+
+	for (int end = 0; end < 2; end++)
+	{
+		if (!(end == 0 ? layout->above : layout->below))
+			continue;
+		CGFloat top = end == 0 ? itemsTop() : itemsBottom(layout) - itemHeight();
+		CGFloat first = floor(top + (itemHeight() - kRows) / 2);
+
+		for (int row = 0; row < kRows; row++)
+		{
+			int inset = end == 0 ? kRows - 1 - row : row;
+
+			fillInk(ctx, CGRectMake(x + inset * line, first + row, (2 * (kRows - inset) - 1) * line, 1), ink);
+		}
+	}
+}
+
 // A menu of the classic screen (Inside Macintosh volume I, Menu Manager): white, a one-pixel black outline and a one-pixel shadow
 // along the right and the bottom; the chosen item is inverted, a disabled one dimmed, a divider a dotted line
 static void drawClassicMenu(struct MenuWindow* win, MenuRef menu, const struct MenuLayout* layout, MenuItemIndex hilited)
 {
 	CGContextRef ctx = win->bitmap;
 	CGFloat w = layout->width, h = layout->height;
+	CGFloat line = _HIClassicScreenPixelsAcross();	// the width of a vertical line
 
 	CGContextClearRect(ctx, CGRectMake(0, 0, win->width, win->height));
-	fillGray(ctx, CGRectMake(1, 1, w - 1, h - 1), 0);	// the shadow
-	fillGray(ctx, CGRectMake(0, 0, w - 1, h - 1), 0);	// the outline
+	fillGray(ctx, CGRectMake(line, 1, w - line, h - 1), 0);	// the shadow
+	fillGray(ctx, CGRectMake(0, 0, w - line, h - 1), 0);	// the outline
 	struct MenuInk background = menuInk(menu, 0, kMCPartMenu, 1);
 
-	fillInk(ctx, CGRectMake(1, 1, w - 3, h - 3), background);
+	fillInk(ctx, CGRectMake(line, 1, w - 3 * line, h - 3), background);
 	for (ItemCount i = 0; i < layout->count; i++)
 	{
 		struct HIMenuItemInfo info;
@@ -1092,13 +1158,13 @@ static void drawClassicMenu(struct MenuWindow* win, MenuRef menu, const struct M
 			continue;
 		_HIMenuGetItem(menu, (MenuItemIndex) (i + 1), &info);
 
-		CGRect itemRect = CGRectMake(1, position->top, w - 3, position->height);
+		CGRect itemRect = CGRectMake(line, position->top, w - 3 * line, position->height);
 		bool disabled = (info.attributes & kMenuItemAttrDisabled) != 0 || !_HIMenuIsEnabled(menu);
 		CGFloat mid = position->top + position->height / 2;
 
 		if (info.attributes & kMenuItemAttrSeparator)
 		{
-			for (CGFloat x = 1; x < w - 2; x += 2)
+			for (CGFloat x = line; x < w - 2 * line; x += 2)
 				fillGray(ctx, CGRectMake(x, floor(mid), 1, 1), 0);
 			continue;
 		}
@@ -1120,33 +1186,37 @@ static void drawClassicMenu(struct MenuWindow* win, MenuRef menu, const struct M
 			UniChar mark = info.mark == checkMark ? 0x2713 : (UniChar) info.mark;
 			CFStringRef text = CFStringCreateWithCharacters(NULL, &mark, 1);
 
-			drawInkText(ctx, text, 4, mid, markInk, 1, false);
+			drawInkText(ctx, text, classicMarkColumn(), mid, markInk, 1, false);
 			CFRelease(text);
 		}
 		// an icon with colors of its own is shown in them, also on a screen of 8 bits
 		if (itemIcon(&info).type >= kMenuColorIconType)
 			win->color = true;
 		CGContextSetRGBFillColor(ctx, textInk.red, textInk.green, textInk.blue, 1);
-		drawItemIcon(ctx, itemIcon(&info), 14 + info.indent * 12, mid, disabled || (info.attributes & kMenuItemAttrIconDisabled));
+		drawItemIcon(ctx, itemIcon(&info), classicTitleColumn() + info.indent * 12, mid, disabled || (info.attributes & kMenuItemAttrIconDisabled));
 		g_textFace = info.style;
-		drawInkText(ctx, info.title, 14 + info.indent * 12 + itemIconAdvance(&info), mid, textInk, 1, false);
+		drawInkText(ctx, info.title, classicTitleColumn() + info.indent * 12 + itemIconAdvance(&info), mid, textInk, 1, false);
 		g_textFace = 0;
 
 		CFStringRef key = copyKeyEquivalentText(&info);
 
 		if (key)
 		{
-			drawInkText(ctx, key, w - (info.submenu ? 30 : 8), mid, keyInk, 1, true);
+			drawInkText(ctx, key, w - (info.submenu ? 30 : 8) - 4 * (line - 1), mid, keyInk, 1, true);
 			CFRelease(key);
 		}
 		// An item with a submenu has a triangle pointing right (Macintosh Toolbox Essentials, Menu Manager, "Hierarchical
 		// Menus"). GUESS: 6 pixels wide, 11 high, 8 from the outline
+		// (a lower one, 4 and 7, in the lower items of a low screen)
+		int columns = position->height < 13 ? 4 : 6;
+
 		if (info.submenu)
-			for (int column = 0; column < 6; column++)
-				fillInk(ctx, CGRectMake(w - 15 + column, floor(mid) - 5 + column, 1, 11 - 2 * column), textInk);
+			for (int column = 0; column < columns; column++)
+				fillInk(ctx, CGRectMake(w - (9 + columns - column) * line, floor(mid) - columns + 1 + column, line, 2 * (columns - column) - 1), textInk);
 		if (disabled)
 			dimRect(win, itemRect, background.red, background.green, background.blue);
 	}
+	drawScrollArrows(ctx, layout, classicTitleColumn(), line, menuInk(menu, 0, kMCPartText, 0));
 }
 
 // The line around an open menu, as AppKit draws it (see kCGSWindowEdgeGrayLight): over the outermost pixels of the
@@ -1224,6 +1294,7 @@ static void drawMenu(struct MenuWindow* win, MenuRef menu, const struct MenuLayo
 			CFRelease(key);
 		}
 	}
+	drawScrollArrows(ctx, layout, kMarkColumn, 1, (struct MenuInk) { 0.3, 0.3, 0.3 });
 	drawMenuEdge(ctx, win->width, win->height);
 }
 
@@ -1307,12 +1378,21 @@ static void drawClassicBar(CGContextRef ctx, size_t width, struct BarTitle* titl
 			behind = ink;
 			ink = background;
 		}
-		drawInkText(ctx, titles[i].text, titles[i].left + titles[i].inset, (height - 1) / 2, ink, 1, false);
+		drawInkText(ctx, titles[i].text, titles[i].left + titles[i].inset, classicBarMiddle(), ink, 1, false);
 		// The letters of the classic screen have no gray in between: a disabled title is dimmed like a disabled item (dimRect)
 		for (int y = 0; disabled && y < height - 1; y++)
 			for (int x = (int) titles[i].left; x < titles[i].left + titles[i].width; x++)
 				if ((x + y) & 1)
 					fillInk(ctx, CGRectMake(x, y, 1, 1), behind);
+	}
+	// A low bar is that of the Apple IIGS, an outlined rectangle (Apple IIGS Toolbox Reference, volume 1, chapter 13, "Menu bars")
+	if (height < 17)
+	{
+		CGFloat side = _HIClassicScreenPixelsAcross();
+
+		fillGray(ctx, CGRectMake(0, 0, width, 1), 0);
+		fillGray(ctx, CGRectMake(0, 0, side, height), 0);
+		fillGray(ctx, CGRectMake(width - side, 0, side, height), 0);
 	}
 }
 
@@ -1701,7 +1781,9 @@ struct Level
 {
 	MenuRef menu;
 	struct MenuWindow* window;
-	struct MenuLayout layout;
+	struct MenuLayout layout;  // the items as they are in the window: one that is scrolled out of it is not visible
+	struct MenuLayout whole; // (a menu that is too tall for the screen) the whole menu; no items for any other
+	CGFloat scroll;          // how far the whole menu is moved up in the window
 	CGPoint origin;          // of the window, global
 	MenuItemIndex hilited;   // 0 for none
 	bool defined;            // drawn and tracked by the menu definition function of the application (see below)
@@ -1728,6 +1810,9 @@ struct Tracking
 	MenuItemIndex chosenItem;
 	MenuRef root;            // the menu that gets the begin and end tracking events, retained
 	CGPoint pointer;         // where the last tracked point was, global
+	int scrollDepth;         // the menu that the pointer scrolls
+	int scrollDirection;     // 1 down to the items below, -1 up, 0 when the pointer is on no arrow
+	EventTime nextScroll;    // when it moves by another item
 };
 
 // The tracking that runs now (the innermost, when a handler of the events starts another), for GetMenuTrackingData
@@ -1880,6 +1965,86 @@ void _HIRedrawTrackingMenu(MenuRef menu)
 }
 #endif
 
+// ---- Menus that are too tall for the screen ----
+//
+// The standard menu definition scrolls a menu that is longer than the screen (Inside Macintosh: Macintosh Toolbox Essentials, Menu
+// Manager, "Menus"): the window has the height of the screen below the menu bar, a row with an arrow stands for the items hidden at an end, and
+// the menu moves by an item at a time while the pointer is on the arrow or beyond it. The menu of a menu definition function of the
+// program is the definition's to scroll.
+
+// GUESS: 20 items a second; the documentation gives no speed
+static const EventTime kScrollInterval = 0.05;
+
+// Puts the items where they are with the level's scroll; those not entirely between the arrows are not visible
+static void placeItems(struct Level* level)
+{
+	struct MenuLayout* shown = &level->layout;
+	CGFloat furthest = level->whole.height - shown->height;
+
+	level->scroll = level->scroll > furthest ? furthest : level->scroll;
+	level->scroll = level->scroll < 0 ? 0 : level->scroll;
+	shown->above = level->scroll > 0;
+	shown->below = level->scroll < furthest;
+
+	CGFloat top = itemsTop() + (shown->above ? itemHeight() : 0);
+	CGFloat bottom = itemsBottom(shown) - (shown->below ? itemHeight() : 0);
+
+	for (ItemCount i = 0; i < shown->count; i++)
+	{
+		const struct ItemLayout* item = &level->whole.items[i];
+
+		shown->items[i].top = item->top - level->scroll;
+		shown->items[i].visible = item->visible && shown->items[i].top >= top && shown->items[i].top + item->height <= bottom;
+	}
+}
+
+// Makes the level a scrolling one if its menu is higher than the room there is for it: as many whole items as fit
+static void limitHeight(struct Level* level, CGFloat room)
+{
+	CGFloat around = itemsTop() + level->layout.height - itemsBottom(&level->layout);
+
+	if (level->layout.height <= room || room < around + 3 * itemHeight())
+		return;
+	level->whole = level->layout;
+	level->layout.items = malloc((level->layout.count + 1) * sizeof(struct ItemLayout));
+	memcpy(level->layout.items, level->whole.items, (level->layout.count + 1) * sizeof(struct ItemLayout));
+	level->layout.height = around + floor((room - around) / itemHeight()) * itemHeight();
+	placeItems(level);
+}
+
+// Scrolls the level so that the item can be seen. Returns whether it moved.
+static bool revealItem(struct Level* level, MenuItemIndex item)
+{
+	CGFloat before = level->scroll;
+
+	if (!level->whole.items || item == 0 || item > level->whole.count || level->layout.items[item - 1].visible)
+		return false;
+
+	const struct ItemLayout* place = &level->whole.items[item - 1];
+	CGFloat top = itemsTop() + itemHeight(), bottom = itemsBottom(&level->layout) - itemHeight();
+
+	if (place->top - level->scroll < top)
+		level->scroll = place->top - top;
+	else
+		level->scroll = place->top + place->height - bottom;
+	placeItems(level);
+	return level->scroll != before;
+}
+
+// Which way the pointer at the global point scrolls the level: 0 for not at all
+static int scrollDirectionAtPoint(const struct Level* level, CGPoint point)
+{
+	CGFloat x = point.x - level->origin.x, y = point.y - level->origin.y;
+
+	if (!level->whole.items || x < 0 || x >= level->layout.width)
+		return 0;
+	if (level->layout.above && y < itemsTop() + itemHeight())
+		return -1;
+	if (level->layout.below && y >= itemsBottom(&level->layout) - itemHeight())
+		return 1;
+	return 0;
+}
+
 static void closeLevels(struct Tracking* tracking, int toDepth)
 {
 	while (tracking->depth > toDepth)
@@ -1892,6 +2057,7 @@ static void closeLevels(struct Tracking* tracking, int toDepth)
 #endif
 		destroyMenuWindow(level->window);
 		free(level->layout.items);
+		free(level->whole.items);
 		_HISendMenuEvent(kEventMenuClosed, level->menu, 0, false, false);
 		CFRelease((CFTypeRef) level->menu);
 		memset(level, 0, sizeof(*level));
@@ -1961,9 +2127,25 @@ static bool openLevel(struct Tracking* tracking, MenuRef menu, CGPoint origin, M
 	else
 #endif
 	{
+		CGRect display = mainDisplayBounds();
+		// A menu of the bar along the top of the screen goes below the bar
+		bool below = tracking->fromBar && tracking->depth == 0 && tracking->barOrigin.y <= display.origin.y;
+
 		computeLayout(menu, &level->layout);
+		limitHeight(level, display.origin.y + display.size.height - (below ? origin.y : display.origin.y));
 		if (popUpItem >= 1 && popUpItem <= level->layout.count)
+		{
 			origin.y -= level->layout.items[popUpItem - 1].top;
+			if (level->whole.items)
+			{
+				// The window is as high as the screen: the item comes to its place, or near it, by scrolling
+				CGFloat at = origin.y + level->layout.items[popUpItem - 1].top - display.origin.y;
+
+				level->scroll = ceil((level->whole.items[popUpItem - 1].top - at) / itemHeight()) * itemHeight();
+				placeItems(level);
+				revealItem(level, popUpItem);
+			}
+		}
 		frame = clampToDisplay(CGRectMake(origin.x, origin.y, level->layout.width, level->layout.height));
 	}
 
@@ -1990,6 +2172,7 @@ static bool openLevel(struct Tracking* tracking, MenuRef menu, CGPoint origin, M
 	if (!level->window)
 	{
 		free(level->layout.items);
+		free(level->whole.items);
 		CFRelease((CFTypeRef) menu);
 		memset(level, 0, sizeof(*level));
 		return false;
@@ -2088,6 +2271,7 @@ static void setHilite(struct Tracking* tracking, int depth, MenuItemIndex item)
 		return;
 	}
 	level->hilited = item;
+	revealItem(level, item);
 	redrawLevel(level);
 	if (item)
 		_HISendMenuEvent(kEventMenuTargetItem, level->menu, item, false, false);
@@ -2103,10 +2287,31 @@ static void noteChoice(MenuRef menu, MenuItemIndex item)
 #endif
 }
 
+// Notes whether the pointer is where it scrolls the innermost menu that it is over or beyond
+static void noteScroll(struct Tracking* tracking, CGPoint point, bool overTitle)
+{
+	int direction = 0, depth = tracking->depth - 1;
+
+	for (; depth >= 0 && !overTitle; depth--)
+	{
+		const struct Level* level = &tracking->levels[depth];
+
+		direction = scrollDirectionAtPoint(level, point);
+		if (direction != 0 || itemAtPoint(level, point) != 0)
+			break;
+	}
+	if (direction != tracking->scrollDirection || depth != tracking->scrollDepth)
+		tracking->nextScroll = _HICurrentTime() + kScrollInterval;
+	tracking->scrollDirection = direction;
+	tracking->scrollDepth = depth;
+}
+
 static void trackPoint(struct Tracking* tracking, CGPoint point)
 {
 	tracking->pointer = point;
 	ItemCount title = titleAtPoint(tracking, point);
+
+	noteScroll(tracking, point, title != (ItemCount) -1);
 
 	if (title != (ItemCount) -1)
 	{
@@ -2171,6 +2376,26 @@ static void trackPoint(struct Tracking* tracking, CGPoint point)
 	noteChoice(tracking->depth > 0 ? tracking->levels[tracking->depth - 1].menu : NULL, 0);
 	if (tracking->depth > 0)
 		setHilite(tracking, tracking->depth - 1, 0);
+}
+
+// Moves the menu whose arrow the pointer is on by an item when it is time for it
+static void scrollMenu(struct Tracking* tracking)
+{
+	EventTime now = _HICurrentTime();
+
+	if (tracking->scrollDirection == 0 || now < tracking->nextScroll)
+		return;
+
+	struct Level* level = &tracking->levels[tracking->scrollDepth];
+
+	closeLevels(tracking, tracking->scrollDepth + 1);
+	level->scroll += tracking->scrollDirection * itemHeight();
+	placeItems(level);
+	level->hilited = 0;
+	redrawLevel(level);
+	tracking->nextScroll = now + kScrollInterval;
+	// at the end of the menu there is an item where the arrow was
+	trackPoint(tracking, tracking->pointer);
 }
 
 #if !__LP64__
@@ -2253,6 +2478,9 @@ static MenuItemIndex nextItem(MenuRef menu, MenuItemIndex from, int direction)
 
 static void trackKey(struct Tracking* tracking, UInt32 keyCode)
 {
+	// the keyboard has the menu now, until the pointer moves
+	tracking->scrollDirection = 0;
+
 	enum { kKeyReturn = 0x24, kKeyEnter = 0x4C, kKeyEscape = 0x35, kKeyLeft = 0x7B, kKeyRight = 0x7C, kKeyDown = 0x7D, kKeyUp = 0x7E };
 
 	switch (keyCode)
@@ -2358,7 +2586,13 @@ static void runTracking(struct Tracking* tracking, bool mouseDown, CGPoint start
 	while (!tracking->done)
 	{
 		EventRef event;
-		OSStatus status = _HIReceiveNextEventMatching(trackingFilter, NULL, NULL, kEventDurationForever, true, &event);
+		EventTimeout timeout = kEventDurationForever;
+
+		scrollMenu(tracking);
+		if (tracking->scrollDirection != 0)
+			timeout = fmax(tracking->nextScroll - _HICurrentTime(), 0);
+
+		OSStatus status = _HIReceiveNextEventMatching(trackingFilter, NULL, NULL, timeout, true, &event);
 
 		if (status != noErr)
 		{
@@ -2576,7 +2810,7 @@ OSStatus CancelMenuTracking(MenuRef inRootMenu, Boolean inImmediate, UInt32 inDi
 // Gets the state of the menu that is open: the innermost level of the tracking that runs, or the level of the menu
 // given. A call outside menu tracking, or for a menu that is not open, gives menuNotFoundErr as the header says.
 // The rectangle is the item's, in global coordinates (QuickDraw Rect, rounded outwards); the virtual menu top
-// and bottom are the top and bottom of the menu's window, as nothing here scrolls a menu.
+// and bottom are those of the whole menu, also of the part that is scrolled out of its window.
 OSStatus GetMenuTrackingData(MenuRef theMenu, MenuTrackingData* outData)
 {
 	struct Tracking* tracking = g_tracking;
@@ -2610,8 +2844,8 @@ OSStatus GetMenuTrackingData(MenuRef theMenu, MenuTrackingData* outData)
 		outData->itemRect.left = (short) floor(found->origin.x);
 		outData->itemRect.right = (short) ceil(found->origin.x + found->layout.width);
 	}
-	outData->virtualMenuTop = (SInt32) floor(found->origin.y);
-	outData->virtualMenuBottom = (SInt32) ceil(found->origin.y + found->layout.height);
+	outData->virtualMenuTop = (SInt32) floor(found->origin.y - found->scroll);
+	outData->virtualMenuBottom = (SInt32) ceil(found->origin.y - found->scroll + (found->whole.items ? found->whole.height : found->layout.height));
 	return noErr;
 }
 

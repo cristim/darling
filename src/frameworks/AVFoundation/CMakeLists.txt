@@ -22,6 +22,7 @@ find_package(FFmpeg REQUIRED)
 
 include_directories(
     ${FFMPEG_INCLUDE_DIR}
+    ${CMAKE_SOURCE_DIR}/src/frameworks/CoreVideo/private
 )
 
 add_framework(AVFoundation
@@ -36,6 +37,7 @@ add_framework(AVFoundation
         src/AVPlayerLayerInternal.m
         src/AVPlayerLayer.m
         src/AVPlayerCaptionLayer.m
+        src/AVHTTPMediaSource.m
         src/AVPlaybackEngine.m
         src/CMTimeAsValue.m
         src/CMTimeRangeAsValue.m

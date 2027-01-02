@@ -61,3 +61,15 @@ The stub has the Objective-C and C names that the Mail app imports, not the rest
 | Apple returns one image object for the same name; here each call makes one | Difference | |
 | Hint scales 0 and above 3 end Apple's process; here they leave the scale unset | Difference | |
 | `mf_pinToView:` returns nothing and adds four equal edge constraints; it raises for a nil or unrelated view | Rung 4 | The constraints of both views and of the superview |
+
+Messages that stock Mail sends at start (Rung 4 for the messages):
+
+- `-[NSColor cssColorStringForAppearance:]` is `cssColorString` with the appearance as the drawing appearance: GUESS.
+- Stubs that log that they are not implemented, GUESS for the types and results: the factories of `MUISearchResultsSuggester` (links and documents), `MUISearchRecentSuggester` and `MUISearchRankedSuggester` return a new object that suggests nothing. `+[MUIRichMessageCellBase _calculateRowHeightUsingTextField:]` returns only the height of the text field, not that of a row.
+
+## Messages of a compose window
+
+In a run of stock Mail that loaded nothing from the shared cache, on 2027-01-01, Mail sent these while it made a compose window (Rung 4 for the messages). The types and values are GUESS.
+
+- `MUIAddressField` keeps what `setAddresses:` sets (an array), and `addresses` and `isEmpty` answer from it. It shows nothing of it.
+- Left to the forwarder, which logs them and answers zero: `setTokenAddressDelegate:`, `setStyle:`, `setDelegate:`, `setAddressChangeDelegate:`, `setSenderAddressHandler:`, `tokenField`, `setAccountIdentifier:`, `setSenderAddress:` and `setSenderDomain:` of `MUIAddressField`, and `selectionIndexes` of `MUICollectionView`.

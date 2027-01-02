@@ -68,6 +68,7 @@
 
 #define PRIVATE
 #include <arm/cpu_capabilities.h>
+#include <darling/commpage_caps.h>
 #undef PRIVATE
 
 #define BACKEND_LIB "libdarling-dynarmic.so"
@@ -242,6 +243,10 @@ uintptr_t emu_arm64_setup_commpage(void)
 	memcpy(FIELD(VERSION), &version, sizeof(version));
 	memcpy(FIELD(CPU_CAPABILITIES64), &caps, sizeof(caps));
 	memcpy(FIELD(CPU_CAPABILITIES), &caps32, sizeof(caps32));
+#if DARLING_EMU_GUEST_PPC
+	// the other architectures here are the x86-64 host's own, so nothing of them is ruled out
+	page[DARLING_COMMPAGE_ARM64_GUESTS_OFFSET] = DARLING_COMMPAGE_ARM64_PPC_GUEST;
+#endif
 	*FIELD(ACTIVE_CPUS) = commpage_active_cpu_count();
 	*FIELD(PHYSICAL_CPUS) = *FIELD(LOGICAL_CPUS) = cpus;
 	*FIELD(CACHE_LINESIZE) = 64;
@@ -686,6 +691,16 @@ static long dispatch_elfcall(uint32_t index, struct darling_emu_arm64_state* sta
 		return 0;
 	case ELFCALL_INDEX(memory_written): // not offered: the caller looks at its memory itself
 		return -1;
+	case ELFCALL_INDEX(host_file): {
+		const elf_file_transfer_t transfer = emu_arm64_vm_access(&guest_vm, x[1], 4, PROT_EXEC)
+			? (elf_file_transfer_t)emu_arm64_callback_for(NULL, -1, x[1]) : NULL;
+		return transfer ? (long)(uintptr_t)host_elfcalls->host_file((void*)x[0], transfer, (int)x[2], (int)x[3]) : 0;
+	}
+	case ELFCALL_INDEX(host_file_close):
+		host_elfcalls->host_file_close((void*)x[0]);
+		return 0;
+	case ELFCALL_INDEX(guest_file):
+		return (long)(uintptr_t)host_elfcalls->guest_file((void*)x[0]);
 	case ELFCALL_INDEX(darling_thread_get_stack):
 		return (uintptr_t)host_elfcalls->darling_thread_get_stack();
 	case ELFCALL_INDEX(exit):

@@ -400,10 +400,10 @@ static uint32_t click(int x, int y, uint16_t modifiers)
 /* A click that is over before the program looks: press and release are both in the queue when TaskMaster follows the mouse. */
 static void quick_click(uint32_t window)
 {
-	static const struct {
+	const struct {
 		int x, y;
 		uint32_t code;
-	} places[] = {{32, 50, 0x16}, {180, 50, 0}, {100, 50, 0}};
+	} places[] = {{desk_width == 640 ? 45 : 32, 50, 0x16}, {desk_width == 640 ? 168 : 180, 50, 0}, {100, 50, 0}};
 	for (unsigned i = 0; i < 3; ++i) {
 		drain();
 		TOOL(0x1506, 0xffff, 0);
@@ -442,7 +442,7 @@ static void clicks(void)
 	/* dragging: to the front after it, but not with the Apple key */
 	CHECK(click(100, 45, 0x100) == 0 && get_word(EVENT + 16) == 0x14 && TOOL(0x150e) == other);
 	CHECK(click(100, 45, 0) == 0 && TOOL(0x150e) == window && get_word(window + PORT_BOUNDS) == -60);
-	CHECK(click(32, 50, 0) == 0x16 && get_long(EVENT + 16) == window);
+	CHECK(click(desk_width == 640 ? 45 : 32, 50, 0) == 0x16 && get_long(EVENT + 16) == window);
 	CHECK(click(300, 190, 0) == 0x10 && click(100, 5, 0) == 0x11);
 	CHECK(click(5, 90, 0) == 0x10);
 	/* the arrows of the right bar, and the parts between them and the thumb */
@@ -654,6 +654,19 @@ static void queue(void)
 	CHECK(x < desk_width && y < 200 && !down);
 }
 
+/* The time of an event is that of the machine, whose tick count can be behind Darling's. */
+static void times(void)
+{
+	desk_ticks = 5000;
+	TOOL(0x1506, 0xffff, 0);
+	TOOL(0x1406, 3, 0x41);
+	CHECK(TOOL(0x0a06, 8, EVENT) && get_word(EVENT) == 3);
+	CHECK(get_long(EVENT + 6) <= 5000 && get_long(EVENT + 6) > 5000 - 60);
+	CHECK(TOOL(0x1006) == 5000);
+	desk_ticks = 0;
+	TOOL(0x1506, 0xffff, 0);
+}
+
 static void starts(void)
 {
 	check_rows(0x06, 24);
@@ -681,7 +694,7 @@ static void starts(void)
 	TOOL(0x090e, list_for(0xc0a0, 50, 50, 100, 100, 0xffffffff));
 	CHECK(tool_error == 0x0e02);
 	/* The memory of the Window Manager needs an owner. */
-	TOOL(0x020e, 0x7f01);
+	TOOL(0x020e, 0);
 	CHECK(tool_error == 0x0207 && TOOL(0x060e) == 0);
 	TOOL(0x020e, m.id);
 	CHECK(!tool_error && TOOL(0x060e) == 0xffff);
@@ -694,6 +707,7 @@ int main(int count, char **names)
 	iigs_guest_write(m.memory, TITLE_AT, "\6 Name ", 7);
 	starts();
 	queue();
+	times();
 	regions();
 	drawing();
 	values();

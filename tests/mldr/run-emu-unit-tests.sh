@@ -43,7 +43,8 @@ fi
 # the emulation layer's definitions, as src/startup/CMakeLists.txt sets them for aarch64 hosts with ppc in DARLING_EMU_GUESTS
 emu_defs=(-DDARLING_EMU=1 -DDARLING_EMU_GUEST_X86_64=1 -DDARLING_EMU_GUEST_I386=1 -DDARLING_EMU_GUEST_PPC=1)
 cflags=(-std=gnu11 -g -O2 -fPIC -D_GNU_SOURCE -DMLDR_BUILD -DINSTALL_PREFIX='"/usr"' "${emu_defs[@]}" -Wall "-I$root/src/startup")
-mldr_cflags=("${cflags[@]}" -pthread "-I$root/src/startup/mldr" "-I$root/src/startup/mldr/include")
+mldr_cflags=("${cflags[@]}" -pthread "-I$root/src/startup/mldr" "-I$root/src/startup/mldr/include"
+	"-I$root/src/external/xnu/darling/include")
 emu_dir=$root/src/startup/mldr/emu
 # the host-library descriptions and the i386 calls through them (MLDR_EMU_HOSTLIB_SOURCES), with the host heap below
 # 4 GiB they use; the dynamic list makes the heap's malloc family the one every library calls, as in mldr
@@ -110,6 +111,10 @@ covered_ctest+=(mldr_emu_backend_paths)
 run_test mldr_emu_abi32_test "$cc" "${mldr_cflags[@]}" "$root/tests/mldr/emu_abi32.c" "$emu_dir/emu_abi32.c"
 covered_ctest+=(mldr_emu_abi32)
 
+# the direct copy of a bridged call's arguments (emu_guest_call_begin)
+run_test mldr_emu_call_page_test "$cc" "${mldr_cflags[@]}" "$root/tests/mldr/emu_call_page.c" "$emu_dir/emu_guest_common.c"
+covered_ctest+=(mldr_emu_call_page)
+
 # the low-memory allocator of the 32-bit guest: plain C, maps real memory below 4 GiB
 run_test mldr_emu_guest_alloc32_test "$cc" "${mldr_cflags[@]}" \
 	"$root/tests/mldr/guest_alloc32.c" "$emu_dir/emu_guest_alloc32.c"
@@ -140,6 +145,13 @@ run_test mldr_emu_hostlib32_indeterminate_ptr_test "$cc" "${mldr_cflags[@]}" "$r
 	"$emu_dir/emu_guest_alloc32.c" "$emu_dir/emu_hostobj32.c" "$emu_dir/emu_x11_layout.c" \
 	"$emu_dir/emu_aapcs64_invoke.S" "${hostlib_srcs[@]}" "${lowheap_ldflags[@]}" -ldl -lm
 covered_ctest+=(mldr_emu_hostlib32_indeterminate_ptr)
+
+# an array whose length only the library knows, and a buffer lent to a callback, with memory after them that goes
+run_test mldr_emu_hostlib32_open_array_test "$cc" "${mldr_cflags[@]}" "$root/tests/mldr/emu_hostlib32_open_array.c" \
+	"$emu_dir/emu_x11_thunks.c" "$emu_dir/emu_dlsym32.c" "$emu_dir/emu_dlsym32_sigs.c" "$emu_dir/emu_dlsym32_gl_sigs.c" \
+	"$emu_dir/emu_guest_alloc32.c" "$emu_dir/emu_hostobj32.c" "$emu_dir/emu_x11_layout.c" \
+	"$emu_dir/emu_aapcs64_invoke.S" "${hostlib_srcs[@]}" "${lowheap_ldflags[@]}" -ldl -lm
+covered_ctest+=(mldr_emu_hostlib32_open_array)
 
 # a string of a file that a host library has mapped above 4 GiB, with the host heap below it
 run_test mldr_emu_hostlib32_mapped_string_test "$cc" "${mldr_cflags[@]}" "$root/tests/mldr/emu_hostlib32_mapped_string.c" \

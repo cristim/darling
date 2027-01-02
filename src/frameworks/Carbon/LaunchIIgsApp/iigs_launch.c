@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Lubos Dolezel
+#include "iigs_gamepad.h"
 #include "iigs_session.h"
 
 #include <dlfcn.h>
@@ -122,6 +123,26 @@ static bool mouse(void *context, uint16_t *x, uint16_t *y, bool *down)
 	return true;
 }
 
+/* A call that waits for the user runs Darling's run loop until it is over, and the blanks of the launcher, which show new colors, do not come
+ * then. So every pass of the run loop looks for them. */
+static void before_pass(CFRunLoopObserverRef observer, CFRunLoopActivity activity, void *session)
+{
+	(void)observer;
+	(void)activity;
+	iigs_screen_refresh(session);
+}
+
+static bool watch_colors(struct iigs_session *session)
+{
+	CFRunLoopObserverContext context = {.info = session};
+	CFRunLoopObserverRef observer = CFRunLoopObserverCreate(NULL, kCFRunLoopBeforeTimers, true, 0, before_pass, &context);
+	if (!observer)
+		return false;
+	CFRunLoopAddObserver(CFRunLoopGetMain(), observer, kCFRunLoopCommonModes);
+	CFRelease(observer);
+	return true;
+}
+
 bool iigs_screen_open(struct iigs_session *session)
 {
 	const struct { const char *name; void **entry; } entries[] = {
@@ -162,16 +183,10 @@ bool iigs_screen_open(struct iigs_session *session)
 	screen.menu_bar(13);
 	/* The text screen, which a program finds when it starts, needs the wide one for 80 columns. */
 	session->screen = set_mode(session, true);
-	return session->screen || say("the screen has no mode for the program", NULL);
+	return (session->screen && watch_colors(session)) || say("the screen has no mode for the program", NULL);
 }
 
 #pragma mark What the library asks its embedder
-
-static uint64_t ticks(void *context)
-{
-	(void)context;
-	return TickCount();
-}
 
 static bool read_time(void *context, struct iigs_clock_time *when)
 {
@@ -218,7 +233,7 @@ static bool text_state(void *context, bool restore, uint32_t *token)
 static uint16_t mount_volume(void *context, const struct iigs_mount_prompt *prompt)
 {
 	enum { LINE = 12, WIDTH = 290, HEIGHT = 66, WIDE = 80 };
-	(void)context;
+	struct iigs_session *session = context;
 	const Rect places[4] = {{HEIGHT - 26, WIDTH - WIDE - 12, HEIGHT - 12, WIDTH - 12}, {HEIGHT - 26, 12, HEIGHT - 12, 12 + WIDE},
 		{8, 12, 8 + LINE, WIDTH - 12}, {8 + LINE, 12, 8 + 2 * LINE, WIDTH - 12}};
 	static const uint8_t strings[4] = {2, 3, 0, 1}, kinds[4] = {ctrlItem + btnCtrl, ctrlItem + btnCtrl, statText + itemDisable, statText + itemDisable};
@@ -248,6 +263,10 @@ static uint16_t mount_volume(void *context, const struct iigs_mount_prompt *prom
 	CGrafPtr old;
 	GDHandle device;
 	GetGWorld(&old, &device);
+	/* The program may have the graphics switched off, as one that shows text or is between two programs does. */
+	uint8_t video = session->hardware.new_video;
+	session->hardware.new_video |= 0xc0;
+	iigs_screen_refresh(session);
 	DialogRef dialog = NewDialog(NULL, &box, "\p", true, dBoxProc, (WindowRef)-1, false, 0, items);
 	short item = 2;
 	if (dialog) {
@@ -259,6 +278,8 @@ static uint16_t mount_volume(void *context, const struct iigs_mount_prompt *prom
 		while (item != 1 && item != 2);
 		DisposeDialog(dialog);
 	}
+	session->hardware.new_video = video;
+	iigs_screen_refresh(session);
 	SetGWorld(old, device);
 	return item == 1 ? 1 : 2;
 }
@@ -353,6 +374,11 @@ static bool open_system_disk(struct iigs_session *session, const char *program_d
 		snprintf(path, sizeof(path), "%s/Library/Classic/System Disk%s", home, folders[i]);
 		mkdir(path, 0755);
 	}
+	/* A program may look for the file that the machine boots from (GS/OS Technical Note 1). GUESS: an empty one will do. */
+	snprintf(path, sizeof(path), "%s/Library/Classic/System Disk/ProDOS", home);
+	int file = open(path, O_WRONLY | O_CREAT | O_EXCL, 0644);
+	if (file >= 0)
+		close(file);
 	snprintf(path, sizeof(path), "%s/Library/Classic/System Disk", home);
 	return !iigs_os_register_volume(session->dispatch.os, "System.Disk", path, false) || say("the system disk cannot be opened", path);
 }
@@ -428,6 +454,7 @@ bool iigs_session_start(struct iigs_session *session, const struct iigs_launch_o
 	const char *leaf = strrchr(options->program, '/');
 	memset(session, 0, sizeof(*session));
 	session->scale = options->scale;
+	iigs_clock_start(&session->clock, TickCount());
 	snprintf(session->name, sizeof(session->name), "%s", leaf ? leaf + 1 : options->program);
 	session->name[strcspn(session->name, ",")] = 0;
 	session->bytes = read_file(options->program, &size);
@@ -440,7 +467,7 @@ bool iigs_session_start(struct iigs_session *session, const struct iigs_launch_o
 		return say("not a program for the Apple IIgs", error.message);
 
 	const struct iigs_tools_host host = {.context = session, .missing_toolset = iigs_requests_toolset, .mount_volume = mount_volume,
-		.read_time = read_time, .ticks = ticks, .beep = beep, .mouse = mouse,
+		.read_time = read_time, .ticks = iigs_run_ticks, .beep = beep, .mouse = mouse,
 		.battery_checksum = battery_checksum, .text_state = text_state,
 		.desk_window = desk_window, .desk_menu = desk_menu};
 	if (!iigs_memory_init(&session->memory) || !(session->dispatch.mm = iigs_mm_create(&session->memory)) ||
@@ -469,6 +496,7 @@ bool iigs_session_start(struct iigs_session *session, const struct iigs_launch_o
 	session->hardware = (struct iigs_hardware){.context = session, .want_key = iigs_run_want_key, .unserved = iigs_requests_register,
 		.disk = iigs_run_disk};
 	iigs_hardware_install(&session->hardware, &session->memory, &session->cpu);
+	iigs_gamepad_open(&session->hardware);
 	iigs_text_clear(&session->memory);
 	iigs_end_watch(&session->memory);
 	if (!open_volume(session, options, program, sizeof(program)))
@@ -484,6 +512,7 @@ bool iigs_session_start(struct iigs_session *session, const struct iigs_launch_o
 
 void iigs_session_end(struct iigs_session *session)
 {
+	iigs_gamepad_close();
 	iigs_output_close(session->output);
 	iigs_sound_close(&session->sound);
 	iigs_audio_close(&session->audio);
