@@ -22,7 +22,7 @@ enum { DH_CCHAN_BELLS = 2, DH_CCHAN_MAX_REGIONS = 32 };
 // The kind of a channel, given to dh_cchan_add and asked for again by dh_cchan_enter: one table serves every kind, and a call of one kind on a channel of another must not
 // reach its state (a window call on an audio channel). A record of another kind is not found: DH_E_HANDLE. The common calls (dh_map, dh_sync, dh_unmap, dh_doorbell_port)
 // take every kind. 0 is not a kind: dh_cchan_add refuses it, like a bad list, taking nothing over.
-enum { DH_CK_WINDOW = 1, DH_CK_AUDIO, DH_CK_VDEC, DH_CK_TEST };
+enum { DH_CK_WINDOW = 1, DH_CK_AUDIO, DH_CK_VDEC, DH_CK_GL, DH_CK_TEST };
 // After a fork (dh_client_call.h) the tables of the child are empty: nothing of the parent's is released, and every call on a handle of the parent is DH_E_HANDLE.
 DH_HIDDEN void dh_cchan_reset_child(void);
 #ifdef DH_TEST_COUNTERS
