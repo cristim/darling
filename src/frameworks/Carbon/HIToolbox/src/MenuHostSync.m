@@ -110,7 +110,8 @@ static void record_quit_candidate(MenuRef* quitMenu, MenuItemIndex* quitItem,
 	if (*quitMenu != NULL || info->submenu != NULL || (info->attributes & kMenuItemAttrDisabled))
 		return;
 	isQuit = (info->command == kHICommandQuit) ||
-		((info->commandKey == 'Q' || info->commandKey == 'q') && !(info->modifiers & kMenuNoCommandModifier)) ||
+		((info->commandKey == 'Q' || info->commandKey == 'q') &&
+			!(info->modifiers & (kMenuNoCommandModifier | kMenuShiftModifier | kMenuOptionModifier | kMenuControlModifier))) ||
 		is_quit_title(info->title);
 	if (isQuit)
 	{
@@ -154,6 +155,11 @@ static void build_submenu(hi_menu_table* built, MenuRef menu, uint32_t parent, u
 		return;
 
 	_HILockMenus();
+	{
+		ItemCount liveCount = CountMenuItems(menu);
+		if (count > liveCount)
+			count = liveCount;
+	}
 	menuEnabled = _HIMenuIsEnabled(menu);
 	for (i = 0; i < count; i++)
 	{
