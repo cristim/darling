@@ -186,7 +186,8 @@ static struct MenuWindow* createMenuWindow(CGRect frame, CGWindowLevel level)
 
 	CGSConnectionID connection = CGSMainConnectionID();
 
-	if (connection == 0 || _CGSNativeDisplay(connection) == NULL)
+	if (connection == 0 || !isfinite(frame.size.width) || !isfinite(frame.size.height) ||
+		!(frame.size.width > 0) || !(frame.size.height > 0))
 		return NULL;
 
 	struct MenuWindow* win = calloc(1, sizeof(*win));
@@ -199,8 +200,55 @@ static struct MenuWindow* createMenuWindow(CGRect frame, CGWindowLevel level)
 	CGPoint hostOffset = _HIClassicHostOffset();
 
 	frame = CGRectOffset(frame, hostOffset.x, hostOffset.y);
-	win->width = (size_t) ceil(frame.size.width);
-	win->height = (size_t) ceil(frame.size.height);
+	double width = ceil(frame.size.width);
+	double height = ceil(frame.size.height);
+
+	if (width > 65536.0 || height > 65536.0)
+	{
+		free(win);
+		return NULL;
+	}
+	win->width = (size_t) width;
+	win->height = (size_t) height;
+
+	if (_CGSNativeDisplay(connection) == NULL)
+	{
+		CGSRegionRef region = NULL;
+		CGRect windowFrame = CGRectMake(frame.origin.x, frame.origin.y, (CGFloat) win->width, (CGFloat) win->height);
+
+		if (CGSNewRegionWithRect(&windowFrame, &region) != kCGErrorSuccess)
+		{
+			free(win);
+			return NULL;
+		}
+		CGError error = CGSNewWindow(connection, 0, 0, 0, region, &win->window);
+
+		CGSRegionRelease(region);
+		if (error != kCGErrorSuccess || !win->window)
+		{
+			destroyMenuWindow(win);
+			return NULL;
+		}
+		error = CGSSetWindowLevel(connection, win->window, level);
+		if (error == kCGErrorSuccess)
+			error = _CGSWindowSetStyle(connection, win->window,
+				kCGSWindowStyleUnmanaged | kCGSWindowStyleBorderless | kCGSWindowStyleNoFocus | kCGSWindowStyleUtility);
+		if (error == kCGErrorSuccess)
+			error = CGSSetWindowTitle(connection, win->window, CFSTR(""));
+		if (error != kCGErrorSuccess)
+		{
+			destroyMenuWindow(win);
+			return NULL;
+		}
+		if (!attachBitmap(win))
+			return NULL;
+		if (CGSOrderWindow(connection, win->window, kCGSOrderIn, 0) != kCGErrorSuccess)
+		{
+			destroyMenuWindow(win);
+			return NULL;
+		}
+		return win;
+	}
 
 	bool x11 = _CGSNativeConnectionKind() == CGSNativeConnectionKindX11;
 
@@ -317,6 +365,18 @@ static void presentMenuWindow(struct MenuWindow* win)
 			_HIClassicScreenSetMenuBar(win->pixels, win->width, win->height, win->width * 4);
 		else
 			_HIClassicScreenPutImage(&place, win->pixels, win->width * 4, win->color);
+		return;
+	}
+	if (!win->gl)
+	{
+		CGContextFlush(win->bitmap);
+		CGImageRef image = CGBitmapContextCreateImage(win->bitmap);
+
+		if (image)
+		{
+			_CGSWindowDrawImage(win->connection, win->window, image, CGPointZero);
+			CGImageRelease(image);
+		}
 		return;
 	}
 
