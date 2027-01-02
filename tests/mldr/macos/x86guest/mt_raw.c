@@ -9,6 +9,8 @@ typedef unsigned int u32;
 #define SYS_read BSD(3)
 #define SYS_write BSD(4)
 #define SYS_pipe BSD(42)
+#define SYS_sigaltstack BSD(53)
+#define SYS_gethostuuid BSD(142)
 #define SYS_mmap BSD(197)
 #define SYS_disable_threadsignal BSD(331)
 #define SYS_bsdthread_create BSD(360)
@@ -23,7 +25,9 @@ typedef unsigned int u32;
 #define SYS_kevent_qos BSD(374)
 #define SYS_bsdthread_ctl BSD(478)
 #define TRAP_mach_abs_time 0x1000003ul
+#define TRAP_port_allocate 0x1000010ul
 #define TRAP_thread_self 0x100001bul
+#define TRAP_task_self 0x100001cul
 #define TRAP_swtch_pri 0x100003bul
 #define MACHDEP_set_tsd 0x3000003ul
 
@@ -359,11 +363,81 @@ static void row_kevent(void) {
 	CHECK(!err && r == 1 && ev.ident == 2 && ev.filter == -7, 93);
 }
 
+/* app: synthetic gethostuuid (142), per-thread sigaltstack (53), and EVFILT_MACHPORT fflags=0x700020e receipt */
+static void row_app(void) {
+	int err;
+	unsigned char uuid[16] = {0};
+	static const unsigned char want_uuid[16] = {
+		0x44, 0x61, 0x72, 0x6c, 0x69, 0x6e, 0x47, 0x00,
+		0x80, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x01,
+	};
+	u64 r = sys6(SYS_gethostuuid, 0, 0, 0, 0, 0, 0, &err);
+	CHECK(err && r == 14, 100);
+	struct { long sec, nsec; } bad_ts = {0, 1000000000};
+	r = sys6(SYS_gethostuuid, (u64)uuid, (u64)&bad_ts, 0, 0, 0, 0, &err);
+	CHECK(err && r == 22, 101);
+	struct { long sec, nsec; } neg_ts = {-1, 0};
+	r = sys6(SYS_gethostuuid, (u64)uuid, (u64)&neg_ts, 0, 0, 0, 0, &err);
+	CHECK(err && r == 22, 115);
+	r = sys6(SYS_gethostuuid, (u64)uuid, 0x10, 0, 0, 0, 0, &err);
+	CHECK(err && r == 14, 116);
+	struct { long sec, nsec; } ok_ts = {0, 500};
+	r = sys6(SYS_gethostuuid, (u64)uuid, (u64)&ok_ts, 0, 0, 0, 0, &err);
+	CHECK(!err && r == 0, 102);
+	for (int i = 0; i < 16; i++) CHECK(uuid[i] == want_uuid[i], 103);
+	r = sys6(SYS_gethostuuid, (u64)uuid, 0, 0, 0, 0, 0, &err);
+	CHECK(!err && r == 0, 117);
+
+	struct { u64 sp, size; int flags, pad; } ss = {0}, oss = {0};
+	static char alt_buf[32768];
+	r = sys6(SYS_sigaltstack, 0, (u64)&oss, 0, 0, 0, 0, &err);
+	CHECK(!err && r == 0 && oss.flags == 4, 104);
+	ss.sp = (u64)alt_buf; ss.size = 1024; ss.flags = 0;
+	r = sys6(SYS_sigaltstack, (u64)&ss, 0, 0, 0, 0, 0, &err);
+	CHECK(err && r == 12, 105);
+	ss.size = sizeof alt_buf; ss.flags = 2;
+	r = sys6(SYS_sigaltstack, (u64)&ss, 0, 0, 0, 0, 0, &err);
+	CHECK(err && r == 22, 106);
+	ss.flags = 0; oss = (typeof(oss)){0};
+	r = sys6(SYS_sigaltstack, (u64)&ss, (u64)&oss, 0, 0, 0, 0, &err);
+	CHECK(!err && r == 0 && oss.flags == 4, 107);
+	oss = (typeof(oss)){0};
+	r = sys6(SYS_sigaltstack, 0, (u64)&oss, 0, 0, 0, 0, &err);
+	CHECK(!err && r == 0 && oss.sp == (u64)alt_buf && oss.size == sizeof alt_buf && oss.flags == 0, 108);
+	ss = (typeof(ss)){.sp = 0, .size = 0, .flags = 4};
+	r = sys6(SYS_sigaltstack, (u64)&ss, (u64)&ss, 0, 0, 0, 0, &err);
+	CHECK(!err && r == 0 && ss.sp == (u64)alt_buf && ss.flags == 0, 109);
+	oss = (typeof(oss)){0};
+	r = sys6(SYS_sigaltstack, 0, (u64)&oss, 0, 0, 0, 0, &err);
+	CHECK(!err && r == 0 && oss.sp == 0 && oss.size == 0 && oss.flags == 4, 118);
+
+	u64 task = SYS(TRAP_task_self, 0, 0, 0);
+	u32 pset = 0;
+	r = SYS(TRAP_port_allocate, task, 3 /* MACH_PORT_RIGHT_PORT_SET */, &pset);
+	CHECK(r == 0 && pset != 0, 110);
+	u64 kq = sys6(SYS_kqueue, 0, 0, 0, 0, 0, 0, &err);
+	CHECK(!err && (long)kq >= 0, 111);
+	struct { u64 sec, nsec; } ts0 = {0, 0};
+	struct g_kevent bad_ch = {.ident = 0xdeadbeefu, .filter = -8, .flags = 0x0041, .fflags = 0x700020eu};
+	struct g_kevent ev = {0};
+	r = sys6(SYS_kevent, kq, (u64)&bad_ch, 1, (u64)&ev, 1, (u64)&ts0, &err);
+	CHECK(err && r == 22, 119);
+	struct g_kevent ch = {.ident = pset, .filter = -8, .flags = 0x0041, .fflags = 0x700020eu};
+	ev = (struct g_kevent){0};
+	r = sys6(SYS_kevent, kq, (u64)&ch, 1, (u64)&ev, 1, (u64)&ts0, &err);
+	/* EV_ERROR receipt flag */
+	CHECK(!err, 112);
+	CHECK(r == 1, 113);
+	CHECK(ev.flags & 0x4000, 114); /* arch-lint: not-page */
+	CHECK(ev.data == 0, 150 + (ev.data < 100 ? (int)ev.data : 99));
+}
+
 void cmain(u64 argc, char **argv) {
 	const char row = argc > 1 ? argv[1][0] : 0;
 	if (row == 'c') { row_checks(); quit(0); }
 	if (row == 'w') { row_workq(); quit(0); }
 	if (row == 'k') { row_kevent(); quit(0); }
+	if (row == 'a') { row_app(); quit(0); }
 	register_threads();
 	switch (row) {
 	case 'p': row_pipe_block(); break;

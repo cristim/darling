@@ -40,6 +40,10 @@ PROBES = [
      "  case kEvfiltMemorystatus:\n    die(\"mut\");", "kevent", "status 70"),
     ("kevent machtime untranslated", "fex:fex_host.cpp", "  if (filter != EVFILT_TIMER || !(*fflags & NOTE_MACHTIME)) return;",
      "  return;", "kevent", "status 92"),
+    ("gethostuuid skips timespec check", "fex:fex_host.cpp", "      if (sec < 0 || nsec < 0 || nsec >= 1000000000) {",
+     "      if (0) {", "app", "status 101"),
+    ("sigaltstack accepts short stack", "fex:fex_host.cpp", "      } else if (next.size < MINSIGSTKSZ) {",
+     "      } else if (0) {", "app", "status 105"),
 ]
 
 

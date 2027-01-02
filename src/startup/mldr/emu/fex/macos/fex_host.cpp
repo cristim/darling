@@ -99,7 +99,9 @@ constexpr uint64_t kSysExit = 1, kSysRead = 3, kSysWrite = 4, kSysOpen = 5, kSys
 constexpr uint64_t kSysUnlink = 10, kSysChdir = 12, kSysGetuid = 24, kSysGeteuid = 25, kSysAccess = 33, kSysKill = 37, kSysGetppid = 39,
                    kSysDup = 41, kSysPipe = 42, kSysGetegid = 43, kSysGetgid = 47, kSysIoctl = 54, kSysReadlink = 58, kSysUmask = 60,
                    kSysDup2 = 90, kSysFcntl = 92, kSysGettimeofday = 116, kSysGetrusage = 117, kSysReadv = 120, kSysWritev = 121,
+                   kSysSigaltstack = 53,
                    kSysRename = 128, kSysMkdir = 136, kSysRmdir = 137, kSysUtimes = 138, kSysFutimes = 139,
+                   kSysGethostuuid = 142,
                    kSysPread = 153, kSysPwrite = 154, kSysGetrlimit = 194, kSysFtruncate = 201, kSysIssetugid = 327,
                    kSysStat = 338, kSysFstat = 339, kSysLstat = 340, kSysGetdirentries64 = 344,
                    kSysKqueue = 362, kSysKevent = 363, kSysKevent64 = 369, kSysKeventQos = 374, kSysOpenat = 463, kSysGetentropy = 500;
@@ -482,11 +484,16 @@ int kevent_filter_ok(int16_t filter, uint64_t ident, uint32_t fflags, uint32_t x
   case kEvfiltMemorystatus:
     return 0;
   case EVFILT_MACHPORT:
-    if (!guest_mach_owns_port(__atomic_load_n(&g_mach, __ATOMIC_ACQUIRE), static_cast<mach_port_name_t>(ident)))
+    if (ident > UINT32_MAX ||
+        !guest_mach_owns_port(__atomic_load_n(&g_mach, __ATOMIC_ACQUIRE), static_cast<mach_port_name_t>(ident)))
       return EINVAL;
-    if (fflags || xflags || ext0 || ext1 || ext2 || ext3)
-      die("unsupported EVFILT_MACHPORT fflags=0x%x xflags=0x%x ext0=0x%llx at rip 0x%llx",
-          fflags, xflags, (unsigned long long)ext0, (unsigned long long)pc);
+    {
+      constexpr uint32_t kMachportFflagsOk =
+          MACH_RCV_MSG | MACH_RCV_LARGE | MACH_RCV_LARGE_IDENTITY | MACH_MSG_STRICT_REPLY | MACH_RCV_TRAILER_MASK;
+      if ((fflags & ~kMachportFflagsOk) || xflags || ext0 || ext1 || ext2 || ext3)
+        die("unsupported EVFILT_MACHPORT fflags=0x%x xflags=0x%x ext0=0x%llx at rip 0x%llx",
+            fflags, xflags, (unsigned long long)ext0, (unsigned long long)pc);
+    }
     return 0;
   default:
     die("unsupported guest kevent filter %d at rip 0x%llx", static_cast<int>(filter), (unsigned long long)pc);
@@ -631,6 +638,108 @@ SysResult bsd_call(uint64_t nr, const uint64_t* a, uint64_t pc, uint64_t rsp = 0
     uint8_t buf[256];
     if (getentropy(buf, static_cast<size_t>(a1)) != 0) err = errno;
     else if (!write_guest_mem(a0, buf, static_cast<size_t>(a1))) err = EFAULT;
+    break;
+  }
+  case kSysSigaltstack: {
+    // Per-thread guest sigaltstack record (host signal delivery does not execute on guest altstacks).
+    struct GuestStack {
+      uint64_t sp;
+      uint64_t size;
+      int32_t flags;
+    };
+    static thread_local GuestStack g_guest_ss = {0, 0, SS_DISABLE};
+    const uint64_t ss_sz = g_is32 ? 12 : 24;
+    GuestStack next = g_guest_ss;
+    if (a0) {
+      if (!in_window(a0, ss_sz) || !guest_ok(a0, ss_sz, GMEM_PROT_READ)) {
+        err = EFAULT;
+        break;
+      }
+      if (g_is32) {
+        uint32_t w[3] = {};
+        if (!read_guest_mem(a0, w, sizeof w)) { err = EFAULT; break; }
+        next.sp = w[0];
+        next.size = w[1];
+        next.flags = static_cast<int32_t>(w[2]);
+      } else {
+        uint64_t w[3] = {};
+        if (!read_guest_mem(a0, w, sizeof w)) { err = EFAULT; break; }
+        next.sp = w[0];
+        next.size = w[1];
+        next.flags = static_cast<int32_t>(w[2] & 0xffffffffu);
+      }
+      if (next.flags & ~SS_DISABLE) {
+        err = EINVAL;
+        break;
+      }
+      if (next.flags & SS_DISABLE) {
+        next.sp = 0;
+        next.size = 0;
+      } else if (next.size < MINSIGSTKSZ) {
+        err = ENOMEM;
+        break;
+      } else if (!in_window(next.sp, next.size)) {
+        err = EFAULT;
+        break;
+      }
+    }
+    if (a1) {
+      if (!in_window(a1, ss_sz) || !guest_ok(a1, ss_sz, GMEM_PROT_WRITE)) {
+        err = EFAULT;
+        break;
+      }
+      bool ok = false;
+      if (g_is32) {
+        const uint32_t w[3] = {static_cast<uint32_t>(g_guest_ss.sp), static_cast<uint32_t>(g_guest_ss.size),
+                               static_cast<uint32_t>(g_guest_ss.flags)};
+        ok = write_guest_mem(a1, w, sizeof w);
+      } else {
+        const uint64_t w[3] = {g_guest_ss.sp, g_guest_ss.size,
+                               static_cast<uint32_t>(g_guest_ss.flags)};
+        ok = write_guest_mem(a1, w, sizeof w);
+      }
+      if (!ok) { err = EFAULT; break; }
+    }
+    if (a0) g_guest_ss = next;
+    break;
+  }
+  case kSysGethostuuid: {
+    // Fixed synthetic guest UUID; never expose the host's hardware UUID.
+    static constexpr uint8_t kGuestUuid[16] = {
+        0x44, 0x61, 0x72, 0x6c, 0x69, 0x6e, 0x47, 0x00,
+        0x80, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x01,
+    };
+    if (!a0 || !in_window(a0, sizeof kGuestUuid) || !guest_ok(a0, sizeof kGuestUuid, GMEM_PROT_WRITE)) {
+      err = EFAULT;
+      break;
+    }
+    if (a1) {
+      int64_t sec = 0, nsec = 0;
+      if (g_is32) {
+        int32_t ts32[2] = {};
+        if (!in_window(a1, sizeof ts32) || !guest_ok(a1, sizeof ts32, GMEM_PROT_READ) ||
+            !read_guest_mem(a1, ts32, sizeof ts32)) {
+          err = EFAULT;
+          break;
+        }
+        sec = ts32[0];
+        nsec = ts32[1];
+      } else {
+        int64_t ts64[2] = {};
+        if (!in_window(a1, sizeof ts64) || !guest_ok(a1, sizeof ts64, GMEM_PROT_READ) ||
+            !read_guest_mem(a1, ts64, sizeof ts64)) {
+          err = EFAULT;
+          break;
+        }
+        sec = ts64[0];
+        nsec = ts64[1];
+      }
+      if (sec < 0 || nsec < 0 || nsec >= 1000000000) {
+        err = EINVAL;
+        break;
+      }
+    }
+    if (!write_guest_mem(a0, kGuestUuid, sizeof kGuestUuid)) err = EFAULT;
     break;
   }
   case kSysKill:
@@ -809,7 +918,43 @@ SysResult bsd_call(uint64_t nr, const uint64_t* a, uint64_t pc, uint64_t rsp = 0
     if (res < 0) {
       err = errno;
     } else {
-      if (!data_buf.empty() && avail_io != data_buf.size())
+      const bool data_used = !data_buf.empty() && avail_io != data_buf.size();
+      const uint64_t host_base = reinterpret_cast<uint64_t>(data_buf.data());
+      bool translated_any = false;
+      for (int idx = 0; idx < res; ++idx) {
+        auto& ev = evq[static_cast<size_t>(idx)];
+        if (ev.filter != EVFILT_MACHPORT || (ev.flags & EV_ERROR)) continue;
+        if (ev.ext[2] || ev.ext[3])
+          die("unsupported EVFILT_MACHPORT voucher payload at rip 0x%llx", (unsigned long long)pc);
+        if (!ev.ext[0]) continue;
+        if (!data_used)
+          die("unexpected EVFILT_MACHPORT data_out pointer without consumed buffer at rip 0x%llx",
+              (unsigned long long)pc);
+        if (ev.ext[0] < host_base || ev.ext[0] - host_base > data_buf.size() ||
+            ev.ext[1] > data_buf.size() - (ev.ext[0] - host_base))
+          die("EVFILT_MACHPORT data_out pointer out of range at rip 0x%llx", (unsigned long long)pc);
+        const size_t off = static_cast<size_t>(ev.ext[0] - host_base);
+        const size_t len = static_cast<size_t>(ev.ext[1]);
+        if (len >= 4) {
+          uint32_t msgh_bits = 0;
+          memcpy(&msgh_bits, data_buf.data() + off, sizeof msgh_bits);
+          if (msgh_bits & MACH_MSGH_BITS_COMPLEX)
+            die("unsupported complex EVFILT_MACHPORT message at rip 0x%llx", (unsigned long long)pc);
+        }
+        if (len && !write_guest_mem(a5 + off, data_buf.data() + off, len)) {
+          err = EFAULT;
+          break;
+        }
+        if (len >= sizeof(mach_msg_header_t)) {
+          mach_port_name_t reply_port = MACH_PORT_NULL;
+          memcpy(&reply_port, data_buf.data() + off + 8, sizeof reply_port);
+          guest_mach_give_port(__atomic_load_n(&g_mach, __ATOMIC_ACQUIRE), reply_port);
+        }
+        ev.ext[0] = a5 + off;
+        translated_any = true;
+      }
+      if (err) break;
+      if (data_used && !translated_any)
         die("unsupported kevent_qos data_out payload (size=%zu avail_io=%zu) at rip 0x%llx",
             data_buf.size(), avail_io, (unsigned long long)pc);
       if (data_avail_g) {

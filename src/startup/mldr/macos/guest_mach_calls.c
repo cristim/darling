@@ -116,6 +116,11 @@ void guest_mach_forget_thread(struct gmc *g, mach_port_name_t name)
 	pthread_mutex_unlock(&g->mu);
 }
 
+void guest_mach_give_port(struct gmc *g, mach_port_name_t name)
+{
+	if (g) gmc_give(g, name, GMC_PORT);
+}
+
 void gmc_give(struct gmc *g, mach_port_name_t name, enum gmc_kind kind)
 {
 	if (name == MACH_PORT_NULL || name == MACH_PORT_DEAD) return;
