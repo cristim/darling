@@ -231,8 +231,13 @@ static struct MenuWindow* createMenuWindow(CGRect frame, CGWindowLevel level)
 		}
 		error = CGSSetWindowLevel(connection, win->window, level);
 		if (error == kCGErrorSuccess)
-			error = _CGSWindowSetStyle(connection, win->window,
-				kCGSWindowStyleUnmanaged | kCGSWindowStyleBorderless | kCGSWindowStyleNoFocus | kCGSWindowStyleUtility);
+		{
+			uint32_t style = kCGSWindowStyleBorderless | kCGSWindowStyleNoFocus | kCGSWindowStyleUtility;
+
+			if (level == kCGPopUpMenuWindowLevel)
+				style |= kCGSWindowStyleUnmanaged;
+			error = _CGSWindowSetStyle(connection, win->window, style);
+		}
 		if (error == kCGErrorSuccess)
 			error = CGSSetWindowTitle(connection, win->window, CFSTR(""));
 		if (error != kCGErrorSuccess)

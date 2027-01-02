@@ -273,7 +273,8 @@ void glEnd(void) { g_state.cglCalls++; }
 static void menuDismissed(CGSWindow* w, const CGSToplevelEvent* e, void* i) { (void) w; (void) e; (void) i; }
 """ + slice_code + r"""
 int main(void) {
-	const uint32_t expectedStyle = kCGSWindowStyleUnmanaged | kCGSWindowStyleBorderless | kCGSWindowStyleNoFocus | kCGSWindowStyleUtility;
+	const uint32_t expectedBarStyle = kCGSWindowStyleBorderless | kCGSWindowStyleNoFocus | kCGSWindowStyleUtility;
+	const uint32_t expectedPopupStyle = kCGSWindowStyleUnmanaged | expectedBarStyle;
 	CGRect frame = CGRectMake(24, 32, 120, 48);
 
 	resetState(); g_state.hostOffset = CGPointMake(10, 20);
@@ -283,7 +284,7 @@ int main(void) {
 		CHECK(CGRectEqualToRect(win->frame, frame));
 		CHECK(g_state.regionCalls == 1 && g_state.regionReleases == 1 && CGRectEqualToRect(g_state.lastRegionRect, CGRectMake(34, 52, 120, 48)));
 		CHECK(g_state.newWindowCalls == 1 && g_state.setLevelCalls == 1 && g_state.lastLevel == kCGPopUpMenuWindowLevel);
-		CHECK(g_state.setStyleCalls == 1 && g_state.lastStyle == expectedStyle);
+		CHECK(g_state.setStyleCalls == 1 && g_state.lastStyle == expectedPopupStyle);
 		CHECK(g_state.setLevelSeq < g_state.orderInSeq && g_state.setStyleSeq < g_state.orderInSeq);
 		CHECK(g_state.titleCalls == 1 && g_state.orderInCalls == 1 && g_state.cglCalls == 0);
 		CHECK(win->gl == NULL && win->glWindow == NULL && win->bitmap != NULL && win->pixels != NULL);
@@ -324,10 +325,14 @@ int main(void) {
 	win = createMenuWindow(CGRectMake(0, 0, 640.2, 21.4), kCGMainMenuWindowLevel);
 	CHECK(win != NULL);
 	if (win) {
-		CHECK(g_state.lastLevel == kCGMainMenuWindowLevel && g_state.lastStyle == expectedStyle);
+		CHECK(g_state.lastLevel == kCGMainMenuWindowLevel && g_state.lastStyle == expectedBarStyle);
 		CHECK(CGRectEqualToRect(g_state.lastRegionRect, CGRectMake(0, 0, 641, 22)));
 		destroyMenuWindow(win);
 	}
+	resetState();
+	win = createMenuWindow(frame, kCGPopUpMenuWindowLevel + 1);
+	CHECK(win != NULL && g_state.lastStyle == expectedBarStyle);
+	if (win) destroyMenuWindow(win);
 	if (g_failures) { fprintf(stderr, "FAIL (%d failures)\n", g_failures); return 1; }
 	printf("PASS\n");
 	return 0;
