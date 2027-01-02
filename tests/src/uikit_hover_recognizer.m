@@ -101,24 +101,30 @@ static void sendPointer(UIWindow *window, NSInteger phase, CGPoint location)
 	[rec.hoverStates removeAllObjects];
 	hover.enabled = NO;
 	EQUAL(rec.hoverStates.count, 1);
-	EQUAL([rec.hoverStates[0] integerValue], UIGestureRecognizerStateCancelled);
+	if (rec.hoverStates.count > 0)
+		EQUAL([rec.hoverStates[0] integerValue], UIGestureRecognizerStateCancelled);
 	hover.enabled = YES;
 	[rec.hoverStates removeAllObjects];
 	sendPointer(_window, PointerPhaseMoved, CGPointMake(125, 100));
 	EQUAL(hover.state, UIGestureRecognizerStateBegan);
 	EQUAL(rec.hoverStates.count, 1);
-	EQUAL([rec.hoverStates[0] integerValue], UIGestureRecognizerStateBegan);
+	if (rec.hoverStates.count > 0)
+		EQUAL([rec.hoverStates[0] integerValue], UIGestureRecognizerStateBegan);
 
 	/* 4. Removing a hovered UIHoverGestureRecognizer prunes hovering so no spurious Ended fires later. */
 	[rec.hoverStates removeAllObjects];
 	[target removeGestureRecognizer:hover];
 	EQUAL(rec.hoverStates.count, 1);
-	EQUAL([rec.hoverStates[0] integerValue], UIGestureRecognizerStateCancelled);
+	if (rec.hoverStates.count > 0)
+		EQUAL([rec.hoverStates[0] integerValue], UIGestureRecognizerStateCancelled);
 	[rec.hoverStates removeAllObjects];
 	sendPointer(_window, PointerPhaseMoved, CGPointMake(10, 10));
 	EQUAL(rec.hoverStates.count, 0);
 
-	printf(failures ? "%d FAILED\n" : "ALL PASSED\n", failures);
+	if (failures)
+		printf("%d FAILED\n", failures);
+	else
+		printf("ALL PASSED\n");
 	fflush(stdout);
 	_exit(failures != 0);
 }
