@@ -115,6 +115,7 @@ static inline const struct guest_bsd_ctl *guest_bsd_ctls(unsigned *n)
 		{ "hw.physicalcpu", 0, 0, GB_HOST32, "hw.physicalcpu", 0 },
 		{ "hw.physicalcpu_max", 0, 0, GB_HOST32, "hw.physicalcpu_max", 0 },
 		{ "hw.memsize", 6, 24, GB_HOST64, "hw.memsize", 0 },
+		{ "hw.ephemeral_storage", 0, 0, GB_U32, 0, 0 },
 	};
 	*n = sizeof t / sizeof *t;
 	return t;
@@ -173,6 +174,9 @@ static inline int guest_bsd_lookup_name(struct guest_bsd *b, uint64_t name_g, ui
 		}
 	/* asked to see whether the process is translated; a Mac that is not says it has no such name */
 	if (!strcmp(name, "sysctl.proc_translated"))
+		return ENOENT;
+	/* not reported on a guest without OS variant metadata */
+	if (!strcmp(name, "kern.osvariant_status"))
 		return ENOENT;
 	b->gs->die_fn("unsupported guest sysctl name %s", name);
 	return ENOSYS;
@@ -342,6 +346,7 @@ static inline bool guest_bsd_call(struct guest_bsd *b, uint64_t nr, const uint64
 		*err = EINVAL;
 		break;
 	case 381: /* mac_syscall: sandbox and other policies */
+	case 483: /* csrctl: no SIP policy on a guest */
 		*err = ENOSYS;
 		break;
 	case 333: /* pthread_canceled: nothing is pending */
