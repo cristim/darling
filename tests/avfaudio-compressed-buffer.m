@@ -143,6 +143,27 @@ static void testCBRFormat(void)
 	CHECK(buf.audioBufferList->mBuffers[0].mDataByteSize == 128);
 	CHECK(buf.mutableAudioBufferList->mBuffers[0].mDataByteSize == 128);
 
+	// Setting byteLength updates packetCount and AudioBufferList sizes for CBR.
+	buf.byteLength = 30;
+	CHECK(buf.byteLength == 30);
+	CHECK(buf.packetCount == 15);
+	CHECK(buf.audioBufferList->mBuffers[0].mDataByteSize == 30);
+	CHECK(buf.mutableAudioBufferList->mBuffers[0].mDataByteSize == 30);
+
+	buf.byteLength = 0;
+	CHECK(buf.byteLength == 0);
+	CHECK(buf.packetCount == 0);
+
+	// CBR buffer with maximumPacketSize > mBytesPerPacket clamps packetCount on setByteLength:.
+	AVAudioCompressedBuffer *wideCbr = [[[AVAudioCompressedBuffer alloc]
+		initWithFormat:ulaw packetCapacity:10 maximumPacketSize:4] autorelease];
+	CHECK(wideCbr != nil);
+	CHECK(wideCbr.packetDescriptions == NULL);
+	CHECK(wideCbr.byteCapacity == 40);
+	wideCbr.byteLength = 40;
+	CHECK(wideCbr.byteLength == 40);
+	CHECK(wideCbr.packetCount == 10);
+
 	AVAudioFormat *alaw = makeCBRFormat(kAudioFormatALaw, 8000.0, 2, 2);
 	AVAudioCompressedBuffer *alawBuf = [[[AVAudioCompressedBuffer alloc]
 		initWithFormat:alaw packetCapacity:16] autorelease];
@@ -175,9 +196,24 @@ static void testInvalidInputs(void)
 	CHECK([[[AVAudioCompressedBuffer alloc] initWithFormat:aac packetCapacity:0 maximumPacketSize:64] autorelease] == nil);
 	CHECK([[[AVAudioCompressedBuffer alloc] initWithFormat:ulaw packetCapacity:0] autorelease] == nil);
 
-	// Overflow packetCapacity * maximumPacketSize > UINT32_MAX
+	// Format with mFormatID == 0 rejected
+	AudioStreamBasicDescription zeroFmt;
+	memset(&zeroFmt, 0, sizeof(zeroFmt));
+	zeroFmt.mSampleRate = 44100.0;
+	zeroFmt.mChannelsPerFrame = 2;
+	zeroFmt.mBytesPerPacket = 2;
+	zeroFmt.mFramesPerPacket = 1;
+	AVAudioFormat *zeroIdFormat = [[[AVAudioFormat alloc] initWithStreamDescription:&zeroFmt] autorelease];
+	CHECK(zeroIdFormat != nil);
+	CHECK([[[AVAudioCompressedBuffer alloc] initWithFormat:zeroIdFormat packetCapacity:8 maximumPacketSize:64] autorelease] == nil);
+	CHECK([[[AVAudioCompressedBuffer alloc] initWithFormat:zeroIdFormat packetCapacity:8] autorelease] == nil);
+
+	// CBR with maximumPacketSize < mBytesPerPacket rejected
+	CHECK([[[AVAudioCompressedBuffer alloc] initWithFormat:ulaw packetCapacity:8 maximumPacketSize:1] autorelease] == nil);
+
+	// Overflow packetCapacity * maximumPacketSize > UINT32_MAX (both 32-bit and 64-bit)
 	CHECK([[[AVAudioCompressedBuffer alloc] initWithFormat:aac packetCapacity:0x400000 maximumPacketSize:1024] autorelease] == nil);
-	CHECK([[[AVAudioCompressedBuffer alloc] initWithFormat:aac packetCapacity:2 maximumPacketSize:NSIntegerMax] autorelease] == nil);
+	CHECK([[[AVAudioCompressedBuffer alloc] initWithFormat:aac packetCapacity:3 maximumPacketSize:NSIntegerMax] autorelease] == nil);
 }
 
 static void testCopying(void)
@@ -245,6 +281,17 @@ static void testCopying(void)
 
 	((uint8_t *)cbr.data)[0] = 0x11;
 	CHECK(((uint8_t *)cbrCopy.data)[0] == 0x5A);
+
+	// Empty-buffer copy (byteLength == 0, packetCount == 0)
+	AVAudioCompressedBuffer *emptyVbr = [[[AVAudioCompressedBuffer alloc]
+		initWithFormat:aac packetCapacity:4 maximumPacketSize:128] autorelease];
+	CHECK(emptyVbr != nil);
+	AVAudioCompressedBuffer *emptyVbrCopy = [[emptyVbr copy] autorelease];
+	CHECK(emptyVbrCopy != nil && emptyVbrCopy != emptyVbr);
+	CHECK(emptyVbrCopy.byteLength == 0 && emptyVbrCopy.packetCount == 0);
+	CHECK(emptyVbrCopy.audioBufferList->mBuffers[0].mDataByteSize == 0);
+	CHECK(emptyVbrCopy.data != NULL && emptyVbrCopy.data != emptyVbr.data);
+	CHECK(emptyVbrCopy.packetDescriptions != NULL && emptyVbrCopy.packetDescriptions != emptyVbr.packetDescriptions);
 }
 
 int main(void)

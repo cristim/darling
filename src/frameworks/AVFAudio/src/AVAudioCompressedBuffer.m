@@ -37,8 +37,8 @@ static BOOL formatUsesPacketDescriptions(const AudioStreamBasicDescription *asbd
 {
 	const AudioStreamBasicDescription *asbd = format.streamDescription;
 
-	if (!asbd || asbd->mFormatID == kAudioFormatLinearPCM ||
-		packetCapacity == 0 || maximumPacketSize <= 0 ||
+	if (!asbd || asbd->mFormatID == 0 || asbd->mFormatID == kAudioFormatLinearPCM ||
+		asbd->mChannelsPerFrame == 0 || packetCapacity == 0 || maximumPacketSize <= 0 ||
 		(uint64_t)packetCapacity > UINT32_MAX / (uint64_t)maximumPacketSize)
 	{
 		[self release];
@@ -46,6 +46,11 @@ static BOOL formatUsesPacketDescriptions(const AudioStreamBasicDescription *asbd
 	}
 
 	const BOOL needsDescriptions = formatUsesPacketDescriptions(asbd);
+	if (!needsDescriptions && (uint64_t)maximumPacketSize < asbd->mBytesPerPacket)
+	{
+		[self release];
+		return nil;
+	}
 	if (needsDescriptions && (size_t)packetCapacity > SIZE_MAX / sizeof(AudioStreamPacketDescription))
 	{
 		[self release];
@@ -91,7 +96,8 @@ static BOOL formatUsesPacketDescriptions(const AudioStreamBasicDescription *asbd
 {
 	const AudioStreamBasicDescription *asbd = format.streamDescription;
 
-	if (!asbd || asbd->mFormatID == kAudioFormatLinearPCM || formatUsesPacketDescriptions(asbd))
+	if (!asbd || asbd->mFormatID == 0 || asbd->mFormatID == kAudioFormatLinearPCM ||
+		asbd->mChannelsPerFrame == 0 || formatUsesPacketDescriptions(asbd))
 	{
 		[self release];
 		return nil;
@@ -172,6 +178,15 @@ static BOOL formatUsesPacketDescriptions(const AudioStreamBasicDescription *asbd
 		_audioBufferList->mBuffers[0].mDataByteSize = _byteLength;
 	if (_mutableAudioBufferList && _mutableAudioBufferList->mNumberBuffers > 0)
 		_mutableAudioBufferList->mBuffers[0].mDataByteSize = _byteLength;
+
+	const AudioStreamBasicDescription *asbd = _format.streamDescription;
+	if (asbd && !formatUsesPacketDescriptions(asbd))
+	{
+		AVAudioPacketCount count = _byteLength / asbd->mBytesPerPacket;
+		if (count > _packetCapacity)
+			count = _packetCapacity;
+		_packetCount = count;
+	}
 }
 
 - (AudioStreamPacketDescription *)packetDescriptions
