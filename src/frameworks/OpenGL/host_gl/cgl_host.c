@@ -9,6 +9,7 @@
 static pthread_mutex_t g_dh_lock = PTHREAD_MUTEX_INITIALIZER;
 static uint32_t g_dh_conn;
 static uint32_t g_dh_refs;
+static _Atomic uint64_t g_next_share_group = 1;
 static __thread CGLContextObj g_tls_ctx;
 
 CGLContextObj dh_gl_ctx_current(void) { return g_tls_ctx; }
@@ -51,7 +52,7 @@ static void release_dh_conn(void)
 	if (drop) (void)dh_disconnect(drop);
 }
 
-int dh_gl_pixel_bytes(GLenum fmt, GLenum type, uint32_t w, uint32_t h, uint32_t d, uint32_t align, uint64_t *out)
+int dh_gl_pixel_row_info(GLenum fmt, GLenum type, uint32_t w, uint32_t align, uint64_t *raw_out, uint64_t *stride_out)
 {
 	uint32_t comp = 0, bpp = 0;
 	switch (fmt) {
@@ -72,10 +73,20 @@ int dh_gl_pixel_bytes(GLenum fmt, GLenum type, uint32_t w, uint32_t h, uint32_t 
 	if (!align || (align & (align - 1u)) || align > 8u) return 0;
 	uint64_t raw = (uint64_t)w * bpp;
 	uint64_t row = (raw + (align - 1u)) & ~(uint64_t)(align - 1u);
-	if (h && row > UINT64_MAX / h) return 0;
-	uint64_t slice = row * h;
-	if (d && slice > UINT64_MAX / d) return 0;
-	*out = slice * d;
+	*raw_out = raw; *stride_out = row;
+	return 1;
+}
+
+int dh_gl_pixel_bytes(GLenum fmt, GLenum type, uint32_t w, uint32_t h, uint32_t d, uint32_t align, uint64_t *out)
+{
+	uint64_t raw = 0, row = 0;
+	if (!dh_gl_pixel_row_info(fmt, type, w, align, &raw, &row)) return 0;
+	if (!w || !h || !d) { *out = 0; return 1; }
+	uint64_t rows = (uint64_t)(d - 1u) * h + (h - 1u);
+	if (rows && row > UINT64_MAX / rows) return 0;
+	uint64_t prefix = rows * row;
+	if (raw > UINT64_MAX - prefix) return 0;
+	*out = prefix + raw;
 	return 1;
 }
 
@@ -102,15 +113,16 @@ int dh_gl_cmd_sync(CGLContextObj ctx, void *reply, uint32_t reply_cap, uint32_t 
 int dh_gl_cmd_append(CGLContextObj ctx, uint16_t op, const void *payload, uint32_t plen)
 {
 	if (!ctx) return -1;
-	if (plen > DH_GL_CMD_DEFAULT - (uint32_t)sizeof(dh_gl_cmd_hdr) - 4u) { dh_gl_set_err(ctx, GL_OUT_OF_MEMORY); return -1; }
+	uint32_t cmax = ctx->cmd_max ? ctx->cmd_max : DH_GL_CMD_DEFAULT;
+	if (plen > cmax - (uint32_t)sizeof(dh_gl_cmd_hdr) - 4u) { dh_gl_set_err(ctx, GL_OUT_OF_MEMORY); return -1; }
 	uint32_t pad = (plen + 3u) & ~3u;
 	uint32_t total = (uint32_t)sizeof(dh_gl_cmd_hdr) + pad;
 	if (total > ctx->cmd_cap - ctx->cmd_len) {
 		if (dh_gl_cmd_flush(ctx) != 0) return -1;
 		if (total > ctx->cmd_cap) {
 			uint32_t ncap = ctx->cmd_cap ? ctx->cmd_cap : DH_GL_STAGE_INITIAL;
-			while (ncap < total && ncap < DH_GL_CMD_DEFAULT)
-				ncap = ncap > DH_GL_CMD_DEFAULT / 2u ? DH_GL_CMD_DEFAULT : ncap * 2u;
+			while (ncap < total && ncap < cmax)
+				ncap = ncap > cmax / 2u ? cmax : ncap * 2u;
 			if (ncap < total) { dh_gl_set_err(ctx, GL_OUT_OF_MEMORY); return -1; }
 			uint8_t *nb = realloc(ctx->cmd_buf, ncap);
 			if (!nb) { dh_gl_set_err(ctx, GL_OUT_OF_MEMORY); return -1; }
@@ -147,15 +159,18 @@ CGLError CGLChoosePixelFormat(const CGLPixelFormatAttribute *attrs, CGLPixelForm
 		for (size_t i = 0; attrs[i] != 0; i++) {
 			CGLPixelFormatAttribute a = attrs[i];
 			uint32_t v = 0;
-			if (pfa_has_value(a)) { if (attrs[i + 1] == 0 && a != kCGLPFADepthSize && a != kCGLPFAStencilSize && a != kCGLPFAAlphaSize) return free(pf), kCGLBadAttribute; v = attrs[++i]; }
+			if (pfa_has_value(a)) {
+				v = attrs[++i];
+				if (a == kCGLPFAOpenGLProfile && v == 0) { free(pf); return kCGLBadAttribute; }
+			}
 			switch (a) {
 			case kCGLPFADoubleBuffer: pf->double_buf = 1; break;
 			case kCGLPFAOffScreen: pf->offscreen = 1; break;
-			case kCGLPFAColorSize: pf->color_bits = v ? v : 32; break;
+			case kCGLPFAColorSize: pf->color_bits = (v == 0 || v > 24u) ? 32u : 24u; break;
 			case kCGLPFAAlphaSize: pf->alpha_bits = v; break;
-			case kCGLPFADepthSize: pf->depth_bits = v; break;
-			case kCGLPFAStencilSize: pf->stencil_bits = v; break;
-			case kCGLPFASamples: pf->samples = v; break;
+			case kCGLPFADepthSize: pf->depth_bits = v == 0 ? 0u : (v <= 16u ? 16u : 24u); break;
+			case kCGLPFAStencilSize: pf->stencil_bits = v ? 8u : 0u; break;
+			case kCGLPFASamples: pf->samples = v > 1u ? 1u : v; break;
 			case kCGLPFAOpenGLProfile:
 				if (v == kCGLOGLPVersion_3_2_Core) pf->profile = DH_GL_PROFILE_CORE32;
 				else if (v == kCGLOGLPVersion_GL4_Core) pf->profile = DH_GL_PROFILE_CORE41;
@@ -203,9 +218,9 @@ CGLError CGLDescribePixelFormat(CGLPixelFormatObj pf, GLint screen, CGLPixelForm
 static int init_ctx_buffers(CGLContextObj ctx)
 {
 	ctx->cmd_buf = malloc(DH_GL_STAGE_INITIAL);
-	ctx->reply_buf = malloc(65536u);
-	if (!ctx->cmd_buf || !ctx->reply_buf) return -1;
-	ctx->cmd_cap = DH_GL_STAGE_INITIAL; ctx->reply_cap = 65536u;
+	if (!ctx->cmd_buf) return -1;
+	ctx->cmd_cap = DH_GL_STAGE_INITIAL;
+	ctx->cmd_max = DH_GL_CLIENT_CMD_MAX;
 	return 0;
 }
 
@@ -220,13 +235,14 @@ CGLError CGLCreateContext(CGLPixelFormatObj pf, CGLContextObj share, CGLContextO
 	atomic_init(&ctx->refs, 1);
 	ctx->pf = CGLRetainPixelFormat(pf);
 	ctx->share = share ? CGLRetainContext(share) : NULL;
+	ctx->share_group = share ? share->share_group : atomic_fetch_add(&g_next_share_group, 1);
 	ctx->profile = pf->profile; ctx->width = 256; ctx->height = 256;
 	ctx->pack_align = 4; ctx->unpack_align = 4; ctx->swap_interval = 1; ctx->surface_opacity = 1;
 	if (init_ctx_buffers(ctx) != 0) { CGLReleaseContext(ctx); return kCGLBadAlloc; }
 	ctx->dh_conn = acquire_dh_conn();
 	if (!ctx->dh_conn) { CGLReleaseContext(ctx); return kCGLBadConnection; }
 	ctx->owns_dh_conn = 1;
-	dh_gl_desc d = { ctx->width, ctx->height, ctx->profile, pf->color_bits, pf->depth_bits, pf->stencil_bits, pf->samples, share ? share->dh_ctx : 0, 0, 0 };
+	dh_gl_desc d = { ctx->width, ctx->height, ctx->profile, pf->color_bits, pf->depth_bits, pf->stencil_bits, pf->samples, share ? share->dh_ctx : 0, ctx->cmd_max, 0 };
 	if (dh_gl_create(ctx->dh_conn, &d, &ctx->dh_ctx) != DH_OK || !ctx->dh_ctx) { CGLReleaseContext(ctx); return kCGLBadContext; }
 	*out = ctx;
 	return kCGLNoError;
@@ -239,11 +255,12 @@ void CGLReleaseContext(CGLContextObj ctx)
 {
 	if (!ctx || atomic_fetch_sub(&ctx->refs, 1) != 1) return;
 	if (g_tls_ctx == ctx) g_tls_ctx = NULL;
+	if (ctx->window) { dh_cgl_window_release(ctx->window); ctx->window = NULL; }
 	if (ctx->dh_ctx && ctx->dh_conn) (void)dh_gl_destroy(ctx->dh_conn, ctx->dh_ctx);
 	if (ctx->owns_dh_conn) release_dh_conn();
 	if (ctx->share) CGLReleaseContext(ctx->share);
 	if (ctx->pf) CGLReleasePixelFormat(ctx->pf);
-	free(ctx->cmd_buf); free(ctx->reply_buf); free(ctx->swap_buf);
+	free(ctx->cmd_buf); free(ctx->swap_buf);
 	free(ctx->str_vendor); free(ctx->str_renderer); free(ctx->str_version); free(ctx->str_glsl); free(ctx->str_ext);
 	pthread_mutex_destroy(&ctx->lock);
 	free(ctx);
