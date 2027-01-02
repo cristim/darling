@@ -40,21 +40,55 @@ if (HAVE_PIPEWIRE_AUDIO)
     )
 endif ()
 
+# Third backend: the host's audio through libdarlinghost (darlinghost/). It replaces pulse/ and is off by default.
+# A plain option: a CMake mode that builds CoreAudio on its own sets it the same way (-DHAVE_DARLINGHOST_AUDIO=ON).
+option(HAVE_DARLINGHOST_AUDIO "Build CoreAudio over libdarlinghost instead of PulseAudio" OFF)
+
+set(coreaudio_fw_sources ${coreaudio_sources})
+set(coreaudio_fw_dependencies system cxx CoreFoundation Foundation pulse)
+if (HAVE_DARLINGHOST_AUDIO)
+    if (HAVE_PIPEWIRE_AUDIO)
+        message(FATAL_ERROR "HAVE_DARLINGHOST_AUDIO and HAVE_PIPEWIRE_AUDIO are exclusive")
+    endif ()
+    if (DARLING_PPC)
+        message(FATAL_ERROR "HAVE_DARLINGHOST_AUDIO and DARLING_PPC are exclusive: the ppc slice would keep the pulse backend")
+    endif ()
+    # Left out while it is on, until the A3 work: pulse, the block and tap sources (Foundation and libobjc), the Linux-only
+    # ProgramIdentity. So Foundation is no dependency either.
+    list(FILTER coreaudio_fw_sources EXCLUDE REGEX "^pulse/|AudioObjectListenerBlocks|AudioHardwareTapping|CATapDescription|ProgramIdentity")
+    list(REMOVE_ITEM coreaudio_fw_dependencies pulse Foundation)
+    file(GLOB coreaudio_dh_sources CONFIGURE_DEPENDS RELATIVE ${CMAKE_CURRENT_SOURCE_DIR} darlinghost/*.cpp)
+    list(APPEND coreaudio_fw_sources ${coreaudio_dh_sources})
+endif ()
+
 add_framework(CoreAudio
 	FAT
     CURRENT_VERSION
     VERSION "A"
 
     SOURCES
-        ${coreaudio_sources}
+        ${coreaudio_fw_sources}
 
     DEPENDENCIES
-        system
-        cxx
-        CoreFoundation
-        Foundation
-        pulse
+        ${coreaudio_fw_dependencies}
 )
+
+if (HAVE_DARLINGHOST_AUDIO)
+    target_compile_definitions(CoreAudio PRIVATE HAVE_DARLINGHOST_AUDIO=1)
+    # libdarlinghost is a guest library, built from src/desktop-integration/darlinghost/client (tools/build_client.sh). No CMake rule
+    # builds it yet: DARLINGHOST_LIBRARY names the built dylib, which keeps its install name /usr/lib/libdarlinghost.dylib.
+    set(DARLINGHOST_LIBRARY "" CACHE FILEPATH "libdarlinghost.dylib for CoreAudio, with HAVE_DARLINGHOST_AUDIO")
+    if (NOT DARLINGHOST_LIBRARY)
+        message(FATAL_ERROR "HAVE_DARLINGHOST_AUDIO needs DARLINGHOST_LIBRARY, the built libdarlinghost.dylib")
+    endif ()
+    if (NOT TARGET darlinghost)
+        add_library(darlinghost SHARED IMPORTED GLOBAL)
+        set_target_properties(darlinghost PROPERTIES IMPORTED_LOCATION "${DARLINGHOST_LIBRARY}"
+            IMPORTED_SONAME "/usr/lib/libdarlinghost.dylib"
+            INTERFACE_INCLUDE_DIRECTORIES "${CMAKE_CURRENT_SOURCE_DIR}/../../desktop-integration/darlinghost/include")
+    endif ()
+    target_link_libraries(CoreAudio PRIVATE darlinghost)
+endif ()
 
 if (HAVE_PIPEWIRE_AUDIO)
     # The PipeWire backend is internal to CoreAudio, so its symbols are not exported.
