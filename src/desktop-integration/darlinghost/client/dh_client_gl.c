@@ -50,8 +50,10 @@ int32_t dh_gl_create(uint32_t conn, const dh_gl_desc *d, uint32_t *ctx)
 
 	gl_client *gc = calloc(1, sizeof *gc);
 	if (!gc || !rb->handle || !rb->cmd_bytes || !rb->reply_bytes || !rb->fb_bytes ||
+	    !rb->width || !rb->height || rb->width > DH_GL_MAX_DIM || rb->height > DH_GL_MAX_DIM ||
+	    (uint64_t)rb->width * rb->height * 4u > rb->fb_bytes ||
 	    !MACH_PORT_VALID(cmd_e) || !MACH_PORT_VALID(rep_e) || !MACH_PORT_VALID(fb_e)) {
-		st = gc ? DH_E_PROVIDER : DH_E_PROVIDER;
+		st = DH_E_PROVIDER;
 		goto fail;
 	}
 	pthread_mutex_init(&gc->mu, NULL);
@@ -69,6 +71,8 @@ int32_t dh_gl_create(uint32_t conn, const dh_gl_desc *d, uint32_t *ctx)
 	dh_cregion_release(fb_e); fb_e = MACH_PORT_NULL;
 
 	uint32_t handle = rb->handle;
+	dh_cchan *dup = dh_cchan_enter(conn, handle, DH_CK_GL);
+	if (dup) { dh_cchan_leave(dup); gl_client_free(gc); return DH_E_PROVIDER; }
 	st = dh_cchan_add(conn, handle, DH_CK_GL, NULL, 0, NULL, NULL, gc, gl_client_free);
 	if (st != DH_OK) {
 		(void)gl_close_msg(conn, handle);
@@ -102,7 +106,9 @@ int32_t dh_gl_resize(uint32_t conn, uint32_t ctx, uint32_t width, uint32_t heigh
 		const dh_gl_resize_reply_body *rb = dh_reply_body(&m, DH_GL_RESIZE_PORTS);
 		mach_port_t fb_e = dh_reply_port(&m, 0);
 		uint64_t new_addr = 0;
-		if (!MACH_PORT_VALID(fb_e) || !rb->fb_bytes) {
+		if (!MACH_PORT_VALID(fb_e) || !rb->fb_bytes || !rb->width || !rb->height ||
+		    rb->width > DH_GL_MAX_DIM || rb->height > DH_GL_MAX_DIM ||
+		    (uint64_t)rb->width * rb->height * 4u > rb->fb_bytes) {
 			st = DH_E_PROVIDER;
 		} else {
 			st = dh_cregion_map(fb_e, rb->fb_bytes, DH_MAP_READ, &new_addr);
@@ -179,11 +185,15 @@ int32_t dh_gl_swap(uint32_t conn, uint32_t ctx, void *pixels, uint32_t buf_bytes
 		if (st == DH_OK) {
 			const uint32_t *rb = dh_reply_body(&m, 0);
 			uint32_t w = rb[1], h = rb[2];
-			uint64_t got = (uint64_t)w * (uint64_t)h * 4u;
-			if (out_w) *out_w = w;
-			if (out_h) *out_h = h;
-			if (got > buf_bytes || got > gc->fb_bytes) st = DH_E_TOO_BIG;
-			else if (got) memcpy(pixels, (const void *)(uintptr_t)gc->fb_addr, (size_t)got);
+			if (!w || !h || w > DH_GL_MAX_DIM || h > DH_GL_MAX_DIM) {
+				st = DH_E_PROVIDER;
+			} else {
+				uint64_t got = (uint64_t)w * (uint64_t)h * 4u;
+				if (out_w) *out_w = w;
+				if (out_h) *out_h = h;
+				if (got > buf_bytes || got > gc->fb_bytes) st = DH_E_TOO_BIG;
+				else memcpy(pixels, (const void *)(uintptr_t)gc->fb_addr, (size_t)got);
+			}
 		}
 	}
 	pthread_mutex_unlock(&gc->mu);

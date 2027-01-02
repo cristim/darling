@@ -86,17 +86,42 @@ int32_t dh_gl_host_init(dh_gl_ctx *ctx, CGLContextObj share)
 int32_t dh_gl_host_resize(dh_gl_ctx *ctx, uint32_t w, uint32_t h)
 {
 	if (!ctx->cgl || CGLSetCurrentContext(ctx->cgl) != kCGLNoError) return DH_E_PROVIDER;
-	glBindRenderbuffer(GL_RENDERBUFFER, ctx->color_rbo);
+	/* Build replacement RBOs and verify completeness before mutating ctx->fbo. */
+	GLuint new_col = 0, new_dep = 0, test_fbo = 0;
+	glGenFramebuffers(1, &test_fbo);
+	glGenRenderbuffers(1, &new_col);
+	glBindFramebuffer(GL_FRAMEBUFFER, test_fbo);
+	glBindRenderbuffer(GL_RENDERBUFFER, new_col);
 	glRenderbufferStorage(GL_RENDERBUFFER, GL_RGBA8, (GLsizei)w, (GLsizei)h);
-	if (ctx->depth_rbo) {
-		glBindRenderbuffer(GL_RENDERBUFFER, ctx->depth_rbo);
+	glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_RENDERBUFFER, new_col);
+	if (ctx->depth_bits || ctx->stencil_bits) {
+		glGenRenderbuffers(1, &new_dep);
+		glBindRenderbuffer(GL_RENDERBUFFER, new_dep);
 		glRenderbufferStorage(GL_RENDERBUFFER, make_depth_fmt(ctx), (GLsizei)w, (GLsizei)h);
+		glFramebufferRenderbuffer(GL_FRAMEBUFFER, make_depth_attach(ctx), GL_RENDERBUFFER, new_dep);
 	}
+	GLenum st = glCheckFramebufferStatus(GL_FRAMEBUFFER);
+	glBindFramebuffer(GL_FRAMEBUFFER, ctx->fbo);
+	if (st != GL_FRAMEBUFFER_COMPLETE) {
+		glBindRenderbuffer(GL_RENDERBUFFER, ctx->bound_rbo);
+		glBindFramebuffer(GL_DRAW_FRAMEBUFFER, ctx->bound_draw_fbo ? ctx->bound_draw_fbo : ctx->fbo);
+		glBindFramebuffer(GL_READ_FRAMEBUFFER, ctx->bound_read_fbo ? ctx->bound_read_fbo : ctx->fbo);
+		glDeleteFramebuffers(1, &test_fbo);
+		if (new_dep) glDeleteRenderbuffers(1, &new_dep);
+		if (new_col) glDeleteRenderbuffers(1, &new_col);
+		return DH_E_PROVIDER;
+	}
+	glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_RENDERBUFFER, new_col);
+	if (new_dep) glFramebufferRenderbuffer(GL_FRAMEBUFFER, make_depth_attach(ctx), GL_RENDERBUFFER, new_dep);
+	GLuint old_col = ctx->color_rbo, old_dep = ctx->depth_rbo;
+	ctx->color_rbo = new_col;
+	ctx->depth_rbo = new_dep;
+	glDeleteFramebuffers(1, &test_fbo);
+	if (old_dep) glDeleteRenderbuffers(1, &old_dep);
+	if (old_col) glDeleteRenderbuffers(1, &old_col);
 	glBindRenderbuffer(GL_RENDERBUFFER, ctx->bound_rbo);
 	glBindFramebuffer(GL_DRAW_FRAMEBUFFER, ctx->bound_draw_fbo ? ctx->bound_draw_fbo : ctx->fbo);
 	glBindFramebuffer(GL_READ_FRAMEBUFFER, ctx->bound_read_fbo ? ctx->bound_read_fbo : ctx->fbo);
-	if (glCheckFramebufferStatus(GL_DRAW_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE && ctx->bound_draw_fbo == ctx->fbo)
-		return DH_E_PROVIDER;
 	return DH_OK;
 }
 
@@ -104,19 +129,30 @@ int32_t dh_gl_host_swap(dh_gl_ctx *ctx, uint8_t *out_topdown_bgra)
 {
 	if (!ctx->cgl || CGLSetCurrentContext(ctx->cgl) != kCGLNoError) return DH_E_PROVIDER;
 	size_t row = (size_t)ctx->width * 4u;
-	size_t bytes = row * (size_t)ctx->height;
-	uint8_t *tmp = malloc(bytes);
-	if (!tmp) return DH_E_PROVIDER;
+	uint8_t *row_buf = malloc(row);
+	if (!row_buf) return DH_E_PROVIDER;
+	while (glGetError() != GL_NO_ERROR) {}
 	GLint prev_pack = 4;
 	glGetIntegerv(GL_PACK_ALIGNMENT, &prev_pack);
 	glBindFramebuffer(GL_READ_FRAMEBUFFER, ctx->fbo);
 	glPixelStorei(GL_PACK_ALIGNMENT, 1);
-	glReadPixels(0, 0, (GLsizei)ctx->width, (GLsizei)ctx->height, GL_BGRA, GL_UNSIGNED_INT_8_8_8_8_REV, tmp);
+	glReadPixels(0, 0, (GLsizei)ctx->width, (GLsizei)ctx->height, GL_BGRA, GL_UNSIGNED_INT_8_8_8_8_REV, out_topdown_bgra);
+	GLenum err = glGetError();
 	glPixelStorei(GL_PACK_ALIGNMENT, prev_pack);
 	glBindFramebuffer(GL_READ_FRAMEBUFFER, ctx->bound_read_fbo ? ctx->bound_read_fbo : ctx->fbo);
-	for (uint32_t y = 0; y < ctx->height; y++)
-		memcpy(out_topdown_bgra + (size_t)y * row, tmp + (size_t)(ctx->height - 1u - y) * row, row);
-	free(tmp);
+	if (err != GL_NO_ERROR) {
+		memset(out_topdown_bgra, 0, row * (size_t)ctx->height);
+		free(row_buf);
+		return DH_E_PROVIDER;
+	}
+	for (uint32_t y = 0; y < ctx->height / 2u; y++) {
+		uint8_t *a = out_topdown_bgra + (size_t)y * row;
+		uint8_t *b = out_topdown_bgra + (size_t)(ctx->height - 1u - y) * row;
+		memcpy(row_buf, a, row);
+		memcpy(a, b, row);
+		memcpy(b, row_buf, row);
+	}
+	free(row_buf);
 	return DH_OK;
 }
 

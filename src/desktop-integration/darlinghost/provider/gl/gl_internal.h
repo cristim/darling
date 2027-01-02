@@ -63,16 +63,6 @@ static inline int gl_read_i32(const uint8_t *p, uint32_t end, uint32_t *off, int
 	return gl_read_bytes(p, end, off, out, 4);
 }
 
-static inline int gl_read_f32(const uint8_t *p, uint32_t end, uint32_t *off, float *out)
-{
-	return gl_read_bytes(p, end, off, out, 4);
-}
-
-static inline int gl_read_f64(const uint8_t *p, uint32_t end, uint32_t *off, double *out)
-{
-	return gl_read_bytes(p, end, off, out, 8);
-}
-
 static inline int gl_write_bytes(dh_gl_batch *b, const void *src, uint32_t n)
 {
 	if (n > b->reply_cap - b->reply_len) return 0;

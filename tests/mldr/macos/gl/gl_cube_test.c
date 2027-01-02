@@ -245,8 +245,63 @@ static void test_hostile(uint32_t conn)
 	CHECK(dh_gl_submit(conn, ctx, stp, sizeof stp, NULL, 0, NULL) == DH_E_INVAL, "undersized tex payload");
 	h = (dh_gl_cmd_hdr){ DH_GL_OP_READ_PIXELS, 0, 36 };
 	uint32_t rpx[7] = { 0, 0, 4, 4, GL_RGBA, GL_FLOAT, 64 };
+	uint8_t rep[512];
 	memcpy(stp, &h, 8); memcpy(stp + 8, rpx, 28);
-	CHECK(dh_gl_submit(conn, ctx, stp, 36, stp, 64, NULL) == DH_E_TOO_BIG, "undersized float readpixels");
+	CHECK(dh_gl_submit(conn, ctx, stp, 36, rep, 64, NULL) == DH_E_TOO_BIG, "undersized float readpixels");
+	/* reply_cap == need leaves no room for the 4-byte length prefix */
+	uint32_t rpx_exact[7] = { 0, 0, 4, 4, GL_RGBA, GL_UNSIGNED_BYTE, 64 };
+	memcpy(stp, &h, 8); memcpy(stp + 8, rpx_exact, 28);
+	CHECK(dh_gl_submit(conn, ctx, stp, 36, rep, 64, NULL) == DH_E_TOO_BIG, "readpixels missing len prefix");
+	/* invalid fmt/type rejected after glReadPixels error check */
+	uint32_t rpx_bad[7] = { 0, 0, 4, 4, GL_RED, GL_UNSIGNED_INT_24_8, 64 };
+	memcpy(stp, &h, 8); memcpy(stp + 8, rpx_bad, 28);
+	CHECK(dh_gl_submit(conn, ctx, stp, 36, rep, 128, NULL) == DH_E_INVAL, "invalid readpixels fmt/type");
+	/* PBO bind blocked */
+	uint32_t pbo[2] = { GL_PIXEL_PACK_BUFFER, 1 };
+	h = (dh_gl_cmd_hdr){ DH_GL_OP_BIND_BUFFER, 0, 16 }; memcpy(tp, &h, 8); memcpy(tp + 8, pbo, 8);
+	CHECK(dh_gl_submit(conn, ctx, tp, 16, NULL, 0, NULL) == DH_E_INVAL, "bind pixel pack buffer");
+	pbo[0] = GL_PIXEL_UNPACK_BUFFER; memcpy(tp + 8, pbo, 8);
+	CHECK(dh_gl_submit(conn, ctx, tp, 16, NULL, 0, NULL) == DH_E_INVAL, "bind pixel unpack buffer");
+	/* array pname rejected in GET_INTEGERV */
+	uint32_t gi[2] = { GL_COMPRESSED_TEXTURE_FORMATS, 1 };
+	h = (dh_gl_cmd_hdr){ DH_GL_OP_GET_INTEGERV, 0, 16 }; memcpy(tp, &h, 8); memcpy(tp + 8, gi, 8);
+	CHECK(dh_gl_submit(conn, ctx, tp, 16, rep, 64, NULL) == DH_E_INVAL, "getintegerv array pname");
+	/* GET_STRING(0) returns NULL safely with len=0 */
+	uint32_t gs = 0, rlen = 99;
+	h = (dh_gl_cmd_hdr){ DH_GL_OP_GET_STRING, 0, 12 }; memcpy(tp, &h, 8); memcpy(tp + 8, &gs, 4);
+	CHECK(dh_gl_submit(conn, ctx, tp, 12, rep, 64, &rlen) == DH_OK && rlen == 4, "get_string(0)");
+	/* unallocated Core32 buffer ID must not pass EBO check */
+	uint32_t bad_ebo[2] = { GL_ELEMENT_ARRAY_BUFFER, 99999 };
+	uint8_t mix[40];
+	h = (dh_gl_cmd_hdr){ DH_GL_OP_BIND_BUFFER, 0, 16 }; memcpy(mix, &h, 8); memcpy(mix + 8, bad_ebo, 8);
+	h = (dh_gl_cmd_hdr){ DH_GL_OP_DRAW_ELEMENTS, 0, 24 };
+	uint32_t de_bad[4] = { GL_TRIANGLES, 3, GL_UNSIGNED_SHORT, 0 };
+	memcpy(mix + 16, &h, 8); memcpy(mix + 24, de_bad, 16);
+	CHECK(dh_gl_submit(conn, ctx, mix, 40, NULL, 0, NULL) == DH_E_INVAL, "unallocated ebo drawelements");
+	/* VAO switch clears real EBO binding */
+	uint32_t gen2[1] = { 2 }, gen1[1] = { 1 }, ids[3] = { 0 };
+	h = (dh_gl_cmd_hdr){ DH_GL_OP_GEN_VAOS, 0, 12 }; memcpy(mix, &h, 8); memcpy(mix + 8, gen2, 4);
+	h = (dh_gl_cmd_hdr){ DH_GL_OP_GEN_BUFFERS, 0, 12 }; memcpy(mix + 12, &h, 8); memcpy(mix + 20, gen1, 4);
+	CHECK(dh_gl_submit(conn, ctx, mix, 24, ids, 12, &rlen) == DH_OK && rlen == 12, "gen vaos+ebo");
+	uint8_t vsw[64]; uint32_t vp = 0;
+	h = (dh_gl_cmd_hdr){ DH_GL_OP_BIND_VAO, 0, 12 }; memcpy(vsw + vp, &h, 8); memcpy(vsw + vp + 8, &ids[0], 4); vp += 12;
+	uint32_t eb_ok[2] = { GL_ELEMENT_ARRAY_BUFFER, ids[2] };
+	h = (dh_gl_cmd_hdr){ DH_GL_OP_BIND_BUFFER, 0, 16 }; memcpy(vsw + vp, &h, 8); memcpy(vsw + vp + 8, eb_ok, 8); vp += 16;
+	h = (dh_gl_cmd_hdr){ DH_GL_OP_BIND_VAO, 0, 12 }; memcpy(vsw + vp, &h, 8); memcpy(vsw + vp + 8, &ids[1], 4); vp += 12;
+	h = (dh_gl_cmd_hdr){ DH_GL_OP_DRAW_ELEMENTS, 0, 24 }; memcpy(vsw + vp, &h, 8); memcpy(vsw + vp + 8, de_bad, 16); vp += 24;
+	CHECK(dh_gl_submit(conn, ctx, vsw, vp, NULL, 0, NULL) == DH_E_INVAL, "vao switch clears ebo");
+	/* deleting currently bound FBO rebinds backing FBO */
+	uint32_t fb_id = 0, fb_del[2] = { 1, 0 }, cur_fb = 0;
+	h = (dh_gl_cmd_hdr){ DH_GL_OP_GEN_FBOS, 0, 12 }; memcpy(tp, &h, 8); memcpy(tp + 8, gen1, 4);
+	CHECK(dh_gl_submit(conn, ctx, tp, 12, &fb_id, 4, &rlen) == DH_OK && rlen == 4 && fb_id != 0, "gen fbo");
+	fb_del[1] = fb_id;
+	uint32_t bf[2] = { GL_FRAMEBUFFER, fb_id };
+	vp = 0;
+	h = (dh_gl_cmd_hdr){ DH_GL_OP_BIND_FBO, 0, 16 }; memcpy(vsw + vp, &h, 8); memcpy(vsw + vp + 8, bf, 8); vp += 16;
+	h = (dh_gl_cmd_hdr){ DH_GL_OP_DELETE_FBOS, 0, 16 }; memcpy(vsw + vp, &h, 8); memcpy(vsw + vp + 8, fb_del, 8); vp += 16;
+	uint32_t qfb[2] = { GL_FRAMEBUFFER_BINDING, 1 };
+	h = (dh_gl_cmd_hdr){ DH_GL_OP_GET_INTEGERV, 0, 16 }; memcpy(vsw + vp, &h, 8); memcpy(vsw + vp + 8, qfb, 8); vp += 16;
+	CHECK(dh_gl_submit(conn, ctx, vsw, vp, &cur_fb, 4, &rlen) == DH_OK && rlen == 4 && cur_fb != 0, "delete bound fbo rebinds backing");
 	h = (dh_gl_cmd_hdr){ DH_GL_OP_PIXEL_STOREI, 0, 16 };
 	uint32_t ps[2] = { GL_UNPACK_ROW_LENGTH, 16 }; memcpy(tp, &h, 8); memcpy(tp + 8, ps, 8);
 	CHECK(dh_gl_submit(conn, ctx, tp, 16, NULL, 0, NULL) == DH_E_INVAL, "disallowed pixelstorei");

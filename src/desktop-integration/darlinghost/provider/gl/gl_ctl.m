@@ -84,6 +84,7 @@ static void untrack_ctx(dh_gl_ctx *ctx)
 
 static void gl_free_ctx(dh_gl_ctx *ctx)
 {
+	ctx->q = NULL; /* ARC-strong field: release queue (GCD retains it while running close block) */
 	dh_region_destroy(&ctx->cmd_region);
 	dh_region_destroy(&ctx->reply_region);
 	dh_region_destroy(&ctx->fb_region);
@@ -195,6 +196,8 @@ static int32_t gl_handle_resize(dh_chan *ch, dh_gl_ctx *ctx, const dh_req *q, dh
 	__builtin_memcpy(body, q->body, sizeof body);
 	uint32_t w = body[1], h = body[2];
 	if (!w || !h || w > DH_GL_MAX_DIM || h > DH_GL_MAX_DIM) return DH_E_INVAL;
+	/* Never block the control queue behind queued async submit/swap batches. */
+	if (__atomic_load_n(&ctx->pending, __ATOMIC_ACQUIRE) != 0) return DH_E_LIMIT;
 
 	uint32_t need = fb_bytes_for(w, h);
 	if (!need) return DH_E_INVAL;
@@ -242,6 +245,7 @@ static int32_t gl_handle_resize(dh_chan *ch, dh_gl_ctx *ctx, const dh_req *q, dh
 	r->body[1] = need;
 	r->body[2] = w;
 	r->body[3] = h;
+	/* Note: if reply delivery fails after this point, dh_channel does not notify the kind. */
 	return DH_OK;
 }
 
