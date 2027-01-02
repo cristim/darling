@@ -75,6 +75,11 @@ static void testInitAndProperties(void) {
 	CHECK([[AVAudioRecorder alloc] initWithURL:url format:(AVAudioFormat * _Nonnull)nil error:&err] == nil);
 	CHECK(err != nil);
 
+	err = nil;
+	NSDictionary *tooManyCh = @{ AVFormatIDKey: @(kAudioFormatLinearPCM), AVSampleRateKey: @(44100.0), AVNumberOfChannelsKey: @(128) };
+	CHECK([[AVAudioRecorder alloc] initWithURL:url settings:tooManyCh error:&err] == nil);
+	CHECK(err != nil);
+
 	// Valid settings init
 	err = nil;
 	AVAudioRecorder *rec = [[AVAudioRecorder alloc] initWithURL:url settings:validSettings error:&err];
@@ -145,7 +150,7 @@ static void testRecordPauseResumeAndMeters(unsigned (*fakeRecord)(int64_t), int 
 	CHECK([rec peakPowerForChannel:2] == -160.0f);
 	CHECK([rec averagePowerForChannel:2] == -160.0f);
 
-	// Pause stops capture without closing the file; record resumes appending.
+	// Pause stops capture without closing the file; record resumes appending without losing buffers.
 	[rec pause];
 	CHECK(rec.isRecording == NO);
 	CHECK(fakeRecord(2048) == 0);
@@ -153,8 +158,10 @@ static void testRecordPauseResumeAndMeters(unsigned (*fakeRecord)(int64_t), int 
 
 	CHECK([rec record]);
 	CHECK(rec.isRecording == YES);
-	CHECK(fakeRecord(2048) == 1024);
-	CHECK(fabs(rec.currentTime - (3072.0 / 44100.0)) < 1e-4);
+	// Record 5 buffers (> ARBufferCount = 3) after resume to prove buffers are re-enqueued.
+	for (int i = 0; i < 5; i++)
+		CHECK(fakeRecord(2048 + i * 1024) == 1024);
+	CHECK(fabs(rec.currentTime - (7168.0 / 44100.0)) < 1e-4);
 
 	[rec stop];
 	CHECK(rec.isRecording == NO);
@@ -166,10 +173,10 @@ static void testRecordPauseResumeAndMeters(unsigned (*fakeRecord)(int64_t), int 
 	CHECK(file != nil && err == nil);
 	CHECK(file.fileFormat.sampleRate == 44100.0);
 	CHECK(file.fileFormat.channelCount == 2);
-	CHECK(file.length == 3072);
+	CHECK(file.length == 7168);
 
-	AVAudioPCMBuffer *pcm = [[AVAudioPCMBuffer alloc] initWithPCMFormat:file.processingFormat frameCapacity:3072];
-	CHECK([file readIntoBuffer:pcm error:&err] && pcm.frameLength == 3072);
+	AVAudioPCMBuffer *pcm = [[AVAudioPCMBuffer alloc] initWithPCMFormat:file.processingFormat frameCapacity:7168];
+	CHECK([file readIntoBuffer:pcm error:&err] && pcm.frameLength == 7168);
 	float maxAbs = 0.0f;
 	for (AVAudioFrameCount f = 0; f < pcm.frameLength; f++) {
 		float v = fabsf(pcm.floatChannelData[0][f]);
@@ -223,6 +230,35 @@ static void testRecordForDuration(unsigned (*fakeRecord)(int64_t), int *fakeAliv
 	rec.delegate = nil;
 	[watcher release];
 	[rec release];
+
+	// NaN / negative / zero duration and NaN time must fail cleanly.
+	NSURL *url2 = tempWavURL("nan");
+	AVAudioRecorder *rec2 = [[AVAudioRecorder alloc] initWithURL:url2 format:fmt error:&err];
+	CHECK(rec2 != nil);
+	CHECK([rec2 recordForDuration:NAN] == NO);
+	CHECK([rec2 recordForDuration:-1.0] == NO);
+	CHECK([rec2 recordForDuration:0.0] == NO);
+	CHECK([rec2 recordAtTime:NAN] == NO);
+	CHECK([rec2 recordAtTime:NAN forDuration:0.1] == NO);
+	CHECK(rec2.isRecording == NO);
+	[rec2 release];
+
+	// Releasing a recorder right after recordForDuration: finishes (before draining main queue) must not UAF or leak.
+	NSURL *url3 = tempWavURL("dealloc");
+	AVAudioRecorder *rec3 = [[AVAudioRecorder alloc] initWithURL:url3 format:fmt error:&err];
+	RecorderWatcher *watcher3 = [[RecorderWatcher alloc] init];
+	rec3.delegate = watcher3;
+	CHECK([rec3 recordForDuration:(512.0 / 44100.0)]);
+	CHECK(fakeRecord(0) == 1024);
+	CHECK(rec3.isRecording == NO);
+	[rec3 release];
+	pumpRunLoopUntil(^BOOL {
+		return __atomic_load_n(fakeAlive, __ATOMIC_SEQ_CST) == 0;
+	}, 2.0);
+	CHECK(__atomic_load_n(fakeAlive, __ATOMIC_SEQ_CST) == 0);
+	CHECK(watcher3->finishedCount == 0);
+	[watcher3 release];
+	[[NSFileManager defaultManager] removeItemAtURL:url3 error:nil];
 }
 
 int main(void) {

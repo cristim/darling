@@ -24,6 +24,7 @@
 #import <AudioToolbox/AudioToolbox.h>
 #import "AVFAudioStub.h"
 #include <dispatch/dispatch.h>
+#include <limits.h>
 #include <mach/mach_time.h>
 #include <math.h>
 #include <pthread.h>
@@ -31,12 +32,19 @@
 #include <stdbool.h>
 #include <stdlib.h>
 
-enum { ARBufferCount = 3, ARBufferFrames = 1024 };
+extern id objc_initWeak(id *location, id value);
+extern id objc_loadWeakRetained(id *location);
+extern void objc_destroyWeak(id *location);
+
+enum { ARBufferCount = 3, ARBufferFrames = 1024, ARMaxChannels = 64 };
 static const float ARMeterFloor = -160.0f;
 typedef struct ARMeter { float livePeak, liveAvg, shownPeak, shownAvg; } ARMeter;
+
 typedef struct ARImpl {
+	_Atomic uint32_t refcount;
 	pthread_mutex_t lock;
-	uint64_t uid;
+	id weakSelf;
+	uint64_t generation;
 	NSURL *url;
 	NSDictionary<NSString *, id> *settings;
 	AVAudioFormat *format;
@@ -48,27 +56,49 @@ typedef struct ARImpl {
 	AVAudioFramePosition recordedFrames, targetFrames;
 	UInt32 channels;
 	BOOL prepared, recording, meteringEnabled;
-	_Atomic bool stopped;
+	_Atomic bool disposing;
 	ARMeter *meters;
 } ARImpl;
 
-static pthread_mutex_t ARRegLock = PTHREAD_MUTEX_INITIALIZER;
-static NSMutableDictionary *ARReg;
-static uint64_t ARNextId = 1;
+static void ARImplRetain(ARImpl *impl) {
+	if (impl) atomic_fetch_add_explicit(&impl->refcount, 1, memory_order_relaxed);
+}
+
+static void ARImplRelease(ARImpl *impl) {
+	if (!impl || atomic_fetch_sub_explicit(&impl->refcount, 1, memory_order_acq_rel) != 1)
+		return;
+	objc_destroyWeak(&impl->weakSelf);
+	[impl->url release];
+	[impl->settings release];
+	[impl->format release];
+	[impl->channelAssignments release];
+	free(impl->meters);
+	pthread_mutex_destroy(&impl->lock);
+	free(impl);
+}
+
+static mach_timebase_info_data_t ARTimebase(void) {
+	static mach_timebase_info_data_t base;
+	static dispatch_once_t once;
+	dispatch_once(&once, ^{ mach_timebase_info(&base); });
+	return base;
+}
 
 static NSTimeInterval ARSeconds(void) {
-	static mach_timebase_info_data_t base;
-	if (base.denom == 0) mach_timebase_info(&base);
+	mach_timebase_info_data_t base = ARTimebase();
 	return (NSTimeInterval)mach_absolute_time() * base.numer / base.denom / 1e9;
 }
+
 static float ARDecibels(float v) {
-	if (v <= 0.0f) return ARMeterFloor;
+	if (!isfinite(v) || v <= 0.0f) return ARMeterFloor;
 	float db = 20.0f * log10f(v);
 	return db < ARMeterFloor ? ARMeterFloor : (db > 0.0f ? 0.0f : db);
 }
+
 static void ARFail(OSStatus code, NSError **outError) {
 	if (outError) *outError = [NSError errorWithDomain:NSOSStatusErrorDomain code:code userInfo:nil];
 }
+
 static void ARResetMetersLocked(ARImpl *impl) {
 	for (UInt32 c = 0; c < impl->channels; c++)
 		impl->meters[c] = (ARMeter){ ARMeterFloor, ARMeterFloor, ARMeterFloor, ARMeterFloor };
@@ -77,7 +107,7 @@ static void ARResetMetersLocked(ARImpl *impl) {
 static void ARInputCallback(void *ctx, AudioQueueRef queue, AudioQueueBufferRef buffer,
 	const AudioTimeStamp *inStartTime, UInt32 inNumPackets, const AudioStreamPacketDescription *inPacketDesc) {
 	ARImpl *impl = ctx;
-	if (atomic_load(&impl->stopped) || !buffer || !buffer->mAudioData) return;
+	if (atomic_load(&impl->disposing) || !buffer || !buffer->mAudioData) return;
 	const UInt32 ch = impl->channels;
 	UInt32 frames = ch > 0 ? buffer->mAudioDataByteSize / (ch * sizeof(float)) : 0;
 	if (frames > ARBufferFrames) frames = ARBufferFrames;
@@ -85,11 +115,14 @@ static void ARInputCallback(void *ctx, AudioQueueRef queue, AudioQueueBufferRef 
 	AudioQueueRef disposeQ = NULL;
 	AVAudioFile *closeFile = nil; AVAudioPCMBuffer *closeBuf = nil;
 	NSError *writeErr = nil; BOOL done = NO;
-	const uint64_t uid = impl->uid;
+	uint64_t gen = 0;
+
 	@autoreleasepool {
 		pthread_mutex_lock(&impl->lock);
 		if (!impl->recording || !impl->audioFile || !impl->pcmBuffer || frames == 0) {
 			pthread_mutex_unlock(&impl->lock);
+			if (!atomic_load(&impl->disposing))
+				AudioQueueEnqueueBuffer(queue, buffer, 0, NULL);
 			return;
 		}
 		if (impl->targetFrames > 0) {
@@ -105,7 +138,8 @@ static void ARInputCallback(void *ctx, AudioQueueRef queue, AudioQueueBufferRef 
 				float *out = dst[c], peak = 0.0f;
 				double sumSq = 0.0;
 				for (UInt32 f = 0; f < frames; f++) {
-					const float s = in[(size_t)f * ch + c];
+					float s = in[(size_t)f * ch + c];
+					if (!isfinite(s)) s = 0.0f;
 					out[f] = s;
 					if (meter) {
 						float a = fabsf(s);
@@ -128,7 +162,8 @@ static void ARInputCallback(void *ctx, AudioQueueRef queue, AudioQueueBufferRef 
 			}
 		}
 		if (writeErr || done) {
-			atomic_store(&impl->stopped, true);
+			atomic_store(&impl->disposing, true);
+			gen = impl->generation;
 			impl->recording = NO; impl->prepared = NO; impl->recordedFrames = 0; impl->targetFrames = 0;
 			disposeQ = impl->queue; impl->queue = NULL;
 			closeFile = impl->audioFile; impl->audioFile = nil;
@@ -144,13 +179,16 @@ static void ARInputCallback(void *ctx, AudioQueueRef queue, AudioQueueBufferRef 
 			dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_DEFAULT, 0), ^{
 				AudioQueueStop(disposeQ, true);
 				AudioQueueDispose(disposeQ, true);
+				ARImplRelease(impl);
 			});
+		ARImplRetain(impl);
 		dispatch_async(dispatch_get_main_queue(), ^{
-			pthread_mutex_lock(&ARRegLock);
-			AVAudioRecorder *rec = [(AVAudioRecorder *)[(NSValue *)ARReg[@(uid)] pointerValue] retain];
-			pthread_mutex_unlock(&ARRegLock);
+			AVAudioRecorder *rec = objc_loadWeakRetained(&impl->weakSelf);
 			if (rec) {
-				id<AVAudioRecorderDelegate> del = rec.delegate;
+				pthread_mutex_lock(&impl->lock);
+				const BOOL stale = (impl->generation != gen);
+				id<AVAudioRecorderDelegate> del = stale ? nil : impl->delegate;
+				pthread_mutex_unlock(&impl->lock);
 				if (writeErr && [del respondsToSelector:@selector(audioRecorderEncodeErrorDidOccur:error:)])
 					[del audioRecorderEncodeErrorDidOccur:rec error:writeErr];
 				if ([del respondsToSelector:@selector(audioRecorderDidFinishRecording:successfully:)])
@@ -158,34 +196,34 @@ static void ARInputCallback(void *ctx, AudioQueueRef queue, AudioQueueBufferRef 
 				[rec release];
 			}
 			[writeErr release];
+			ARImplRelease(impl);
 		});
 		return;
 	}
-	if (!atomic_load(&impl->stopped))
+	if (!atomic_load(&impl->disposing))
 		AudioQueueEnqueueBuffer(queue, buffer, 0, NULL);
 }
 
 @implementation AVAudioRecorder
 
 - (nullable instancetype)_initWithURL:(NSURL *)url settings:(NSDictionary<NSString *, id> *)settings format:(AVAudioFormat *)format error:(NSError **)outError {
-	if (!url || ![url isFileURL] || url.path.length == 0 || !settings || !format) {
+	if (!url || ![url isFileURL] || url.path.length == 0 || !settings || !format ||
+		!isfinite(format.sampleRate) || format.sampleRate <= 0.0 ||
+		format.channelCount == 0 || format.channelCount > ARMaxChannels) {
 		ARFail(kAudio_ParamError, outError); [self release]; return nil;
 	}
 	if (!(self = [super init])) return nil;
 	ARImpl *impl = calloc(1, sizeof(ARImpl));
 	if (!impl) { ARFail(kAudio_MemFullError, outError); [self release]; return nil; }
+	atomic_init(&impl->refcount, 1);
 	pthread_mutex_init(&impl->lock, NULL);
-	atomic_init(&impl->stopped, true);
+	atomic_init(&impl->disposing, true);
+	objc_initWeak(&impl->weakSelf, self);
 	impl->url = [url copy]; impl->settings = [settings copy];
 	impl->format = [format retain]; impl->channels = format.channelCount;
 	impl->meters = malloc(impl->channels * sizeof(ARMeter));
 	if (!impl->meters) { _impl = impl; ARFail(kAudio_MemFullError, outError); [self release]; return nil; }
 	ARResetMetersLocked(impl);
-	pthread_mutex_lock(&ARRegLock);
-	if (!ARReg) ARReg = [[NSMutableDictionary alloc] init];
-	impl->uid = ARNextId++;
-	ARReg[@(impl->uid)] = [NSValue valueWithPointer:self];
-	pthread_mutex_unlock(&ARRegLock);
 	_impl = impl;
 	return self;
 }
@@ -199,21 +237,24 @@ static void ARInputCallback(void *ctx, AudioQueueRef queue, AudioQueueBufferRef 
 	return [self _initWithURL:url settings:settings format:fmt error:outError];
 }
 - (nullable instancetype)initWithURL:(NSURL *)url format:(AVAudioFormat *)format error:(NSError **)outError {
-	if (!format || format.sampleRate <= 0.0 || format.channelCount == 0) {
-		ARFail(kAudio_ParamError, outError); [self release]; return nil;
-	}
+	if (!format) { ARFail(kAudio_ParamError, outError); [self release]; return nil; }
 	return [self _initWithURL:url settings:format.settings format:format error:outError];
 }
 - (void)_stopAndNotify:(BOOL)notify {
 	ARImpl *impl = _impl;
 	if (!impl) return;
-	atomic_store(&impl->stopped, true);
+	atomic_store(&impl->disposing, true);
 	pthread_mutex_lock(&impl->lock);
 	AudioQueueRef queue = impl->queue; impl->queue = NULL;
 	const BOOL had = impl->recording || impl->prepared || impl->audioFile != nil;
+	impl->generation++;
 	impl->recording = NO; impl->prepared = NO; impl->recordedFrames = 0; impl->targetFrames = 0;
 	pthread_mutex_unlock(&impl->lock);
-	if (queue) { AudioQueueStop(queue, true); AudioQueueDispose(queue, true); }
+	if (queue) {
+		AudioQueueStop(queue, true);
+		AudioQueueDispose(queue, true);
+		ARImplRelease(impl);
+	}
 
 	pthread_mutex_lock(&impl->lock);
 	AVAudioFile *file = impl->audioFile; impl->audioFile = nil;
@@ -228,10 +269,9 @@ static void ARInputCallback(void *ctx, AudioQueueRef queue, AudioQueueBufferRef 
 - (void)dealloc {
 	ARImpl *impl = _impl;
 	if (impl) {
-		pthread_mutex_lock(&ARRegLock); [ARReg removeObjectForKey:@(impl->uid)]; pthread_mutex_unlock(&ARRegLock);
 		[self _stopAndNotify:NO];
-		[impl->url release]; [impl->settings release]; [impl->format release]; [impl->channelAssignments release];
-		free(impl->meters); pthread_mutex_destroy(&impl->lock); free(impl); _impl = NULL;
+		_impl = NULL;
+		ARImplRelease(impl);
 	}
 	[super dealloc];
 }
@@ -247,6 +287,7 @@ static void ARInputCallback(void *ctx, AudioQueueRef queue, AudioQueueBufferRef 
 	AudioStreamBasicDescription aqFmt = { .mSampleRate = sr, .mFormatID = kAudioFormatLinearPCM,
 		.mFormatFlags = kAudioFormatFlagsNativeFloatPacked, .mChannelsPerFrame = ch, .mBitsPerChannel = 32,
 		.mFramesPerPacket = 1, .mBytesPerFrame = ch * sizeof(float), .mBytesPerPacket = ch * sizeof(float) };
+	ARImplRetain(impl);
 	AudioQueueRef queue = NULL;
 	OSStatus status = AudioQueueNewInput(&aqFmt, ARInputCallback, impl, NULL, NULL, 0, &queue);
 	for (int i = 0; i < ARBufferCount && status == noErr; i++) {
@@ -254,18 +295,23 @@ static void ARInputCallback(void *ctx, AudioQueueRef queue, AudioQueueBufferRef 
 		if ((status = AudioQueueAllocateBuffer(queue, ARBufferFrames * aqFmt.mBytesPerFrame, &buf)) == noErr)
 			status = AudioQueueEnqueueBuffer(queue, buf, 0, NULL);
 	}
-	if (status != noErr) { if (queue) AudioQueueDispose(queue, true); [url release]; [settings release]; return NO; }
+	if (status != noErr) {
+		if (queue) AudioQueueDispose(queue, true);
+		ARImplRelease(impl); [url release]; [settings release]; return NO;
+	}
 
 	AVAudioFile *file = [[AVAudioFile alloc] initForWriting:url settings:settings commonFormat:AVAudioPCMFormatFloat32 interleaved:NO error:NULL];
 	[url release]; [settings release];
 	AVAudioPCMBuffer *pcm = file ? [[AVAudioPCMBuffer alloc] initWithPCMFormat:file.processingFormat frameCapacity:ARBufferFrames] : nil;
-	if (!file || !pcm) { [file close]; [file release]; [pcm release]; AudioQueueDispose(queue, true); return NO; }
+	if (!file || !pcm) { [file close]; [file release]; [pcm release]; AudioQueueDispose(queue, true); ARImplRelease(impl); return NO; }
 
 	pthread_mutex_lock(&impl->lock);
 	if (impl->prepared && impl->queue && impl->audioFile) {
 		pthread_mutex_unlock(&impl->lock);
-		[file close]; [file release]; [pcm release]; AudioQueueDispose(queue, true); return YES;
+		[file close]; [file release]; [pcm release]; AudioQueueDispose(queue, true); ARImplRelease(impl); return YES;
 	}
+	atomic_store(&impl->disposing, false);
+	impl->generation++;
 	impl->queue = queue; impl->audioFile = file; impl->pcmBuffer = pcm;
 	impl->recordedFrames = 0; impl->targetFrames = 0; impl->prepared = YES;
 	ARResetMetersLocked(impl);
@@ -285,10 +331,10 @@ static void ARInputCallback(void *ctx, AudioQueueRef queue, AudioQueueBufferRef 
 	pthread_mutex_lock(&impl->lock);
 	AudioQueueRef queue = impl->queue;
 	if (!queue) { pthread_mutex_unlock(&impl->lock); return NO; }
-	impl->recording = YES; atomic_store(&impl->stopped, false);
+	impl->recording = YES;
 	pthread_mutex_unlock(&impl->lock);
 	if (AudioQueueStart(queue, startTime) != noErr) {
-		pthread_mutex_lock(&impl->lock); impl->recording = NO; atomic_store(&impl->stopped, true); pthread_mutex_unlock(&impl->lock);
+		pthread_mutex_lock(&impl->lock); impl->recording = NO; pthread_mutex_unlock(&impl->lock);
 		return NO;
 	}
 	return YES;
@@ -297,27 +343,33 @@ static void ARInputCallback(void *ctx, AudioQueueRef queue, AudioQueueBufferRef 
 - (BOOL)record { return [self _startAtTime:NULL]; }
 - (BOOL)recordForDuration:(NSTimeInterval)duration { return [self recordAtTime:0.0 forDuration:duration]; }
 - (BOOL)recordAtTime:(NSTimeInterval)time {
+	if (!isfinite(time)) return NO;
 	if (time <= ARSeconds()) return [self _startAtTime:NULL];
-	static mach_timebase_info_data_t base;
-	if (base.denom == 0) mach_timebase_info(&base);
+	mach_timebase_info_data_t base = ARTimebase();
 	AudioTimeStamp ts = { .mHostTime = (UInt64)(time * 1e9 * base.denom / base.numer), .mFlags = kAudioTimeStampHostTimeValid };
 	return [self _startAtTime:&ts];
 }
 - (BOOL)recordAtTime:(NSTimeInterval)time forDuration:(NSTimeInterval)duration {
 	ARImpl *impl = _impl;
-	if (!impl || duration <= 0.0 || ![self prepareToRecord]) return NO;
+	if (!impl || !isfinite(time) || !isfinite(duration) || !(duration > 0.0) || ![self prepareToRecord]) return NO;
 	pthread_mutex_lock(&impl->lock);
-	AVAudioFramePosition add = (AVAudioFramePosition)llround(duration * impl->format.sampleRate);
+	const AVAudioFramePosition prevTarget = impl->targetFrames;
+	double framesD = duration * impl->format.sampleRate;
+	AVAudioFramePosition add = (framesD >= (double)INT64_MAX) ? (INT64_MAX - impl->recordedFrames) : (AVAudioFramePosition)llround(framesD);
 	impl->targetFrames = impl->recordedFrames + (add < 1 ? 1 : add);
 	pthread_mutex_unlock(&impl->lock);
-	return [self recordAtTime:time];
+	if (![self recordAtTime:time]) {
+		pthread_mutex_lock(&impl->lock); impl->targetFrames = prevTarget; pthread_mutex_unlock(&impl->lock);
+		return NO;
+	}
+	return YES;
 }
 - (void)pause {
 	ARImpl *impl = _impl;
 	if (!impl) return;
 	pthread_mutex_lock(&impl->lock);
 	AudioQueueRef queue = impl->recording ? impl->queue : NULL;
-	if (queue) { impl->recording = NO; atomic_store(&impl->stopped, true); }
+	if (queue) impl->recording = NO;
 	pthread_mutex_unlock(&impl->lock);
 	if (queue) AudioQueuePause(queue);
 }
