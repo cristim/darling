@@ -83,15 +83,22 @@ fi
 awk '$1 == "func" { print "_" $3 }' "$WORK/dump.txt" | LC_ALL=C sort > "$WORK/exports_client.txt"
 
 write_manifest() { # write_manifest ARCH DYLIB MINOS KIND
-	local a="$1" dylib="$2" minos="$3" kind="$4" sha
+	local a="$1" dylib="$2" minos="$3" kind="$4" sha exp_count
 	sha="$(shasum -a 256 "$dylib" | awk '{ print $1 }')"
 	{
 		printf 'arch %s\n' "$a"
 		printf 'kind %s\n' "$kind"
 		printf 'install_name /usr/lib/libdarlinghost.dylib\n'
 		printf 'minos %s\n' "$minos"
-		printf 'abi_hash %s\n' "$ABI_HASH"
-		printf 'fn_count %s\n' "$FN_COUNT"
+		if [ "$kind" = client ]; then
+			exp_count="$(nm -gU "$dylib" | awk 'NF { c++ } END { print c + 0 }')"
+			printf 'table_abi_hash %s\n' "$ABI_HASH"
+			printf 'table_fn_count %s\n' "$FN_COUNT"
+			printf 'exported_count %s\n' "$exp_count"
+		else
+			printf 'abi_hash %s\n' "$ABI_HASH"
+			printf 'fn_count %s\n' "$FN_COUNT"
+		fi
 		printf 'sha256 %s\n' "$sha"
 	} > "$OUT/$a/manifest.txt"
 }
@@ -121,9 +128,9 @@ for a in "${ARCHS[@]}"; do
 	python3 -I "$MH/hostlib-stubgen.py" "$a" "$WORK/dump.txt" > "$OUT/$a/work/stub.s"
 
 	if [ "$a" = ppc ]; then
-		[ -n "${LD64:-}" ] && [ -x "${LD64}" ] || { echo "FAIL: ppc requires LD64 (cctools-port powerpc-apple-darwin8-ld)" >&2; exit 2; }
+		[ -n "${LD64:-}" ] && [ -f "${LD64}" ] && [ -x "${LD64}" ] || { echo "FAIL: ppc requires LD64 (cctools-port powerpc-apple-darwin8-ld)" >&2; exit 2; }
 		T="${LD64%-ld}"
-		[ -x "$T-as" ] && [ -x "$T-nm" ] || { echo "FAIL: ppc requires $T-as and $T-nm alongside $LD64" >&2; exit 2; }
+		[ -f "$T-as" ] && [ -x "$T-as" ] && [ -f "$T-nm" ] && [ -x "$T-nm" ] || { echo "FAIL: ppc requires $T-as and $T-nm alongside $LD64" >&2; exit 2; }
 		"$T-as" -arch ppc -o "$OUT/$a/work/stub.o" "$OUT/$a/work/stub.s"
 		"$LD64" -arch ppc -dylib -macosx_version_min 10.5 -sdk_version 10.5 \
 			-install_name /usr/lib/libdarlinghost.dylib \
@@ -138,11 +145,11 @@ for a in "${ARCHS[@]}"; do
 			--expect-exports "$WORK/exports_stub.txt"
 		write_manifest ppc "$DST" 10.5 stub
 	elif [ "$a" = i386 ]; then
-		[ -n "${LD64:-}" ] && [ -x "${LD64}" ] || { echo "FAIL: i386 requires LD64 (cctools-port powerpc-apple-darwin8-ld)" >&2; exit 2; }
+		[ -n "${LD64:-}" ] && [ -f "${LD64}" ] && [ -x "${LD64}" ] || { echo "FAIL: i386 requires LD64 (cctools-port powerpc-apple-darwin8-ld)" >&2; exit 2; }
 		T="${LD64%-ld}"
-		[ -x "$T-nm" ] || { echo "FAIL: i386 requires $T-nm alongside $LD64" >&2; exit 2; }
+		[ -f "$T-nm" ] && [ -x "$T-nm" ] || { echo "FAIL: i386 requires $T-nm alongside $LD64" >&2; exit 2; }
 		clang -target i386-apple-macos10.6 -c "$OUT/$a/work/stub.s" -o "$OUT/$a/work/stub.o"
-		"$LD64" -arch i386 -dylib -macosx_version_min 10.6 \
+		"$LD64" -arch i386 -dylib -macosx_version_min 10.6 -sdk_version 10.6 \
 			-install_name /usr/lib/libdarlinghost.dylib \
 			-o "$DST" "$OUT/$a/work/stub.o"
 		python3 -I "$HERE/check_userland.py" "$DST" \
@@ -154,11 +161,11 @@ for a in "${ARCHS[@]}"; do
 			--expect-exports "$WORK/exports_stub.txt"
 		write_manifest i386 "$DST" 10.6 stub
 	else
-		[ -n "${LD64:-}" ] && [ -x "${LD64}" ] || { echo "FAIL: x86_64 stub requires LD64 (cctools-port powerpc-apple-darwin8-ld)" >&2; exit 2; }
+		[ -n "${LD64:-}" ] && [ -f "${LD64}" ] && [ -x "${LD64}" ] || { echo "FAIL: x86_64 stub requires LD64 (cctools-port powerpc-apple-darwin8-ld)" >&2; exit 2; }
 		T="${LD64%-ld}"
-		[ -x "$T-nm" ] || { echo "FAIL: x86_64 stub requires $T-nm alongside $LD64" >&2; exit 2; }
+		[ -f "$T-nm" ] && [ -x "$T-nm" ] || { echo "FAIL: x86_64 stub requires $T-nm alongside $LD64" >&2; exit 2; }
 		clang -target x86_64-apple-macos10.6 -c "$OUT/$a/work/stub.s" -o "$OUT/$a/work/stub.o"
-		"$LD64" -arch x86_64 -dylib -macosx_version_min 10.6 \
+		"$LD64" -arch x86_64 -dylib -macosx_version_min 10.6 -sdk_version 10.6 \
 			-install_name /usr/lib/libdarlinghost.dylib \
 			-o "$DST" "$OUT/$a/work/stub.o"
 		python3 -I "$HERE/check_userland.py" "$DST" \

@@ -17,9 +17,13 @@ ALLOWED_ARCHS = ("arm64", "x86_64", "i386", "ppc")
 HOST_LEAK_PREFIXES = (
     "/Applications/",
     "/Library/Developer/",
+    "/home/",
     "/opt/",
+    "/private/",
+    "/tmp/",
     "/usr/local/",
     "/Users/",
+    "/var/",
 )
 FORBIDDEN_LOAD_SUBSTRS = (
     "libelfcalls",
@@ -58,7 +62,7 @@ def parse_version(text):
 
 
 def read_macho_sections(path):
-    """Return list of (segname, sectname, addr, size, offset) from a thin Mach-O file."""
+    """Return (data, sections) with (segname, sectname, addr, size, offset) from a thin Mach-O file."""
     with open(path, "rb") as f:
         data = f.read()
     if len(data) < 28:
@@ -122,7 +126,7 @@ def read_abi_hash_bytes(path, nm_bin):
     nm_m = run_tool([nm_bin, "-m", path])
     found = False
     for line in nm_m.splitlines():
-        if "(__DATA,__data) external ___dh_abi_hash" in line:
+        if line.rstrip().endswith("(__DATA,__data) external ___dh_abi_hash"):
             found = True
             break
     if not found:
@@ -200,8 +204,13 @@ def check_binary(args):
         if not got or parse_version(got) != want_minos:
             fail("minos is %s, not %s" % (got or "none", args.minos))
 
+    if args.forbid_host_leaks:
+        for rpath in re.findall(r"cmd LC_RPATH\s+cmdsize \d+\s+path (.+) \(offset \d+\)", otool_l):
+            if any(rpath.startswith(p) for p in HOST_LEAK_PREFIXES):
+                fail("contains host LC_RPATH: %s" % rpath)
+
     otool_big_l = run_tool(["otool", "-L", path])
-    loads = re.findall(r"^\t(\S+) \(compatibility version", otool_big_l, re.M)
+    loads = re.findall(r"^\t(.+?) \(compatibility version", otool_big_l, re.M)
     dep_loads = loads[1:] if (loads and loads[0] == install_name) else loads
     for dep in dep_loads:
         if args.forbid_host_leaks and any(dep.startswith(p) for p in HOST_LEAK_PREFIXES):
@@ -211,7 +220,7 @@ def check_binary(args):
 
     undef = {l.split()[-1] for l in run_tool([nm_bin, "-u", path]).splitlines() if l.strip() and not l.rstrip().endswith(":")}
     if args.forbid_elfcalls:
-        bad_elf = sorted(s for s in undef if s in ("_elfcalls", "__elfcalls") or s.startswith("_elfcalls_"))
+        bad_elf = sorted(s for s in undef if s in ("_elfcalls", "__elfcalls") or s.startswith(("_elfcalls_", "__elfcalls_")))
         if bad_elf:
             fail("references forbidden elfcalls symbol: %s" % ", ".join(bad_elf))
 
@@ -224,6 +233,8 @@ def check_binary(args):
             fail("exports differ (missing=%s extra=%s)" % (missing, extra))
 
     if args.subset_of:
+        if not exports:
+            fail("exports are empty")
         superset = load_sym_file(args.subset_of)
         extra = sorted(exports - superset)
         if extra:

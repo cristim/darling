@@ -28,14 +28,24 @@ HASH="$(awk '$1 == "hash" { print $2; exit }' "$TMP/all/work/dump.txt")"
 FN_COUNT="$(awk '$1 == "func" { c++ } END { print c + 0 }' "$TMP/all/work/dump.txt")"
 [ -n "$HASH" ] && [ "$FN_COUNT" -ge 31 ] || fail "unexpected dump hash='$HASH' fns='$FN_COUNT'"
 
+for a in arm64 x86_64 i386 ppc; do
+	[ -f "$TMP/all/$a/manifest.txt" ] || fail "$a missing manifest.txt"
+	if grep -qE '^/(Users|home|opt|var|tmp|private)/|/Users/' "$TMP/all/$a/manifest.txt"; then
+		fail "$a manifest leaked a host path"
+	fi
+done
+amhash="$(awk '$1 == "table_abi_hash" { print $2 }' "$TMP/all/arm64/manifest.txt")"
+amcount="$(awk '$1 == "table_fn_count" { print $2 }' "$TMP/all/arm64/manifest.txt")"
+aexp="$(awk '$1 == "exported_count" { print $2 }' "$TMP/all/arm64/manifest.txt")"
+[ "$amhash" = "$HASH" ] && [ "$amcount" = "$FN_COUNT" ] && [ "${aexp:-0}" -gt 0 ] || fail "arm64 manifest fields invalid: $amhash/$amcount/$aexp"
 for a in x86_64 i386 ppc; do
 	mhash="$(awk '$1 == "abi_hash" { print $2 }' "$TMP/all/$a/manifest.txt")"
 	mcount="$(awk '$1 == "fn_count" { print $2 }' "$TMP/all/$a/manifest.txt")"
 	[ "$mhash" = "$HASH" ] || fail "$a manifest hash $mhash != $HASH"
 	[ "$mcount" = "$FN_COUNT" ] || fail "$a manifest count $mcount != $FN_COUNT"
-	if grep -qE '^/(Users|home|opt|var|tmp)/|/Users/' "$TMP/all/$a/manifest.txt"; then
-		fail "$a manifest leaked a host path"
-	fi
+done
+for a in x86_64 i386; do
+	otool -l "$TMP/all/$a/usr/lib/libdarlinghost.dylib" | grep -q 'sdk 10\.6$' || fail "$a stub did not pin -sdk_version 10.6"
 done
 
 # All three emulated stubs must export the exact same sorted symbol set.
@@ -138,5 +148,53 @@ expect_wrong host_leak "loads host path: /opt/local/lib/libfake.dylib" \
 # 4i. Wrong minos rejected
 expect_wrong wrong_minos "minos is 11.0, not 10.13" \
 	python3 -I "$CHECK" "$TMP/all/arm64/usr/lib/libdarlinghost.dylib" --arch arm64 --minos 10.13
+
+# 4j. Host dependency path with spaces rejected
+clang -arch "$HOST_ARCH" -mmacosx-version-min=11.0 -dynamiclib -Wl,-not_for_dyld_shared_cache -install_name "/opt/local/My Lib/libspace.dylib" \
+	"$TMP/h.c" -o "$TMP/libspace.dylib"
+clang -arch "$HOST_ARCH" -mmacosx-version-min=11.0 -dynamiclib -Wl,-not_for_dyld_shared_cache -install_name /usr/lib/libgs.dylib \
+	"$TMP/g.c" "$TMP/libspace.dylib" -o "$TMP/libgs.dylib"
+expect_wrong host_leak_spaces "loads host path: /opt/local/My Lib/libspace.dylib" \
+	python3 -I "$CHECK" "$TMP/libgs.dylib" --arch "$HOST_ARCH"
+
+# 4k. Host LC_RPATH rejected
+clang -arch "$HOST_ARCH" -mmacosx-version-min=11.0 -dynamiclib -Wl,-rpath,/opt/local/lib -install_name /usr/lib/librp.dylib \
+	"$TMP/h.c" -o "$TMP/librp.dylib"
+expect_wrong host_rpath "contains host LC_RPATH: /opt/local/lib" \
+	python3 -I "$CHECK" "$TMP/librp.dylib" --arch "$HOST_ARCH"
+
+# 4l. Forbidden libelfcalls load command rejected
+clang -arch "$HOST_ARCH" -mmacosx-version-min=11.0 -dynamiclib -Wl,-not_for_dyld_shared_cache -install_name /usr/lib/libelfcalls.dylib \
+	"$TMP/h.c" -o "$TMP/libelfcalls.dylib"
+clang -arch "$HOST_ARCH" -mmacosx-version-min=11.0 -dynamiclib -Wl,-not_for_dyld_shared_cache -install_name /usr/lib/libge.dylib \
+	"$TMP/g.c" "$TMP/libelfcalls.dylib" -o "$TMP/libge.dylib"
+expect_wrong elfcalls_load "loads forbidden Linux/elfcalls library: /usr/lib/libelfcalls.dylib" \
+	python3 -I "$CHECK" "$TMP/libge.dylib" --arch "$HOST_ARCH"
+
+# 4m. --subset-of extra symbol rejected
+printf '_dh_connect\n' > "$TMP/tiny_superset.txt"
+expect_wrong subset_extra "exports outside allowed superset" \
+	python3 -I "$CHECK" "$TMP/all/arm64/usr/lib/libdarlinghost.dylib" --arch arm64 --subset-of "$TMP/tiny_superset.txt"
+
+# 4n. --expect-exports rejects extra exported symbol
+tail -n +2 "$TMP/all/work/exports_stub.txt" > "$TMP/want_fewer.txt"
+expect_wrong extra_export "exports differ" \
+	python3 -I "$CHECK" "$TMP/all/i386/usr/lib/libdarlinghost.dylib" --arch i386 --nm "$T-nm" --expect-exports "$TMP/want_fewer.txt"
+
+# 4o. Fat binary rejected
+lipo -create "$TMP/all/x86_64/usr/lib/libdarlinghost.dylib" "$TMP/all/i386/usr/lib/libdarlinghost.dylib" -output "$TMP/fat.dylib"
+expect_wrong fat_binary "arch is x86_64 i386, not x86_64" \
+	python3 -I "$CHECK" "$TMP/fat.dylib" --arch x86_64
+
+# 4p. --ppc-105 on non-ppc arch rejected
+expect_wrong ppc105_wrong_arch "--ppc-105 requires --arch ppc" \
+	python3 -I "$CHECK" "$TMP/all/x86_64/usr/lib/libdarlinghost.dylib" --arch x86_64 --ppc-105
+
+# 4q. Malformed --expect-abi-hash fails with exit 2
+if python3 -I "$CHECK" "$TMP/all/ppc/usr/lib/libdarlinghost.dylib" --arch ppc --nm "$T-nm" --expect-abi-hash bad > "$TMP/badhash.out" 2>&1; then
+	fail "check_userland.py accepted malformed --expect-abi-hash"
+fi
+grep -qF "must be 16 hex digits" "$TMP/badhash.out" || fail "missing malformed hash message"
+echo "ok: caught malformed_abi_hash"
 
 echo "userland_darlinghost_test OK"

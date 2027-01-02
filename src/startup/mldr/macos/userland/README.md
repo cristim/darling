@@ -23,10 +23,12 @@ LD64=/path/to/powerpc-apple-darwin8-ld \
 Optional environment variables:
 - `TABLE`: path to `gen/<lib>.c` (default: `src/startup/mldr/emu/hostlib/gen/libdarlinghost.c`).
 - `LIB_NAME`, `LIB_INDEX`: override the `HL_LIB` / `HL_LIB_INDEX` macros passed to `hl_dump.c`.
-- `EXPECT_HASH`: 16-hex digest pin (e.g. `bc750aaf74ba54a3` for 31-fn or `aecfa54351d126a6` for 36-fn); fails loudly if the table hash differs.
+- `EXPECT_HASH`: 16-hex digest pin (e.g. `bc750aaf74ba54a3` for the 31-fn table or a newer 36-fn table digest from `pr/video-hostlib-gl` / `#7567`); fails loudly if the table hash differs.
 - `SKIP_ARM64_CLIENT=1`: skip building the `arm64` guest client (for non-`libdarlinghost` table tests).
 
-Each built architecture writes `<OUT>/<arch>/usr/lib/libdarlinghost.dylib` and a deterministic `<OUT>/<arch>/manifest.txt` containing `arch`, `kind`, `install_name`, `minos`, `abi_hash`, `fn_count`, and `sha256` (no host paths).
+Each built architecture writes `<OUT>/<arch>/usr/lib/libdarlinghost.dylib` and a deterministic `<OUT>/<arch>/manifest.txt` with zero host paths:
+- emulated stubs (`x86_64`, `i386`, `ppc`): `arch`, `kind`, `install_name`, `minos`, `abi_hash`, `fn_count`, `sha256`.
+- native `arm64` client (does not embed `___dh_abi_hash`): `arch`, `kind`, `install_name`, `minos`, `table_abi_hash`, `table_fn_count`, `exported_count`, `sha256`.
 
 ### `check_userland.py`
 
