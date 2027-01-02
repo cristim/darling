@@ -12,20 +12,23 @@ REPO = os.path.dirname(os.path.abspath(__file__)) + "/../../.."
 SOURCES = {"x86_64": "src/startup/mldr/emu/fex/macos/fex_host.cpp", "ppc": "tests/mldr/macos/ppcguest/ppcg_host.c"}
 # every system call an engine accepts: those that carry a path, with the rows that try them, and those that do not
 PATH = {5: "open", 10: "unlink", 12: "chdir", 33: "access", 58: "readlink", 128: "rename-from rename-to", 136: "mkdir",
-        137: "rmdir", 138: "utimes", 188: "stat", 190: "lstat", 338: "stat", 340: "lstat", 463: "openat"}
+        137: "rmdir", 138: "utimes", 188: "stat", 190: "lstat", 338: "stat", 340: "lstat", 463: "openat",
+        470: "fstatat lstatat"}
 NOPATH = {1, 3, 4, 6, 20, 24, 25, 37, 39, 41, 42, 43, 47, 54, 60, 73, 74, 90, 92, 93, 116, 117, 120, 121, 139, 153, 154,
           189, 194, 197, 199, 201, 327, 339, 344, 500}
 # calls with a path that no engine maps: each must end the program (13, fchdir, takes a handle)
 LOUD = [9, 13, 14, 15, 16, 34, 56, 57, 59, 61, 97, 98, 104, 132, 133, 157, 167, 200, 205, 216, 220, 234, 244, 248, 266,
-        268, 345, 398, 441, 464, 465, 466, 470, 471, 472, 473, 474, 475]
+        268, 345, 398, 441, 464, 465, 466, 471, 472, 473, 474, 475]
 FORM = ["absolute", "dot dot", "abs link", "rel link", "last link"]
-ROWS = "open openat stat lstat access chdir readlink create excl mkdir rmdir unlink utimes rename-from rename-to".split()
-NOFOLLOW = {"lstat", "readlink", "excl", "mkdir", "rmdir", "unlink", "rename-to"}  # their last link is the file itself
+ROWS = "open openat stat lstat fstatat lstatat access chdir readlink create excl mkdir rmdir unlink utimes rename-from rename-to".split()
+NOFOLLOW = {"lstat", "lstatat", "readlink", "excl", "mkdir", "rmdir", "unlink", "rename-to"}  # their last link is the file itself
 # row: (forms, what it must say under --vchroot, what the control says when it cannot open)
 OTHER = {"above": ([0], "43", None), "getcwd": ([0], "43", None), "getpath": ([0], "43", None), "exepath": ([0], "43", None),
-         "argv0": ([0], "43", None), "strings": ([0], "43", None), "dup-openat": ([0, 1], "44 13", None), "dup-getpath": ([0, 1], "44 13", None),
-         "dup-list": ([0, 1], "44 9", "44 9"), "moved": ([0, 1], "44 13", None), "devnull": ([0], "43", "43"), "devfd": ([0, 1], "44 13", "44 13"),
-         "stdin-openat": ([0], "44 9", "44 9"), "fd9-openat": ([0], "44 9", "44 9"), "stdin-fchdir": ([0], "loud", "loud"),
+         "argv0": ([0], "43", None), "strings": ([0], "43", None), "dup-openat": ([0, 1], "44 13", None), "dup-fstatat": ([0, 1], "44 13", None),
+         "dup-getpath": ([0, 1], "44 13", None), "dup-list": ([0, 1], "44 9", "44 9"), "moved": ([0, 1], "44 13", None),
+         "moved-fstatat": ([0], "44 13", None), "devnull": ([0], "43", "43"), "devfd": ([0, 1], "44 13", "44 13"),
+         "stdin-openat": ([0], "44 9", "44 9"), "stdin-fstatat": ([0], "44 9", "44 9"),
+         "fd9-openat": ([0], "44 9", "44 9"), "fd9-fstatat": ([0], "44 9", "44 9"), "stdin-fchdir": ([0], "loud", "loud"),
          "rmroot": ([0, 1], "44 16", "skip"), "mvroot": ([0, 1], "44 16", "skip")}
 
 
@@ -113,7 +116,7 @@ def one(job):
                  "ESC_E": R.removeprefix("/private") + "/in/hello"}
     fd = os.open(O, os.O_RDONLY)
     before, stop = snap(O), threading.Event()
-    helper = {"race": (swap, R), "moved": (move, d)}.get(row)
+    helper = {"race": (swap, R), "moved": (move, d), "moved-fstatat": (move, d)}.get(row)
     other = threading.Thread(target=helper[0], args=(helper[1], stop)) if helper else None
     if other:
         other.start()
@@ -151,11 +154,11 @@ def one(job):
 def jobs(work, out, arch, paths, vchroot):
     engine, guest, lib = paths
     for mode in ("lib", "raw"):
-        rows = [(r, f) for r in ROWS if not (arch == "ppc" and r == "utimes") for f in range(5)]
-        rows += [(r, f) for r, (forms, *_) in OTHER.items() for f in forms if vchroot or OTHER[r][2] != "skip"]
-        rows += [("race", 0), ("race", 1), ("race", 2)]
+        rows = [(r, f) for r in ROWS if not (arch == "ppc" and r in ("utimes", "fstatat", "lstatat")) for f in range(5)]
+        rows += [(r, f) for r, (forms, *_) in OTHER.items() if not (arch == "ppc" and r.endswith("-fstatat")) for f in forms if vchroot or OTHER[r][2] != "skip"]
+        rows += [("race", 0), ("race", 1), ("race", 2)] + ([("race", 3)] if arch != "ppc" else [])
         if mode == "raw":
-            rows += [("loud-%d" % n, n) for n in LOUD + ([338, 340] if arch == "ppc" else [188, 189, 190])]
+            rows += [("loud-%d" % n, n) for n in LOUD + ([338, 340, 470] if arch == "ppc" else [188, 189, 190])]
         for row, form in rows:
             yield (work, out, arch, engine, guest, lib, mode, vchroot, row, form)
 

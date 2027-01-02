@@ -312,6 +312,24 @@ void dyld_main(uint32_t *sp)
 	r = sys_int80_3(46u, 30u, 0, (uint32_t)(uintptr_t)osa, &cf);
 	if (cf || r != 0 || osa[0] != 0x12345678u || osa[1] != 0x0010u || osa[2] != 0x0040u) exit_raw(22);
 
+	/* 32-bit SYS_fstatat64 (470): 108-byte struct stat64, bad flag EINVAL, out-of-window ub EFAULT. */
+	char path_devnull[10] = { '/','d','e','v','/','n','u','l','l', 0 };
+	uint8_t st32[108];
+	for (uint32_t i = 0; i < sizeof st32; i++) st32[i] = 0;
+	uint32_t fa_a[4] = { 0xfffffffeu, (uint32_t)(uintptr_t)path_devnull, (uint32_t)(uintptr_t)st32, 0u };
+	r = sys_int80_n(470u, fa_a, 4u, &cf);
+	uint16_t st_mode = (uint16_t)st32[4] | ((uint16_t)st32[5] << 8);
+	uint16_t st_nlink = (uint16_t)st32[6] | ((uint16_t)st32[7] << 8);
+	uint32_t st_rdev = (uint32_t)st32[24] | ((uint32_t)st32[25] << 8) | ((uint32_t)st32[26] << 16) | ((uint32_t)st32[27] << 24);
+	if (cf || r != 0 || (st_mode & 0170000u) != 0020000u || st_nlink < 1u || st_rdev == 0u) exit_raw(34);
+	fa_a[3] = 0x0200u;
+	r = sys_int80_n(470u, fa_a, 4u, &cf);
+	if (!cf || r != 22u) exit_raw(35);
+	fa_a[2] = 0xffffffc0u;
+	fa_a[3] = 0u;
+	r = sys_int80_n(470u, fa_a, 4u, &cf);
+	if (!cf || r != 14u) exit_raw(36);
+
 	uint64_t tid = sys_thread_selfid();
 	if (tid == 0) exit_raw(23);
 	char k_tid[5] = { 't','i','d','=', 0 };

@@ -15,6 +15,7 @@ env BUILD_ONLY=1 OUT="${FEX_OUT:-$REPO/build-macos/fex}" HOST_OUT="$OUT/host" "$
 clang -arch x86_64 -O1 -static -nostdlib -ffreestanding -fno-stack-protector -fno-builtin -Wall -Werror -Wno-unused-parameter \
 	-Wl,-e,_start "$HERE/x86guest/mt_raw.c" -o "$OUT/mt_raw"
 
+ln -sfn /dev/null "$OUT/app_lnk"
 fail=0
 # row, guest argument, exit status, line wanted on stderr
 for spec in pipe_block:p:0:'guest_threads made=2 ended=' tsd:t:0:'guest_threads made=5 ended=' main_ends:m:5:'guest_threads made=2 ended=0$' \
@@ -24,7 +25,7 @@ for spec in pipe_block:p:0:'guest_threads made=2 ended=' tsd:t:0:'guest_threads 
 	[[ " ${ROWS:-pipe_block tsd main_ends exit_worker burst checks workq kevent app} " == *" $row "* ]] || continue
 	bad=0
 	for ((n = 0; n < ${REPEAT:-1}; n++)); do
-		rc=0; perl -e 'alarm 60; exec @ARGV' "$OUT/host/fex_host" --alarm 30 "$OUT/mt_raw" "$arg" > "$OUT/$row.out" 2> "$OUT/$row.err" || rc=$?
+		rc=0; perl -e 'alarm 60; exec @ARGV' "$OUT/host/fex_host" --alarm 30 "$OUT/mt_raw" "$arg" "$OUT/app_lnk" > "$OUT/$row.out" 2> "$OUT/$row.err" || rc=$?
 		if [ "$rc" != "$want" ] || ! grep -q "^fex_host: $line" "$OUT/$row.err"; then
 			echo "FAIL $row: status $rc (want $want), run $n"; grep -v '^fex_host: span' "$OUT/$row.err" | tail -4; fail=1; bad=1; break
 		fi

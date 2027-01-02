@@ -105,7 +105,7 @@ constexpr uint64_t kSysUnlink = 10, kSysChdir = 12, kSysGetuid = 24, kSysGeteuid
                    kSysPread = 153, kSysPwrite = 154, kSysGetrlimit = 194, kSysFtruncate = 201, kSysIssetugid = 327,
                    kSysPthreadKill = 328,
                    kSysStat = 338, kSysFstat = 339, kSysLstat = 340, kSysGetdirentries64 = 344,
-                   kSysKqueue = 362, kSysKevent = 363, kSysKevent64 = 369, kSysKeventQos = 374, kSysOpenat = 463, kSysGetentropy = 500;
+                   kSysKqueue = 362, kSysKevent = 363, kSysKevent64 = 369, kSysKeventQos = 374, kSysOpenat = 463, kSysFstatat64 = 470, kSysGetentropy = 500;
 constexpr uint64_t kBsdClass = 2ull << 24;
 constexpr uint64_t kTrapSwtchPri = (1ull << 24) | 59; // the one Mach trap forwarded (sched_yield); x86_64 class 1, i386 -59
 
@@ -239,6 +239,7 @@ void* guest_ptr(uint64_t g, uint64_t len) { return guest_sys_ptr(&g_sys, g, len)
 bool guest_ok(uint64_t g, uint64_t len, unsigned access) { return guest_sys_ok(&g_sys, g, len, access); }
 int host_fd(uint64_t fd, unsigned stdio) { return guest_sys_host_fd(&g_sys, fd, stdio); }
 bool in_window(uint64_t g, uint64_t len) { return guest_sys_in_window(&g_sys, g, len); }
+bool guest_ok_safe(uint64_t g, uint64_t len, unsigned access) { return in_window(g, len) && guest_ok(g, len, access); }
 
 // FEX caches translations by guest address and never sees our maps: drop them for the pages that changed, with every
 // other guest thread stopped (stop_flush in fex_threads.h does the dropping).
@@ -370,7 +371,7 @@ constexpr uint64_t kSt32Size = 108, kSt32Dev = 0, kSt32Mode = 4, kSt32Nlink = 6,
 // Copies a host struct stat to guest memory at g: EFAULT if the guest range is not writable.
 int put_stat(uint64_t g, const struct stat& st) {
   if (!g_is32) {
-    if (!guest_ok(g, sizeof st, GMEM_PROT_WRITE)) return EFAULT;
+    if (!guest_ok_safe(g, sizeof st, GMEM_PROT_WRITE)) return EFAULT;
     return write_guest_mem(g, &st, sizeof st) ? 0 : EFAULT;
   }
   uint8_t b[kSt32Size] = {};
@@ -398,7 +399,7 @@ int put_stat(uint64_t g, const struct stat& st) {
   put(kSt32Lspare, static_cast<uint32_t>(st.st_lspare), 4);
   put(kSt32Qspare, static_cast<uint64_t>(st.st_qspare[0]), 8);
   put(kSt32Qspare + 8, static_cast<uint64_t>(st.st_qspare[1]), 8);
-  if (!guest_ok(g, sizeof b, GMEM_PROT_WRITE)) return EFAULT;
+  if (!guest_ok_safe(g, sizeof b, GMEM_PROT_WRITE)) return EFAULT;
   return write_guest_mem(g, b, sizeof b) ? 0 : EFAULT;
 }
 
@@ -993,6 +994,12 @@ SysResult bsd_call(uint64_t nr, const uint64_t* a, uint64_t pc, uint64_t rsp = 0
     if (n < 0) err = errno; else ret = n;
     break;
   }
+  case kSysFstatat64: {
+    struct stat st;
+    err = guest_sys_vstatat(&g_sys, a0, a1, static_cast<int>(a3), &st);
+    if (!err) err = put_stat(a2, st);
+    break;
+  }
   case kSysStat: case kSysLstat: case kSysFstat: {
     struct stat st;
     if (nr == kSysFstat) {
@@ -1329,10 +1336,6 @@ SysResult bsd_call(uint64_t nr, const uint64_t* a, uint64_t pc, uint64_t rsp = 0
 void set_carry(FEXCore::Core::InternalThreadState* th, bool on) {
   uint32_t fl = g_ctx->ReconstructCompactedEFLAGS(th, false, nullptr, 0);
   g_ctx->SetFlagsFromCompactedEFLAGS(th, on ? fl | 1u : fl & ~1u);
-}
-
-bool guest_ok_safe(uint64_t g, uint64_t len, unsigned access) {
-  return in_window(g, len) && guest_ok(g, len, access);
 }
 
 bool port_has_send(mach_port_t p) {
@@ -1889,7 +1892,7 @@ public:
     case kSysReadv: case kSysWritev: case kSysReadlink: case kSysFtruncate:
       nwords = 3;
       break;
-    case kSysLseek: case kSysOpenat: case kSysGetdirentries64: nwords = 4; break;
+    case kSysLseek: case kSysOpenat: case kSysFstatat64: case kSysGetdirentries64: nwords = 4; break;
     case kSysSelect: case kSysPread: case kSysPwrite: nwords = 5; break;
     case kSysMmap: nwords = 7; break;
     default:

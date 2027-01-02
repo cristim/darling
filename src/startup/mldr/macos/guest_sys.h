@@ -122,8 +122,10 @@ const char *guest_sys_show(const struct guest_sys *gs, const char *host, char *b
 /* an argument or NAME=VALUE for the guest, changed in place: the root's own path out of it, it only gets shorter */
 void guest_sys_hide_root(const struct guest_sys *gs, char *s);
 int guest_sys_enter_root(void); /* chdir into the root if the working folder is outside it */
+struct stat;
 int guest_sys_vpath(const struct guest_sys *gs, uint64_t g, unsigned how, char *out, size_t cap);
 int guest_sys_vopen(struct guest_sys *gs, uint64_t dirfd_arg, uint64_t g, int flags, int mode, uint64_t *ret);
+int guest_sys_vstatat(const struct guest_sys *gs, uint64_t dirfd_arg, uint64_t g, int flag, struct stat *st);
 int guest_sys_vgetpath(const struct guest_sys *gs, int fd, char out[1024]);
 
 #endif

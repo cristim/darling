@@ -944,6 +944,39 @@ int guest_sys_vopen(struct guest_sys *gs, uint64_t dirfd_arg, uint64_t g, int fl
 	return guest_sys_openat(gs, dirfd_arg, path, flags, mode, ret);
 }
 
+int guest_sys_vstatat(const struct guest_sys *gs, uint64_t dirfd_arg, uint64_t g, int flag, struct stat *st)
+{
+	char raw[VCHROOT_MAX], path[VCHROOT_MAX];
+	int err, dirfd = AT_FDCWD, copy = -1;
+	/* Narrow allowlist: reject AT_REALDEV/AT_FDONLY/etc. fail-closed until a caller needs them. */
+	if (flag & ~AT_SYMLINK_NOFOLLOW) return EINVAL;
+	if ((err = guest_sys_path(gs, g, raw, sizeof raw))) return err;
+	if (raw[0] != '/' && (int32_t)dirfd_arg != AT_FDCWD) {
+		fd_lock();
+		while ((dirfd = host_fd(gs, (uint32_t)dirfd_arg, 0)) >= 0 && (copy = private_copy(dirfd)) < 0 && g_fd_busy[dirfd])
+			fd_wait_free((uint64_t)dirfd);
+		fd_unlock();
+		if (dirfd < 0) return EBADF;
+		if (copy < 0) return EMFILE;
+		dirfd = copy;
+	}
+	const bool follow = (flag & AT_SYMLINK_NOFOLLOW) == 0;
+	if ((err = map_path(gs, raw, dirfd, (follow ? GS_PATH_FOLLOW : 0) | GS_PATH_DEV, path, sizeof path))) {
+		if (copy >= 0) close(copy);
+		return err;
+	}
+	if (!gs->vchroot && guest_sys_opens_dev_fd(path, dirfd, 0)) {
+		if (copy >= 0) close(copy);
+		return EACCES;
+	}
+	/* After map_path() under vchroot, symlinks are resolved inside g_root; refuse any racing symlink (incl. intermediate or trailing-slash). */
+	const int use_fd = (gs->vchroot && path[0] == '/') ? AT_FDCWD : dirfd;
+	const int use_flag = (gs->vchroot && path[0] == '/') ? AT_SYMLINK_NOFOLLOW_ANY : flag;
+	err = fstatat(use_fd, path, st, use_flag) != 0 ? errno : 0;
+	if (copy >= 0) close(copy);
+	return err;
+}
+
 int guest_sys_vgetpath(const struct guest_sys *gs, int fd, char out[1024])
 {
 	char host[VCHROOT_MAX];

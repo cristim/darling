@@ -8,6 +8,8 @@ typedef unsigned int u32;
 #define SYS_exit BSD(1)
 #define SYS_read BSD(3)
 #define SYS_write BSD(4)
+#define SYS_open BSD(5)
+#define SYS_close BSD(6)
 #define SYS_pipe BSD(42)
 #define SYS_sigaltstack BSD(53)
 #define SYS_gethostuuid BSD(142)
@@ -24,6 +26,7 @@ typedef unsigned int u32;
 #define SYS_kevent64 BSD(369)
 #define SYS_thread_selfid BSD(372)
 #define SYS_kevent_qos BSD(374)
+#define SYS_fstatat64 BSD(470)
 #define SYS_bsdthread_ctl BSD(478)
 #define TRAP_mach_abs_time 0x1000003ul
 #define TRAP_port_allocate 0x1000010ul
@@ -365,7 +368,7 @@ static void row_kevent(void) {
 }
 
 /* app: synthetic gethostuuid (142), per-thread sigaltstack (53), and EVFILT_MACHPORT fflags=0x700020e receipt */
-static void row_app(void) {
+static void row_app(const char *lnk) {
 	int err;
 	unsigned char uuid[16] = {0};
 	static const unsigned char want_uuid[16] = {
@@ -443,6 +446,55 @@ static void row_app(void) {
 	CHECK(!err && r == 0, 122);
 	r = sys6(SYS_pthread_kill, self_port | (1ull << 32), 0, 0, 0, 0, 0, &err);
 	CHECK(!err && r == 0, 124);
+
+	unsigned char st[144];
+#define ST_CLR() do { for (int i = 0; i < 144; i++) st[i] = 0; } while (0)
+#define ST_MODE() (*(unsigned short *)(st + 4))
+#define ST_NLINK() (*(unsigned short *)(st + 6))
+#define ST_INO() (*(u64 *)(st + 8))
+#define ST_RDEV() (*(unsigned int *)(st + 24))
+#define ST_SZ() (*(u64 *)(st + 96))
+	ST_CLR();
+	r = sys6(SYS_fstatat64, (u64)-2, (u64)"/dev/null", (u64)st, 0, 0, 0, &err);
+	CHECK(!err && r == 0 && (ST_MODE() & 0170000) == 0020000 && ST_NLINK() >= 1 && ST_INO() != 0 && ST_RDEV() != 0, 125);
+	ST_CLR();
+	r = sys6(SYS_fstatat64, (u64)-2, (u64)"/dev/null", (u64)st, 0x20, 0, 0, &err);
+	CHECK(!err && r == 0 && (ST_MODE() & 0170000) == 0020000 && ST_RDEV() != 0, 129);
+	ST_CLR();
+	r = sys6(SYS_fstatat64, 99, (u64)"/dev/null", (u64)st, 0, 0, 0, &err);
+	CHECK(!err && r == 0 && (ST_MODE() & 0170000) == 0020000, 132);
+	if (lnk && lnk[0]) {
+		ST_CLR();
+		r = sys6(SYS_fstatat64, (u64)-2, (u64)lnk, (u64)st, 0, 0, 0, &err);
+		CHECK(!err && r == 0 && (ST_MODE() & 0170000) == 0020000, 133);
+		ST_CLR();
+		r = sys6(SYS_fstatat64, (u64)-2, (u64)lnk, (u64)st, 0x20, 0, 0, &err);
+		CHECK(!err && r == 0 && (ST_MODE() & 0170000) == 0120000 && ST_SZ() == 9, 134);
+	}
+	u64 dfd = sys6(SYS_open, (u64)".", 0, 0, 0, 0, 0, &err);
+	CHECK(!err && (long)dfd >= 0, 130);
+	ST_CLR();
+	r = sys6(SYS_fstatat64, dfd, (u64)".", (u64)st, 0, 0, 0, &err);
+	CHECK(!err && r == 0 && (ST_MODE() & 0170000) == 0040000, 131);
+	(void)sys6(SYS_close, dfd, 0, 0, 0, 0, 0, &err);
+	r = sys6(SYS_fstatat64, 0, (u64)".", (u64)st, 0, 0, 0, &err);
+	CHECK(err && r == 9, 135);
+	r = sys6(SYS_fstatat64, (u64)-2, (u64)"", (u64)st, 0, 0, 0, &err);
+	CHECK(err && r == 2, 136);
+	r = sys6(SYS_fstatat64, (u64)-2, (u64)"/dev/null", (u64)st, 0x0200, 0, 0, &err);
+	CHECK(err && r == 22, 126);
+	r = sys6(SYS_fstatat64, (u64)-2, (u64)"/dev/null", (u64)st, 0x0400, 0, 0, &err);
+	CHECK(err && r == 22, 137);
+	r = sys6(SYS_fstatat64, (u64)-2, (u64)"/dev/null", (u64)st, 0x0800, 0, 0, &err);
+	CHECK(err && r == 22, 138);
+	r = sys6(SYS_fstatat64, (u64)-2, (u64)"/dev/null", (u64)st, (u64)-1, 0, 0, &err);
+	CHECK(err && r == 22, 139);
+	r = sys6(SYS_fstatat64, 99, (u64)"null", (u64)st, 0, 0, 0, &err);
+	CHECK(err && r == 9, 127);
+	r = sys6(SYS_fstatat64, (u64)-2, (u64)"/dev/null", 0x10, 0, 0, 0, &err);
+	CHECK(err && r == 14, 128);
+	r = sys6(SYS_fstatat64, (u64)-2, (u64)"/dev/null", (u64)-64, 0, 0, 0, &err);
+	CHECK(err && r == 14, 140);
 }
 
 void cmain(u64 argc, char **argv) {
@@ -450,7 +502,7 @@ void cmain(u64 argc, char **argv) {
 	if (row == 'c') { row_checks(); quit(0); }
 	if (row == 'w') { row_workq(); quit(0); }
 	if (row == 'k') { row_kevent(); quit(0); }
-	if (row == 'a') { row_app(); quit(0); }
+	if (row == 'a') { row_app(argc > 2 ? argv[2] : 0); quit(0); }
 	register_threads();
 	switch (row) {
 	case 'p': row_pipe_block(); break;

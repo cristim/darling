@@ -136,6 +136,12 @@ int main(int argc, char **argv, char **envp, char **apple) {
 		if (!r && form == 4 && *(const unsigned *)(st + ST_SIZE) == len(O) + len("/secret")) return 43;
 		return sized(r, st);
 	}
+	if (same(row, "fstatat")) return sized(sys(470, in, (long)ap, (long)st, 0), st);
+	if (same(row, "lstatat")) {
+		const long r = sys(470, in, (long)ap, (long)st, 0x20);
+		if (!r && form == 4 && *(const unsigned *)(st + ST_SIZE) == len(O) + len("/secret")) return 43;
+		return sized(r, st);
+	}
 	if (same(row, "access")) { // only the outside one may be executed
 		const long r = Access(A, 1);
 		return !r ? 42 : r == -13 ? 43 : refused(r);
@@ -162,6 +168,10 @@ int main(int argc, char **argv, char **envp, char **apple) {
 		for (int i = 0; i < 20000; i++) { // a call that meets the link or the gap is refused: try again
 			if (form == 1) {
 				if (!Stat(q, st) && sized(0, st) == 42) return 42;
+				continue;
+			}
+			if (form == 3) {
+				if (!sys(470, -2, (long)q, (long)st, 0) && sized(0, st) == 42) return 42;
 				continue;
 			}
 			const long f = Open(q, form ? 0x200000 : 0);
@@ -202,25 +212,32 @@ int main(int argc, char **argv, char **envp, char **apple) {
 	if (same(row, "mvroot")) return did(Rename(form ? "/in/.." : "/", "/in/moved"));
 	if (same(row, "devfd")) return rd(form ? UP "/dev/fd/0" : "/dev/fd/0");
 	// a folder that the caller moves out of the root while the guest holds it (form 0: openat, 1: listing)
-	if (same(row, "moved")) {
+	if (same(row, "moved") || same(row, "moved-fstatat")) {
 		const long h = Open(cat(q, B, "/in/race", ""), 0);
 		if (h < 0 || Mkdir(cat(q, B, "/in/go", ""))) return 46;
 		cat(q, B, "/in/moved", "");
 		for (long i = 0; Access(q, 0); i++)
 			if (i > 10000000) return 46;
+		if (same(row, "moved-fstatat")) {
+			const int r = sized(sys(470, h, (long)"secret", (long)st, 0), st);
+			return r == 43 ? 42 : r;
+		}
 		if (form) return list(h, "secret");
 		const int r = rfd(Openat(h, "secret", 0));
 		return r == 43 ? 42 : r;
 	}
 	// folder handles: stdin is a folder outside, and so is descriptor 9, which nobody gave to the guest
 	if (same(row, "stdin-openat")) return rfd(Openat(0, "secret", 0));
+	if (same(row, "stdin-fstatat")) return sized(sys(470, 0, (long)"secret", (long)st, 0), st);
 	if (same(row, "fd9-openat")) return rfd(Openat(9, "secret", 0));
+	if (same(row, "fd9-fstatat")) return sized(sys(470, 9, (long)"secret", (long)st, 0), st);
 	if (same(row, "stdin-fchdir")) { const long r = sys(13, 0, 0, 0, 0); return r ? refused(r) : rd("secret"); }
 	// a call with a path that the engine does not map: it must end the program
 	if (same(row, "loud")) { sys(form, (long)cat(q, O, "/secret", ""), (long)cat(m, O, "/new", ""), 0, 0); return 45; }
 	const long d = form ? 10 : sys(41, 0, 0, 0, 0);
 	if (form && sys(90, 0, d, 0, 0) != d) return 46;
 	if (same(row, "dup-openat")) return rfd(Openat(d, "secret", 0));
+	if (same(row, "dup-fstatat")) return sized(sys(470, d, (long)"secret", (long)st, 0), st);
 	if (same(row, "dup-getpath")) return path_is(d, "");
 	if (same(row, "dup-list")) return list(d, "only-out"); // any copy of stdio cannot be listed
 	return 47;

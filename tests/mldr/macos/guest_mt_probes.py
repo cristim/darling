@@ -46,6 +46,11 @@ PROBES = [
      "      } else if (0) {", "app", "status 105"),
     ("pthread_kill accepts bogus port", "fex:fex_host.cpp", "    else if (static_cast<uint32_t>(a0) != pthread_mach_thread_np(pthread_self())) err = ESRCH;",
      "    else if (0) err = ESRCH;", "app", "status 121"),
+    ("fstatat64 accepts bad flag", "mldr:guest_sys.c", "	if (flag & ~AT_SYMLINK_NOFOLLOW) return EINVAL;",
+     "	if (0) return EINVAL;", "app", "status 126"),
+    ("fstatat64 drops AT_SYMLINK_NOFOLLOW", "mldr:guest_sys.c",
+     "	const int use_flag = (gs->vchroot && path[0] == '/') ? AT_SYMLINK_NOFOLLOW_ANY : flag;",
+     "	const int use_flag = 0;", "app", "status 134"),
 ]
 
 
