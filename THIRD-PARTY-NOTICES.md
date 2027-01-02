@@ -185,6 +185,7 @@ is Darling's own sources built for ppc.
 - Source: <https://github.com/apple-oss-distributions/libpthread>, commit
   `42d026df5b07825070f60134b980a1ec2552dfee`, `private/pthread/workgroup_private.h`.
 - Copyright (c) 2021 Apple Inc. Apple Public Source License 2.0. The original source notice is retained.
+
 ## Swift NaturalLanguage overlay, `src/external/swift` (submodule)
 
 `overlays/NaturalLanguage/NLLanguageRecognizer.swift`, `NLTagger.swift` and `NLTokenizer.swift`
@@ -293,7 +294,6 @@ organisation: `main` is the upstream history, `master` is upstream plus Darling'
   method, which therefore fails with an error). `src/external/unar/DARLING-NOTES.md` lists all of this.
 - Use: `/usr/bin/unar` and `/usr/bin/lsar` in the prefix, and `XADMaster.framework` as a private framework.
 
-
 ## Quesa, `src/external/Quesa` (submodule)
 
 - Source: <https://github.com/jwwalker/Quesa>, the open-source implementation of the QuickDraw 3D API by Dair Grant,
@@ -318,7 +318,6 @@ organisation: `main` is the upstream history, `master` is upstream plus Darling'
 - Its submodule `gcem` (<https://github.com/kthohr/gcem>, Apache License 2.0), a header-only library,
   is compiled into it.
 
-
 ## SpeexDSP, `src/external/speexdsp` (submodule)
 
 - Copyright 2002-2008 Xiph.org Foundation, Jean-Marc Valin, David Rowe, Analog Devices Inc., CSIRO and others.
@@ -327,7 +326,6 @@ organisation: `main` is the upstream history, `master` is upstream plus Darling'
 - Use: its echo canceller, preprocessor and resampler are compiled into the CoreAudio component, whose voice processing
   unit removes echo and noise with them.
 
-
 ## astc-encoder, `src/external/astc-encoder` (submodule)
 
 - Copyright 2011-2026 Arm Limited.
@@ -335,7 +333,6 @@ organisation: `main` is the upstream history, `master` is upstream plus Darling'
 - Licence: Apache License 2.0 (`src/external/astc-encoder/LICENSE.txt`).
 - Use: the codec part of it (`Source/astcenc_*.cpp`, not the command line tool) is built into
   `/usr/lib/libate.dylib` by `src/libate`, which compresses ASTC with it and decompresses HDR ASTC.
-
 
 ## libjxl, highway and skcms, `src/external/libjxl`, `src/external/highway`, `src/external/skcms` (submodules)
 
@@ -437,3 +434,60 @@ organisation: `main` is the upstream history, `master` is upstream plus Darling'
 - Not part of it: ten characters that the font lacks are Darling's own work under the same licence, from
   `src/frameworks/Carbon/Classic/resources/SystemFontSymbols.bdf`; the header of the file lists them.
 - Use: the system font that Apple IIgs programs find in their memory.
+
+## musl libc, the C library of the macOS private libSystem (`src/startup/mldr/macos/libsystem/libc`)
+
+- What: the string, stdlib, ctype, stdio and printf code of musl libc 1.2.5, compiled into the private
+  `libSystem.B.dylib` of the macOS port. It is fetched at build time (`libc/fetch.sh`, commit
+  0784374d561435f7c787a555aeab8ede699ed298 of <https://git.musl-libc.org/git/musl>), never stored in this repository,
+  and changed only by one patch (`libc/patches`) and by the platform layer in `libc/glue` and `libc/shim`.
+  The `strerror` table (`libc/glue/strerror.c`) is not musl's and not copied from any platform: it is our own text (see `PROVENANCE.md`).
+- Licence: MIT. Copyright (c) 2005-2020 Rich Felker, et al. `src/stdlib/qsort.c` (smoothsort) is Copyright (C) 2011 by
+  Valentin Ochs under an MIT-style licence stated in the file. A binary that contains this code must carry the notice below.
+
+  > Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated
+  > documentation files (the "Software"), to deal in the Software without restriction, including without limitation the
+  > rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit
+  > persons to whom the Software is furnished to do so, subject to the following conditions:
+  >
+  > The above copyright notice and this permission notice shall be included in all copies or substantial portions of the
+  > Software.
+  >
+  > THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE
+  > WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
+  > COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR
+  > OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+## LLVM C++ runtime (`libcxxabi`, `libunwind`, `libcxx`), `src/startup/mldr/macos/{libcxxabi,libcxx}`
+
+- What: upstream LLVM `libcxxabi` (16 sources), `libunwind` (8 sources), and `libcxx` (40 non-localization/non-filesystem sources plus headers), compiled into
+  the private `libc++abi.dylib` and `libc++.1.dylib` of the macOS port with threads enabled (`-O2`, `-DNDEBUG`, zero platform SDK
+  headers). Fetched at build time by `src/startup/mldr/macos/dyld-port/fetch.sh`, never vendored into this
+  repository.
+- Sources:
+  - `darlinghq/darling-libcxxabi` commit `8c786fcaf0847348bb81ae78cc9aae586a202710`
+  - `darlinghq/darling-libunwind` commit `dc0d2ed79370de632b6ef56e3719dc2b355dadf8`
+  - `darlinghq/darling-libcxx` commit `df392543c42c6eb9e149331d1ed4c767f685d14e` (sparse paths `/include /src`; headers only for `libc++abi.dylib`, 40 `.cpp` sources compiled into `libc++.1.dylib`)
+- Licence: Apache License v2.0 with LLVM Exceptions (`SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception`).
+  Verbatim licence text copied from `darling-libcxxabi/LICENSE.TXT` is stored at
+  `LICENSES/LLVM-Apache-2.0-with-LLVM-exception.txt` (`darling-libunwind/libunwind/LICENSE.TXT` and
+  `darling-libcxx/LICENSE.TXT` match identically except naming `libunwind` and `The libc++ library`,
+  respectively, instead of `The libc++abi library` in the Legacy LLVM License notice at line 240).
+  Upstream `darling-libcxx` files `src/ryu/{d2fixed,d2s,f2s}.cpp` also carry `Boost Software License - Version 1.0`
+  notices (`Copyright 2018 Ulf Adams`, `Copyright (c) Microsoft Corporation`), and `src/charconv.cpp` carries
+  `Copyright (c) Microsoft Corporation` under `Apache-2.0 WITH LLVM-exception`.
+- Use: `libc++abi.dylib` links alongside our GPL-3.0-only `__cxa_demangle` stub
+  (`src/startup/mldr/macos/libcxxabi/cxa_demangle_stub.c`) against the private `libSystem.B.dylib`;
+  `libc++.1.dylib` uses our GPL-3.0-only `libcxx/__config_site`, links against `libSystem.B.dylib`, and
+  re-exports `/usr/lib/libc++abi.dylib` via `LC_REEXPORT_DYLIB`.
+
+## `darling-libdispatch` and `BlocksRuntime` (fetched at build time, never vendored)
+
+- Source: <https://github.com/darlinghq/darling-libdispatch>, commit
+  `820e37e0e7937d8649e384bf5804f34365ae3646`, fetched externally by `src/startup/mldr/macos/libdispatch/build.sh`
+  and never checked into this repository.
+- Licence: Apache License 2.0 (`LICENSE`).
+- `src/BlocksRuntime/{runtime.c,data.c,Block.h,Block_private.h}` inside that checkout is part of the
+  Swift.org open source project (Copyright (c) 2014 - 2015 Apple Inc. and the Swift project authors),
+  licensed under Apache License 2.0 with Runtime Library Exception, compiled directly into the private
+  `libdispatch.dylib`.
