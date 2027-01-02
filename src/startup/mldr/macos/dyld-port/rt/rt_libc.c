@@ -96,7 +96,7 @@ void qsort(void *base, size_t n, size_t sz, int (*cmp)(const void *, const void 
 				for (size_t k = 0; k < sz; k++) { uc t = b[j * sz + k]; b[j * sz + k] = b[(j - gap) * sz + k]; b[(j - gap) * sz + k] = t; }
 }
 
-#if defined(__x86_64__)
+#if defined(__x86_64__) || defined(__i386__)
 void __bzero(void *p, size_t n) { memset(p, 0, n); } /* the compiler calls it there */
 #endif
 int getpagesize(void) { return RT_PAGE; }
@@ -158,6 +158,39 @@ _Bool OSAtomicCompareAndSwapPtrBarrier(void *o, void *n, void *volatile *p)
 {
 	return __atomic_compare_exchange_n(p, &o, n, 0, __ATOMIC_SEQ_CST, __ATOMIC_SEQ_CST);
 }
+#if defined(__i386__)
+_Bool OSAtomicCompareAndSwap64Barrier(int64_t o, int64_t n, volatile int64_t *p)
+{
+	uint32_t olo = (uint32_t)o, ohi = (uint32_t)((uint64_t)o >> 32);
+	uint32_t nlo = (uint32_t)n, nhi = (uint32_t)((uint64_t)n >> 32);
+	unsigned char ok = 0;
+	__asm__ volatile(
+		"xchgl %%ebx, %[nlo]\n\t"
+		"lock cmpxchg8b (%[p])\n\t"
+		"xchgl %%ebx, %[nlo]\n\t"
+		"sete %[ok]"
+		: [ok] "=m"(ok), "+a"(olo), "+d"(ohi), [nlo] "+D"(nlo)
+		: [p] "S"(p), "c"(nhi)
+		: "memory", "cc");
+	return ok != 0;
+}
+static uint64_t rt_udivmod64(uint64_t n, uint64_t d, uint64_t *rem)
+{
+	if (d == 0) __builtin_trap();
+	uint64_t q = 0, r = 0;
+	for (int i = 63; i >= 0; i--) {
+		r = (r << 1) | ((n >> i) & 1u);
+		if (r >= d) {
+			r -= d;
+			q |= 1ULL << i;
+		}
+	}
+	if (rem) *rem = r;
+	return q;
+}
+uint64_t __udivdi3(uint64_t n, uint64_t d) { return rt_udivmod64(n, d, 0); }
+uint64_t __umoddi3(uint64_t n, uint64_t d) { uint64_t r = 0; (void)rt_udivmod64(n, d, &r); return r; }
+#endif
 
 void sys_icache_invalidate(void *start, size_t len)
 {

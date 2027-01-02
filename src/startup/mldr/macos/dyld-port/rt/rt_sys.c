@@ -21,7 +21,14 @@ void _exit(int code) { sys_call6(SYS_exit, code, 0, 0, 0, 0, 0); for (;;) {} }
 void rt_start_glue_exit(int status) { _exit(status); }
 int close(int fd) { return (int)R(SYS_close, fd, 0, 0, 0, 0, 0); }
 ssize_t write(int fd, const void *p, size_t n) { return R(SYS_write, fd, (long)p, (long)n, 0, 0, 0); }
-ssize_t pread(int fd, void *p, size_t n, off_t off) { return R(SYS_pread, fd, (long)p, (long)n, off, 0, 0); }
+ssize_t pread(int fd, void *p, size_t n, off_t off)
+{
+#if defined(__i386__)
+	return rt_ret(sys_call6(SYS_pread, fd, (long)p, (long)n, (long)(uint32_t)off, (long)(uint32_t)((uint64_t)off >> 32), 0));
+#else
+	return R(SYS_pread, fd, (long)p, (long)n, off, 0, 0);
+#endif
+}
 int open(const char *path, int flags, ...)
 {
 	va_list ap;
@@ -50,7 +57,11 @@ int ioctl(int fd, unsigned long req, ...)
 }
 void *mmap(void *a, size_t n, int prot, int flags, int fd, off_t off)
 {
+#if defined(__i386__)
+	long r = sys_call7(SYS_mmap, (uint32_t)a, (uint32_t)n, (uint32_t)prot, (uint32_t)flags, (uint32_t)fd, (uint32_t)off, (uint32_t)((uint64_t)off >> 32));
+#else
 	long r = sys_call6(SYS_mmap, (long)a, (long)n, prot, flags, fd, off);
+#endif
 	return rt_ret(r) == -1 ? (void *)-1 : (void *)r;
 }
 int munmap(void *a, size_t n) { return (int)R(SYS_munmap, (long)a, (long)n, 0, 0, 0, 0); }
@@ -58,7 +69,14 @@ int mprotect(void *a, size_t n, int prot) { return (int)R(SYS_mprotect, (long)a,
 int madvise(void *a, size_t n, int adv) { return (int)R(SYS_madvise, (long)a, (long)n, adv, 0, 0, 0); }
 int stat(const char *p, struct stat *s) { return (int)R(SYS_stat64, (long)p, (long)s, 0, 0, 0, 0); }
 int fstat(int fd, struct stat *s) { return (int)R(SYS_fstat64, fd, (long)s, 0, 0, 0, 0); }
-int ftruncate(int fd, off_t n) { return (int)R(SYS_ftruncate, fd, n, 0, 0, 0, 0); }
+int ftruncate(int fd, off_t n)
+{
+#if defined(__i386__)
+	return (int)R(SYS_ftruncate, fd, (long)(uint32_t)n, (long)(uint32_t)((uint64_t)n >> 32), 0, 0, 0);
+#else
+	return (int)R(SYS_ftruncate, fd, n, 0, 0, 0, 0);
+#endif
+}
 int chmod(const char *p, mode_t m) { return (int)R(SYS_chmod, (long)p, m, 0, 0, 0, 0); }
 int fchmod(int fd, mode_t m) { return (int)R(SYS_fchmod, fd, m, 0, 0, 0, 0); }
 int rename(const char *a, const char *b) { return (int)R(SYS_rename, (long)a, (long)b, 0, 0, 0, 0); }
@@ -84,10 +102,21 @@ int fsetxattr(int fd, const char *name, const void *v, size_t n, uint32_t pos, i
 {
 	return (int)R(SYS_fsetxattr, fd, (long)name, (long)v, (long)n, pos, opt);
 }
-ssize_t fsgetpath(char *buf, size_t n, void *fsid, uint64_t objid) { return R(SYS_fsgetpath, (long)buf, (long)n, (long)fsid, (long)objid, 0, 0); }
+ssize_t fsgetpath(char *buf, size_t n, void *fsid, uint64_t objid)
+{
+#if defined(__i386__)
+	return R(SYS_fsgetpath, (long)buf, (long)n, (long)fsid, (long)(uint32_t)objid, (long)(uint32_t)(objid >> 32), 0);
+#else
+	return R(SYS_fsgetpath, (long)buf, (long)n, (long)fsid, (long)objid, 0, 0);
+#endif
+}
 int abort_with_payload(uint32_t ns, uint64_t code, void *payload, uint32_t plen, const char *msg, uint64_t flags)
 {
+#if defined(__i386__)
+	return (int)sys_call8(SYS_abort_with_payload, ns, (uint32_t)code, (uint32_t)(code >> 32), (uint32_t)payload, plen, (uint32_t)msg, (uint32_t)flags, (uint32_t)(flags >> 32));
+#else
 	return (int)sys_call6(SYS_abort_with_payload, ns, (long)code, (long)payload, plen, (long)msg, (long)flags);
+#endif
 }
 void os_fault_with_payload(uint32_t ns, uint64_t code, void *payload, uint32_t plen, const char *msg, uint64_t flags)
 {
@@ -118,13 +147,34 @@ int mremap_encrypted(void *a, size_t n, uint32_t id, uint32_t cpu, uint32_t sub)
 void *opendir(const char *p) { (void)p; rt_errno = ENOSYS; return 0; }
 int readdir_r(void *d, void *e, void **r) { (void)d; (void)e; *r = 0; return ENOSYS; }
 int closedir(void *d) { (void)d; return 0; }
-#if defined(__x86_64__) /* the names that the headers give these two there */
+#if defined(__x86_64__) || defined(__i386__) /* the names that the headers give these two there */
 void *opendir64(const char *p) __asm__("_opendir$INODE64");
 void *opendir64(const char *p) { return opendir(p); }
 int readdir_r64(void *d, void *e, void **r) __asm__("_readdir_r$INODE64");
 int readdir_r64(void *d, void *e, void **r) { return readdir_r(d, e, r); }
 /* dyld calls syscall only for the three calls of Rosetta (0x7000001 to 4), which no emulator of ours has */
 int syscall(int n, ...) { (void)n; rt_errno = ENOSYS; return -1; }
+#endif
+#if defined(__i386__)
+/* i386 Darwin headers suffix these POSIX names with $UNIX2003 (and $INODE64$UNIX2003 for opendir) */
+int close_u03(int fd) __asm__("_close$UNIX2003");
+int close_u03(int fd) { return close(fd); }
+int closedir_u03(void *d) __asm__("_closedir$UNIX2003");
+int closedir_u03(void *d) { return closedir(d); }
+int connect_u03(int s, const void *a, unsigned len) __asm__("_connect$UNIX2003");
+int connect_u03(int s, const void *a, unsigned len) { return connect(s, a, len); }
+void *mmap_u03(void *a, size_t n, int prot, int flags, int fd, off_t off) __asm__("_mmap$UNIX2003");
+void *mmap_u03(void *a, size_t n, int prot, int flags, int fd, off_t off) { return mmap(a, n, prot, flags, fd, off); }
+int mprotect_u03(void *a, size_t n, int prot) __asm__("_mprotect$UNIX2003");
+int mprotect_u03(void *a, size_t n, int prot) { return mprotect(a, n, prot); }
+int munmap_u03(void *a, size_t n) __asm__("_munmap$UNIX2003");
+int munmap_u03(void *a, size_t n) { return munmap(a, n); }
+void *opendir_u03(const char *p) __asm__("_opendir$INODE64$UNIX2003");
+void *opendir_u03(const char *p) { return opendir(p); }
+ssize_t pread_u03(int fd, void *p, size_t n, off_t off) __asm__("_pread$UNIX2003");
+ssize_t pread_u03(int fd, void *p, size_t n, off_t off) { return pread(fd, p, n, off); }
+ssize_t write_u03(int fd, const void *p, size_t n) __asm__("_write$UNIX2003");
+ssize_t write_u03(int fd, const void *p, size_t n) { return write(fd, p, n); }
 #endif
 
 /* Darling libsystem_kernel hooks: macOS enforces maxprot itself, has no mseal and no Darling server. */

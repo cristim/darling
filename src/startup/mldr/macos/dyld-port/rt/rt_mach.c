@@ -23,7 +23,7 @@ typedef struct {
 	int (*mach_msg_overwrite_fn)(void *, int, unsigned, unsigned, port_t, unsigned, port_t, void *, unsigned);
 } rt_mach_host_ops_t;
 _Static_assert(__builtin_offsetof(rt_mach_host_ops_t, mach_msg_fn) == 8 &&
-	__builtin_offsetof(rt_mach_host_ops_t, mach_msg_overwrite_fn) == 16, "host ops layout drifted from libsystem/mach_host_ops.h");
+	__builtin_offsetof(rt_mach_host_ops_t, mach_msg_overwrite_fn) == 8 + sizeof(void *), "host ops layout drifted from libsystem/mach_host_ops.h");
 
 port_t mach_task_self_;
 unsigned long vm_page_size = RT_PAGE, vm_kernel_page_mask = RT_PAGE - 1;
@@ -57,7 +57,7 @@ static const rt_mach_host_ops_t *rt_parse_ops(const char *s)
 		else if (*c >= 'a' && *c <= 'f') d = (unsigned long long)(*c - 'a' + 10);
 		else if (*c >= 'A' && *c <= 'F') d = (unsigned long long)(*c - 'A' + 10);
 		else return 0;
-		if (n >= 16) return 0;
+		if (n >= (int)(sizeof(void *) * 2)) return 0;
 		v = (v << 4) | d;
 	}
 	if (!v) return 0;
@@ -67,12 +67,12 @@ static const rt_mach_host_ops_t *rt_parse_ops(const char *s)
 }
 
 /* dyld calls this after it fixed itself up; reads optional host fallback ops and mode from apple[]. */
-#if defined(__x86_64__)
+#if defined(__x86_64__) || defined(__i386__)
 void _pthread_set_self(void *p); /* libpthread, built as dyld's variant: thread data of the main thread, which __pthread_init takes over */
 #endif
 void mach_init(const char **apple)
 {
-#if defined(__x86_64__)
+#if defined(__x86_64__) || defined(__i386__)
 	_pthread_set_self(0);
 #endif
 	mach_task_self_ = (port_t)rt_trap(T_TASK_SELF, 0, 0, 0, 0, 0, 0, 0, 0);
@@ -114,9 +114,29 @@ int thread_switch(port_t t, int opt, unsigned time) { return (int)rt_trap(T_THRE
 int mach_timebase_info(void *info) { return (int)rt_trap(T_TIMEBASE, (long)info, 0, 0, 0, 0, 0, 0, 0); }
 unsigned long long mach_absolute_time(void)
 {
+#if defined(__i386__)
+	return rt_trap64(T_ABSOLUTE_TIME);
+#else
 	return (unsigned long long)rt_trap(T_ABSOLUTE_TIME, 0, 0, 0, 0, 0, 0, 0, 0);
+#endif
 }
 
+#if defined(__i386__)
+int mach_msg(void *m, int opt, unsigned ssz, unsigned rsz, port_t rn, unsigned to, port_t notify)
+{
+	if (g_rt_fallback)
+		return g_rt_ops->mach_msg_fn(m, opt, ssz, rsz, rn, to, notify);
+	return (int)rt_trap(31, (long)m, opt, ssz, rsz, rn, to, notify, 0);
+}
+
+int mach_msg_overwrite(void *m, int opt, unsigned ssz, unsigned rsz, port_t rn, unsigned to, port_t notify, void *rm, unsigned rl)
+{
+	if (g_rt_fallback)
+		return g_rt_ops->mach_msg_overwrite_fn(m, opt, ssz, rsz, rn, to, notify, rm, rl);
+	if (!rm || rm == m) return mach_msg(m, opt, ssz, rsz, rn, to, notify);
+	return (int)rt_trap9(32, (uint32_t)m, (uint32_t)opt, ssz, rsz, rn, to, notify, (uint32_t)rm, rl);
+}
+#else
 /* Trap -47 (mach_msg2_trap): header fields ride in x2..x5 and must match *m; option selects queue vs kobject class. */
 static int msg2_trap(void *m, unsigned long long opt, unsigned ssz, unsigned rsz, port_t rn, unsigned to)
 {
@@ -198,18 +218,23 @@ int mach_msg_overwrite(void *m, int opt, unsigned ssz, unsigned rsz, port_t rn, 
 	if (rl) memmove(rm, tmp, rl);
 	return kr;
 }
-#if defined(__x86_64__)
+#endif
+#if defined(__x86_64__) || defined(__i386__)
 unsigned long vm_page_mask = RT_PAGE - 1;
 port_t mach_host_self(void) { return 0; }
-/* dyld asks only for the type of the processor: an x86_64 that is no Haswell, so that it takes x86_64 slices and never x86_64h */
+/* dyld asks only for the type of the processor: i386 or non-Haswell x86_64 (never x86_64h). */
 int host_info(port_t h, int flavor, int *out, unsigned *n)
 {
 	(void)h;
 	if (flavor != 1 /* HOST_BASIC_INFO */ || *n < 5) return KR_INVALID_ARGUMENT;
 	memset(out, 0, *n * sizeof *out);
 	out[0] = out[1] = 1; /* processors, the least that is true */
-	out[3] = 7; /* CPU_TYPE_I386, as the kernel says also to a 64-bit program */
+	out[3] = 7; /* CPU_TYPE_I386, also reported for x86_64 */
+#if defined(__i386__)
+	out[4] = 3; /* CPU_SUBTYPE_I386_ALL */
+#else
 	out[4] = 3; /* CPU_SUBTYPE_X86_64_ALL */
+#endif
 	*n = 5;
 	return KR_OK;
 }

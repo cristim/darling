@@ -1,14 +1,26 @@
 #!/bin/bash
 # SPDX-License-Identifier: GPL-3.0-only
 # Builds the guest dyld ($OUT/dyld) from the sources fetch.sh pins plus our patches and rt/. Everything else goes to $OUT/dyld-build.
-# Env: GUEST_ARCH (arm64 or x86_64), EXT (build-macos/dyld/ext), OUT (build-macos/dyld/out), JOBS (4), ONLY=compile|link, HDRS=darling|sdk, SDK (HDRS=sdk only).
+# Env: GUEST_ARCH (arm64, x86_64, or i386), EXT (build-macos/dyld/ext), OUT (build-macos/dyld/out), JOBS (4), ONLY=compile|link, HDRS=darling|sdk, SDK (HDRS=sdk only), LD64 (i386 only).
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 REPO="$(cd "$HERE/../../../../.." && pwd)"
 EXT="${EXT:-$REPO/build-macos/dyld/ext}"
-GUEST_ARCH="${GUEST_ARCH:-arm64}" # x86_64: the dyld of a guest that an emulator runs
+GUEST_ARCH="${GUEST_ARCH:-arm64}" # x86_64/i386: the dyld of a guest that an emulator runs
 export GUEST_ARCH
-case "$GUEST_ARCH" in arm64) ;; x86_64) OUT="${OUT:-$REPO/build-macos/dyld/out-x86_64}" ;; *) echo "GUEST_ARCH is arm64 or x86_64"; exit 64 ;; esac
+case "$GUEST_ARCH" in
+arm64) ;;
+x86_64) OUT="${OUT:-$REPO/build-macos/dyld/out-x86_64}" ;;
+i386) OUT="${OUT:-$REPO/build-macos/dyld/out-i386}" ;;
+*) echo "GUEST_ARCH is arm64, x86_64 or i386"; exit 64 ;;
+esac
+if [ "$GUEST_ARCH" = i386 ]; then
+	LD64="${LD64:-$REPO/build-macos/toolchain/prefix/bin/powerpc-apple-darwin8-ld}"
+	[ -x "$LD64" ] || { echo "FAIL: no cctools-port ld64 at $LD64 (set LD64)"; exit 2; }
+	ARCH_FLAGS=(-target i386-apple-macos10.13)
+else
+	ARCH_FLAGS=(-arch "$GUEST_ARCH" -mmacosx-version-min=11.0)
+fi
 OUT="${OUT:-$REPO/build-macos/dyld/out}"
 SDK="${SDK:-$(xcrun --sdk macosx --show-sdk-path)}" # HDRS=darling uses it only to grep the objects for SDK paths
 JOBS="${JOBS:-4}"
@@ -59,7 +71,7 @@ wrapper os/base_private.h "$X/libkern/os/base_private.h"
 wrapper os/tsd.h "$X/libsyscall/os/tsd.h"
 wrapper os/lock_private.h "$P/private/os/lock_private.h"
 wrapper os/once_private.h "$P/private/os/once_private.h"
-[ "$GUEST_ARCH" != x86_64 ] || wrapper os/alloc_once_private.h "$EXT/libsystem/alloc_once_private.h"
+[ "$GUEST_ARCH" = arm64 ] || wrapper os/alloc_once_private.h "$EXT/libsystem/alloc_once_private.h"
 
 SRCS="src/dyld2.cpp src/dyldAPIs.cpp src/dyld_debugger.cpp src/dyldInitialization.cpp src/dyldLock.cpp
 src/dyldNew.cpp src/ImageLoader.cpp src/ImageLoaderMachOCompressed.cpp src/ImageLoaderMachOClassic.cpp
@@ -83,7 +95,7 @@ if [ "${HDRS:-darling}" = darling ]; then
 else
 	SYSINC=(-isysroot "$SDK" -I"$HERE/shim-sdk")
 fi
-CF=(-arch $GUEST_ARCH -mmacosx-version-min=11.0 -O2 -fPIC -fno-stack-check -w -ferror-limit=0)
+CF=("${ARCH_FLAGS[@]}" -O2 -fPIC -fno-stack-check -w -ferror-limit=0)
 
 compile_one() {
 	local f="$1" n="${1//\//_}"
@@ -98,7 +110,7 @@ compile_one() {
 
 # Runtime sets (rt, plat, abi, cxx, unw): each source builds into $W/obj/<set>_<file>.o
 CXXI=(-nostdinc++ -isystem "$EXT/libcxx/include")
-RT_FLAGS=(-arch $GUEST_ARCH -mmacosx-version-min=11.0 -O2 -fPIC -w -ffreestanding -fno-builtin -fno-stack-protector)
+RT_FLAGS=("${ARCH_FLAGS[@]}" -O2 -fPIC -w -ffreestanding -fno-builtin -fno-stack-protector)
 rt_one() { # label kind src extra-flags...
 	local label="$1" kind="$2" src="$3"; shift 3
 	local n="${label}_$(basename "$src")"
@@ -159,9 +171,24 @@ others=$(cat "$W"/obj/*.d | tr ' \\' '\n\n' | grep '^/' | sort -u | grep -v -F -
 echo "compile: $errs error lines, $(ls "$W"/obj/*.o | wc -l) objects"
 [ "$fail" = 0 ] || exit 1
 [ "$ONLY" = compile ] && exit 0
-# a dylinker at 0x1fe00000 with its own chained fixups, as Darling links it; no dylib dependencies
-clang -arch $GUEST_ARCH -nostdlib -mmacosx-version-min=11.0 -Wl,-dylinker -Wl,-dead_strip -Wl,-data_const -Wl,-e,__dyld_start \
-	-Wl,-fixup_chains -Wl,-image_base,0x1fe00000 -Wl,-exported_symbols_list,"$SRC/src/dyld.exp" "$W"/obj/src_*.o "$W"/obj/dyld3_*.o "$W"/obj/version.c.o "$W"/lib*.a -o "$OUT/dyld" 2> "$W/link.err" || {
-	grep -c 'Undefined symbols\|^  "' "$W/link.err" || true; head -80 "$W/link.err"; exit 1; }
+# a dylinker at 0x1fe00000 with no dylib dependencies
+if [ "$GUEST_ARCH" = i386 ]; then
+	# dyldStartup.S subtracts 0x1000 from __dyld_start to find dyld's mach header, so put it first
+	OTHER_SRC_OBJS=()
+	for o in "$W"/obj/src_*.o; do
+		[ "$(basename "$o")" = src_dyldStartup.S.o ] || OTHER_SRC_OBJS+=("$o")
+	done
+	"$LD64" -arch i386 -macosx_version_min 10.13 -dylinker -dead_strip -data_const -e __dyld_start \
+		-image_base 0x1fe00000 -exported_symbols_list "$SRC/src/dyld.exp" \
+		"$W/obj/src_dyldStartup.S.o" "${OTHER_SRC_OBJS[@]}" "$W"/obj/dyld3_*.o "$W"/obj/version.c.o "$W"/lib*.a \
+		-o "$OUT/dyld" 2> "$W/link.err" || {
+		grep -c 'Undefined symbols\|^  "' "$W/link.err" || true; head -80 "$W/link.err"; exit 1; }
+	start_addr="$(nm -n "$OUT/dyld" | awk '$3 == "__dyld_start" { print $1 }')"
+	[ "$start_addr" = "1fe01000" ] || { echo "FAIL: __dyld_start at $start_addr, want 1fe01000"; exit 1; }
+else
+	clang -arch $GUEST_ARCH -nostdlib -mmacosx-version-min=11.0 -Wl,-dylinker -Wl,-dead_strip -Wl,-data_const -Wl,-e,__dyld_start \
+		-Wl,-fixup_chains -Wl,-image_base,0x1fe00000 -Wl,-exported_symbols_list,"$SRC/src/dyld.exp" "$W"/obj/src_*.o "$W"/obj/dyld3_*.o "$W"/obj/version.c.o "$W"/lib*.a -o "$OUT/dyld" 2> "$W/link.err" || {
+		grep -c 'Undefined symbols\|^  "' "$W/link.err" || true; head -80 "$W/link.err"; exit 1; }
+fi
 echo "linked $OUT/dyld"
 
