@@ -180,7 +180,7 @@ int32_t dh_audio_open(uint32_t conn, dh_audio_desc *d, uint32_t *ch)
 int32_t dh_gl_create(uint32_t conn, const dh_gl_desc *d, uint32_t *ctx)
 {
 	seen.calls++; seen.d = d; seen.v[0] = conn;
-	memcpy(seen.dv, d, sizeof seen.dv);
+	if (d) memcpy(seen.dv, d, sizeof seen.dv);
 	if (ctx) *ctx = 77;
 	return 0;
 }
@@ -193,8 +193,9 @@ int32_t dh_gl_submit(uint32_t conn, uint32_t ctx, const void *cmds, uint32_t cmd
 {
 	seen.calls++; seen.pixels = cmds; seen.dst = reply;
 	seen.v[0] = conn; seen.v[1] = ctx; seen.v[2] = cmd_bytes; seen.v[3] = reply_bytes;
-	if (reply && reply_bytes >= 4) *(uint32_t *)reply = 0x12345678u;
-	if (reply_len) *reply_len = 4;
+	if (!cmds && cmd_bytes) return DH_E_INVAL;
+	if (reply && reply_bytes >= 4) memcpy(reply, "rpl!", 4);
+	if (reply_len) *reply_len = reply && reply_bytes >= 4 ? 4 : 0;
 	return 0;
 }
 int32_t dh_gl_swap(uint32_t conn, uint32_t ctx, void *pixels, uint32_t buf_bytes, uint32_t *out_w, uint32_t *out_h)
@@ -202,7 +203,7 @@ int32_t dh_gl_swap(uint32_t conn, uint32_t ctx, void *pixels, uint32_t buf_bytes
 	seen.calls++; seen.pixels = pixels; seen.v[0] = conn; seen.v[1] = ctx; seen.v[2] = buf_bytes;
 	if (out_w) *out_w = 320;
 	if (out_h) *out_h = 240;
-	if (buf_bytes < 320u * 240u * 4u) return DH_E_TOO_BIG;
+	if (!pixels || buf_bytes < 320u * 240u * 4u) return DH_E_TOO_BIG;
 	*(uint8_t *)pixels = 0x5a;
 	return 0;
 }
@@ -400,7 +401,7 @@ static void menu_and_quit(int abi)
 static void gl_calls(int abi)
 {
 	const uint32_t GD = 0x6c00u, GC = 0x6c40u, CMD = 0x6c80u, REP = 0x6cc0u, RL = 0x6d00u, OW = 0x6d04u, OH = 0x6d08u, PX = 0x20000u;
-	static const uint32_t want_d[10] = { 256, 256, 1, 32, 24, 8, 0, 5, 65536, 0 };
+	static const uint32_t want_d[10] = { 256, 256, 1, 32, 24, 8, 1, 5, 65536, 9 };
 	for (unsigned k = 0; k < 10; k++) put(abi, GD + 4 * k, want_d[k]);
 	put(abi, GC, 0); seen.calls = 0;
 	uint32_t ca[8] = { 7, GD, GC, 0, 0, 0, 0, 0 };
@@ -408,21 +409,30 @@ static void gl_calls(int abi)
 	CHECK(memcmp(seen.dv, want_d, sizeof want_d) == 0);
 	uint32_t ra[8] = { 7, 77, 320, 240, 0, 0, 0, 0 };
 	seen.calls = 0;
-	CHECK(call(abi, "dh_gl_resize", (void *)dh_gl_resize, ra) == 0 && seen.calls == 1 && seen.v[2] == 320 && seen.v[3] == 240);
-	memcpy(m + CMD, "glcb", 4); put(abi, RL, 0);
+	CHECK(call(abi, "dh_gl_resize", (void *)dh_gl_resize, ra) == 0 && seen.calls == 1 && seen.v[0] == 7 && seen.v[1] == 77 && seen.v[2] == 320 && seen.v[3] == 240);
+	memcpy(m + CMD, "glcb", 4); put(abi, REP, 0); put(abi, RL, 0);
 	uint32_t sa[8] = { 7, 77, CMD, 16, REP, 16, RL, 0 };
 	seen.calls = 0;
-	CHECK(call(abi, "dh_gl_submit", (void *)dh_gl_submit, sa) == 0 && seen.calls == 1 && seen.pixels == m + CMD && seen.dst == m + REP && get(abi, RL) == 4);
-	/* undersized swap returns DH_E_TOO_BIG and still writes *out_w and *out_h */
-	put(abi, OW, 0); put(abi, OH, 0);
-	uint32_t sw[8] = { 7, 77, PX, 16, OW, OH, 0, 0 };
+	CHECK(call(abi, "dh_gl_submit", (void *)dh_gl_submit, sa) == 0 && seen.calls == 1 && seen.pixels == m + CMD && seen.dst == m + REP);
+	CHECK(seen.v[0] == 7 && seen.v[1] == 77 && seen.v[2] == 16 && seen.v[3] == 16 && memcmp(seen.pixels, "glcb", 4) == 0 && memcmp(m + REP, "rpl!", 4) == 0 && get(abi, RL) == 4);
+	/* NULL / zero-count edge cases for dh_gl_submit */
+	uint32_t sn[8] = { 7, 77, 0, 0, 0, 0, 0, 0 };
 	seen.calls = 0;
+	CHECK(call(abi, "dh_gl_submit", (void *)dh_gl_submit, sn) == 0 && seen.calls == 1 && seen.pixels == NULL && seen.dst == NULL);
+	sn[3] = 16; seen.calls = 0;
+	CHECK(call(abi, "dh_gl_submit", (void *)dh_gl_submit, sn) == DH_E_INVAL && seen.calls == 1 && seen.pixels == NULL);
+	/* NULL dimension query and undersized swap return DH_E_TOO_BIG and still write *out_w and *out_h */
+	put(abi, OW, 0); put(abi, OH, 0);
+	uint32_t sw[8] = { 7, 77, 0, 0, OW, OH, 0, 0 };
+	seen.calls = 0;
+	CHECK(call(abi, "dh_gl_swap", (void *)dh_gl_swap, sw) == DH_E_TOO_BIG && seen.calls == 1 && seen.pixels == NULL && get(abi, OW) == 320 && get(abi, OH) == 240);
+	sw[2] = PX; sw[3] = 16; put(abi, OW, 0); put(abi, OH, 0); seen.calls = 0;
 	CHECK(call(abi, "dh_gl_swap", (void *)dh_gl_swap, sw) == DH_E_TOO_BIG && seen.calls == 1 && get(abi, OW) == 320 && get(abi, OH) == 240);
-	sw[3] = 320u * 240u * 4u; m[PX] = 0; seen.calls = 0;
-	CHECK(call(abi, "dh_gl_swap", (void *)dh_gl_swap, sw) == 0 && seen.calls == 1 && m[PX] == 0x5a);
+	sw[3] = 320u * 240u * 4u; m[PX] = 0; put(abi, OW, 0); put(abi, OH, 0); seen.calls = 0;
+	CHECK(call(abi, "dh_gl_swap", (void *)dh_gl_swap, sw) == 0 && seen.calls == 1 && m[PX] == 0x5a && get(abi, OW) == 320 && get(abi, OH) == 240);
 	uint32_t da[8] = { 7, 77, 0, 0, 0, 0, 0, 0 };
 	seen.calls = 0;
-	CHECK(call(abi, "dh_gl_destroy", (void *)dh_gl_destroy, da) == 0 && seen.calls == 1 && seen.v[1] == 77);
+	CHECK(call(abi, "dh_gl_destroy", (void *)dh_gl_destroy, da) == 0 && seen.calls == 1 && seen.v[0] == 7 && seen.v[1] == 77);
 }
 
 int main(void)
