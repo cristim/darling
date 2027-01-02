@@ -31,6 +31,7 @@
 #include <objc/objc-internal.h>
 #include <pthread.h>
 #include <stdatomic.h>
+#include <stdbool.h>
 #include <stdint.h>
 
 typedef struct AVAudioNodeImpl {
@@ -46,12 +47,27 @@ typedef struct AVAudioNodeImpl {
 	AVAudioFormat *blockFormat; // retained; nil if the block follows the connection's format
 	AVAudioSinkNodeReceiverBlock receiverBlock;
 	int64_t sampleTime;
+
+	// Audio tap state (guarded by lock; hasTap is an atomic fast-path check).
+	_Atomic bool hasTap;
+	AVAudioNodeTapBlock tapBlock;
+	AVAudioNodeBus tapBus;
+	AVAudioFrameCount tapBufferSize;
+	AVAudioFormat *tapFormat; // retained; nil means the node's output format
+	float *tapAccum; // interleaved stereo float32 frames
+	uint32_t tapAccumFrames;
+	uint32_t tapAccumCap;
+	double tapAccumRate;
+	int64_t tapSampleTime;
+	bool tapSampleTimeValid;
+	uint64_t tapGeneration;
 } AVAudioNodeImpl;
 
 AVAudioNodeImpl *AVAudioNodeGetImpl(AVAudioNode *node);
 AVAudioFormat *AVAudioDefaultStereoFormat(double sampleRate);
 void AVAudioNodeSetFormat(AVAudioNode *node, BOOL isInput, AVAudioNodeBus bus, AVAudioFormat *format);
 double AVAudioOutputNodeSampleRate(AVAudioOutputNode *node);
+void AVAudioNodeDeliverTap(AVAudioNode *node, const float *interleavedStereo, uint32_t frames, double sampleRate, int64_t sampleTime);
 
 @interface AVAudioNode (AVAudioNodeInternal)
 - (void *)_nodeImpl;

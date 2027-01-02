@@ -82,6 +82,9 @@ typedef struct AESourceItem {
 
 typedef struct AESnapshot {
 	_Atomic uint32_t refcount;
+	double sampleRate;
+	AVAudioNode *mainMixerNode;
+	AVAudioNode *outputNode;
 	size_t count;
 	AESourceItem *items;
 } AESnapshot;
@@ -233,6 +236,8 @@ static void AESnapshotRelease(AESnapshot *snap)
 			[item->format release];
 			[item->node release];
 		}
+		[snap->mainMixerNode release];
+		[snap->outputNode release];
 		free(snap->items);
 		free(snap);
 	}
@@ -329,13 +334,14 @@ static OSStatus AERateInput(AudioConverterRef converter, UInt32 *ioNumberDataPac
 }
 
 // Mixes at most AEBufferFrames frames into out, as interleaved stereo.
-static void AEMix(AESnapshot *snap, float *out, uint32_t frames, const bool *stopped)
+static void AEMix(AESnapshot *snap, float *out, uint32_t frames, const bool *stopped, int64_t sampleTime)
 {
 	memset(out, 0, (size_t)frames * 2 * sizeof(float));
 
 	if (snap)
 	{
 		float scratch[AEBufferFrames * 8];
+		float itemBuf[AEBufferFrames * 2];
 		struct {
 			UInt32 mNumberBuffers;
 			AudioBuffer mBuffers[8];
@@ -373,6 +379,20 @@ static void AEMix(AESnapshot *snap, float *out, uint32_t frames, const bool *sto
 				}
 			}
 
+			const bool itemHasTap = atomic_load_explicit(&item->nodeImpl->hasTap, memory_order_acquire);
+			bool subGainHasTap = false;
+			for (size_t g = 0; g < item->gainCount; g++)
+			{
+				AVAudioNode *gn = item->gainNodes[g];
+				if (gn != snap->mainMixerNode && gn != snap->outputNode
+						&& atomic_load_explicit(&item->gainImpls[g]->hasTap, memory_order_acquire))
+				{
+					subGainHasTap = true;
+					break;
+				}
+			}
+
+			bool hasAudio = true;
 			if (item->rate)
 			{
 				// The buffer sizes, set above, then say how much came out, also after a failure.
@@ -381,16 +401,21 @@ static void AEMix(AESnapshot *snap, float *out, uint32_t frames, const bool *sto
 				AudioConverterFillComplexBuffer(item->rate->converter, AERateInput, &pull, &packets, abl, NULL);
 			}
 			else if (!AEPull(item, frames, abl))
-				continue;
+			{
+				hasAudio = false;
+				if (!itemHasTap && !subGainHasTap)
+					continue;
+			}
 
-			float gain = atomic_load_explicit(&item->nodeImpl->volume, memory_order_relaxed);
+			const float nodeGain = atomic_load_explicit(&item->nodeImpl->volume, memory_order_relaxed);
+			float gain = nodeGain;
 			for (size_t g = 0; g < item->gainCount; g++)
 				gain *= atomic_load_explicit(&item->gainImpls[g]->volume, memory_order_relaxed);
-			if (gain <= 0.0f)
+			if (gain <= 0.0f && !itemHasTap && !subGainHasTap)
 				continue;
 
-			uint32_t validFrames = frames;
-			if (item->interleaved)
+			uint32_t validFrames = hasAudio ? frames : 0;
+			if (hasAudio && item->interleaved)
 			{
 				if (!abl->mBuffers[0].mData)
 				{
@@ -403,7 +428,7 @@ static void AEMix(AESnapshot *snap, float *out, uint32_t frames, const bool *sto
 					validFrames = got / (ch * bps);
 				}
 			}
-			else
+			else if (hasAudio)
 			{
 				const uint32_t cap = frames * bps;
 				for (uint32_t c = 0; c < ch; c++)
@@ -419,6 +444,9 @@ static void AEMix(AESnapshot *snap, float *out, uint32_t frames, const bool *sto
 						validFrames = cf;
 				}
 			}
+
+			if (itemHasTap || subGainHasTap)
+				memset(itemBuf, 0, (size_t)frames * 2 * sizeof(float));
 
 			for (uint32_t f = 0; f < validFrames; f++)
 			{
@@ -461,16 +489,42 @@ static void AEMix(AESnapshot *snap, float *out, uint32_t frames, const bool *sto
 						r += 0.70710678f * rb;
 					}
 				}
+				if (itemHasTap || subGainHasTap)
+				{
+					itemBuf[f * 2 + 0] = l * nodeGain;
+					itemBuf[f * 2 + 1] = r * nodeGain;
+				}
 				out[f * 2 + 0] += l * gain;
 				out[f * 2 + 1] += r * gain;
 			}
+
+			if (itemHasTap && !(stopped && *stopped))
+				AVAudioNodeDeliverTap(item->node, itemBuf, frames, snap->sampleRate, sampleTime);
+			if (subGainHasTap && !(stopped && *stopped))
+			{
+				for (size_t g = 0; g < item->gainCount; g++)
+				{
+					AVAudioNode *gn = item->gainNodes[g];
+					if (gn != snap->mainMixerNode && gn != snap->outputNode
+							&& atomic_load_explicit(&item->gainImpls[g]->hasTap, memory_order_acquire))
+						AVAudioNodeDeliverTap(gn, itemBuf, frames, snap->sampleRate, sampleTime);
+				}
+			}
+		}
+
+		if (!(stopped && *stopped))
+		{
+			if (snap->mainMixerNode)
+				AVAudioNodeDeliverTap(snap->mainMixerNode, out, frames, snap->sampleRate, sampleTime);
+			if (snap->outputNode)
+				AVAudioNodeDeliverTap(snap->outputNode, out, frames, snap->sampleRate, sampleTime);
 		}
 	}
 }
 
-static void AEFillBuffer(AESnapshot *snap, AudioQueueBufferRef buf, uint32_t frames, const bool *stopped)
+static void AEFillBuffer(AESnapshot *snap, AudioQueueBufferRef buf, uint32_t frames, const bool *stopped, int64_t sampleTime)
 {
-	AEMix(snap, (float *)buf->mAudioData, frames, stopped);
+	AEMix(snap, (float *)buf->mAudioData, frames, stopped, sampleTime);
 	buf->mAudioDataByteSize = frames * 2 * sizeof(float);
 }
 
@@ -482,6 +536,7 @@ static void *AEWorker(void *arg)
 	// must not touch impl again.
 	AEWorkerState state = { .impl = impl };
 	AudioQueueRef queue = NULL;
+	int64_t sampleTime = 0;
 	pthread_setspecific(AEWorkerKey, &state);
 
 	for (;;)
@@ -541,7 +596,8 @@ static void *AEWorker(void *arg)
 				if (exiting)
 					break;
 
-				AEFillBuffer(snap, freeBufs[k], AEBufferFrames, &state.stopped);
+				AEFillBuffer(snap, freeBufs[k], AEBufferFrames, &state.stopped, sampleTime);
+				sampleTime += AEBufferFrames;
 				if (state.orphaned)
 					break;
 				if (AudioQueueEnqueueBuffer(queue, freeBufs[k], 0, NULL) != noErr)
@@ -706,6 +762,9 @@ static AESnapshot *AEBuildSnapshot(AVEngineImpl *impl, double renderRate, const 
 	if (!snap)
 		return NULL;
 	atomic_init(&snap->refcount, 1);
+	snap->sampleRate = renderRate;
+	snap->mainMixerNode = [impl->mainMixerNode retain];
+	snap->outputNode = [impl->outputNode retain];
 	for (AVAudioNode *n in impl->nodes)
 		if ([n isKindOfClass:[AVAudioPlayerNode class]])
 			[(AVAudioPlayerNode *)n _setOffline:impl->manual];
@@ -1638,6 +1697,7 @@ fail:
 	OSStatus err = noErr;
 	AVAudioFormat *format = buffer.format;
 	AESnapshot *snap = NULL;
+	int64_t baseSampleTime = 0;
 	if (!impl->manual)
 		err = AVAudioEngineManualRenderingErrorInvalidMode;
 	else if (!impl->running)
@@ -1654,6 +1714,7 @@ fail:
 		err = kAudio_ParamError;
 	else
 	{
+		baseSampleTime = impl->manualSampleTime;
 		pthread_mutex_lock(&impl->renderLock);
 		snap = AESnapshotRetain(impl->snapshot);
 		pthread_mutex_unlock(&impl->renderLock);
@@ -1677,7 +1738,7 @@ fail:
 	{
 		const AVAudioFrameCount left = numberOfFrames - done;
 		const uint32_t chunk = left < AEBufferFrames ? left : AEBufferFrames;
-		AEMix(snap, mix, chunk, NULL);
+		AEMix(snap, mix, chunk, NULL, baseSampleTime + done);
 		for (uint32_t f = 0; f < chunk; f++)
 		{
 			channels[0][(done + f) * stride] = mix[f * 2 + 0];
