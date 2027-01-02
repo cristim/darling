@@ -24,7 +24,7 @@
 // the high bit of an offset says the cell is selected. The data of a list is limited to 32000 bytes, as the
 // offsets are 16 bits wide.
 
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 
 #include <HIToolbox/Lists.h>
 #include <HIToolbox/Controls.h>
@@ -999,13 +999,17 @@ static ListHandle newList(const Rect* rView, const ListBounds* dataBounds, Point
 	{
 		Rect bar = { rView->top - 1, rView->right, rView->bottom + 1 - (hasGrow && !scrollHoriz ? kScrollBarWidth : 0), rView->right + kScrollBarWidth + 1 };
 
-		l->vScroll = NewControl(window, &bar, (ConstStr255Param) "", true, 0, 0, 0, kControlScrollBarProc, (SInt32) list);
+		l->vScroll = NewControl(window, &bar, (ConstStr255Param) "", true, 0, 0, 0, kControlScrollBarProc, 0);
+		if (l->vScroll)
+			SetControlProperty(l->vScroll, 'LIST', 'lHdl', sizeof(list), &list);
 	}
 	if (scrollHoriz)
 	{
 		Rect bar = { rView->bottom, rView->left - 1, rView->bottom + kScrollBarWidth + 1, rView->right + 1 - (hasGrow && !scrollVert ? kScrollBarWidth : 0) };
 
-		l->hScroll = NewControl(window, &bar, (ConstStr255Param) "", true, 0, 0, 0, kControlScrollBarProc, (SInt32) list);
+		l->hScroll = NewControl(window, &bar, (ConstStr255Param) "", true, 0, 0, 0, kControlScrollBarProc, 0);
+		if (l->hScroll)
+			SetControlProperty(l->hScroll, 'LIST', 'lHdl', sizeof(list), &list);
 	}
 	setVisible(list, l->dataBounds.top, l->dataBounds.left);
 	updateScrollBars(list);
@@ -1198,7 +1202,10 @@ static void deselectAll(ListHandle list, const Cell* except)
 
 static void scrollBarAction(ControlRef control, ControlPartCode part)
 {
-	ListHandle list = (ListHandle) GetControlReference(control);
+	ListHandle list = NULL;
+	ByteCount actual = 0;
+	if (GetControlProperty(control, 'LIST', 'lHdl', sizeof(list), &actual, &list) != noErr || actual != sizeof(list) || !list)
+		return;
 	ListRec* l = rec(list);
 	short step = 0;
 

@@ -53,7 +53,7 @@
 // and show no picture. So each of these calls first gives the main run loop one pass that does not wait, and flushes the ports that have
 // changed, as the event fetching calls do; at most once in a millisecond, since the program may poll many times in a frame. The calls of
 // other threads and the calls made while such a pass runs leave the run loop alone.
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 static void observeMouse(Boolean fresh);
 
 static void servicePoll(void)
@@ -95,7 +95,7 @@ void GetKeys(KeyMap theKeys)
 	memcpy(theKeys, bitmap, 16);
 }
 
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 
 #include <QD/QD.h>
 #include <AE/AE.h>
@@ -347,15 +347,25 @@ static bool recordOf(EventRef event, EventRecord* record)
 
 	if (cls == kHIEventClassClassic)
 	{
-		UInt32 message = 0;
 		UInt16 modifiers = 0;
 		Point where = record->where;
+		WindowRef window = NULL;
 
-		GetEventParameter(event, kHIParamClassicMessage, typeUInt32, NULL, sizeof(message), NULL, &message);
+		if (kind == activateEvt &&
+			GetEventParameter(event, kEventParamDirectObject, typeWindowRef, NULL, sizeof(window), NULL, &window) == noErr)
+		{
+			record->message = (unsigned long) (uintptr_t) window;
+		}
+		else
+		{
+			UInt32 message = 0;
+
+			GetEventParameter(event, kHIParamClassicMessage, typeUInt32, NULL, sizeof(message), NULL, &message);
+			record->message = message;
+		}
 		GetEventParameter(event, kHIParamClassicWhere, typeQDPoint, NULL, sizeof(where), NULL, &where);
 		GetEventParameter(event, kHIParamClassicModifiers, typeUInt16, NULL, sizeof(modifiers), NULL, &modifiers);
 		record->what = (EventKind) kind;
-		record->message = message;
 		record->where = where;
 		record->modifiers = modifiers;
 		return true;
@@ -908,10 +918,13 @@ static Boolean activationOfWindow(EventRef event, void* info)
 	}
 	if (cls == kHIEventClassClassic && kind == activateEvt)
 	{
+		WindowRef window = NULL;
+		if (GetEventParameter(event, kEventParamDirectObject, typeWindowRef, NULL, sizeof(window), NULL, &window) == noErr)
+			return window == info;
 		UInt32 message = 0;
 
 		return GetEventParameter(event, kHIParamClassicMessage, typeUInt32, NULL, sizeof(message), NULL, &message) == noErr &&
-			message == (UInt32) (unsigned long) info;
+			message == (UInt32) (uintptr_t) info;
 	}
 	return false;
 }
@@ -932,12 +945,11 @@ void _HIDropPendingActivation(WindowRef window)
 void _HIPostActivateRecord(WindowRef window, Boolean active)
 {
 	EventRef event;
-	UInt32 message = (UInt32) (unsigned long) window;
 	UInt16 modifiers = active ? activeFlag : 0;
 
 	if (CreateEvent(NULL, kHIEventClassClassic, activateEvt, 0, kEventAttributeNone, &event) != noErr)
 		return;
-	SetEventParameter(event, kHIParamClassicMessage, typeUInt32, sizeof(message), &message);
+	SetEventParameter(event, kEventParamDirectObject, typeWindowRef, sizeof(window), &window);
 	SetEventParameter(event, kHIParamClassicModifiers, typeUInt16, sizeof(modifiers), &modifiers);
 	PostEventToQueue(GetMainEventQueue(), event, kEventPriorityStandard);
 	ReleaseEvent(event);

@@ -33,6 +33,7 @@
 #include <HIToolbox/MacWindows.h>
 #include <CoreGraphics/CGSServerSPI.h>
 #include <CoreGraphics/CGEvent.h>
+#include "HIToolboxPrivate.h"
 #include <CoreFoundation/CFRunLoop.h>
 #include <pthread.h>
 // GCC has no C11 atomics in Objective-C: there the atomic types come from its compatibility header (the ppc slice,
@@ -65,7 +66,7 @@ struct OpaqueEventRef
 	EventPriority queuePriority;
 };
 
-#if !__LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 __attribute__((visibility("hidden"))) void _HITrackMouseRegions(WindowRef window, HIPoint global, EventTime time);
 __attribute__((visibility("hidden"))) void _HIForgetMouseRegions(WindowRef window);
 #endif
@@ -76,7 +77,7 @@ __attribute__((visibility("hidden"))) OSStatus _HIInstallStandardWindowHandler(E
 // previous value, to be restored.
 EventRef _HISetCurrentEvent(EventRef event);
 
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 // Installs the handlers of a class and of its base classes on the target of a new object (ToolboxObjectClass.c). paramErr if there is no such class
 struct OpaqueToolboxObjectClassRef;
 OSStatus _HIToolboxObjectClassAttach(struct OpaqueToolboxObjectClassRef* cls, EventTargetRef target);
@@ -163,9 +164,9 @@ EventTargetRef _HIApplicationEventTarget(void);
 
 // The classic Event Manager (ClassicEvents.c, MacWindows.c)
 Boolean _HIClassicEventsEnabled(void);
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 void _HIClassicSetSuspendResumeEvents(Boolean accepts);
-void _HIClassicSetSuspendResumeResourceFile(SInt16 file);
+void _HIClassicSetSuspendResumeResourceFile(ResFileRefNum file);
 void _HIClassicSetScrapRefresh(void (*refresh)(int));
 Boolean _HIClassicAcceptsSuspendResume(void);
 OSStatus _HIClassicReceiveModalEvent(EventTimeout timeout, EventRef* event);
@@ -230,7 +231,7 @@ CGSWindowID _HIWindowGetCGSWindowID(WindowRef window);
 // window changed.
 bool _HIWindowsUpdateStrips(void);
 void _HIWindowSetProgramDefinition(WindowRef window, Boolean own,
-	SInt32 (*proc)(SInt16 varCode, WindowRef window, SInt16 message, SInt32 param), SInt16 variation);
+	HIClassicWindowDefProc proc, SInt16 variation);
 // Whether a visible window has a strip
 bool _HIWindowsAnyStripVisible(void);
 // Calls the block with every visible window that has a strip, and the rectangle of the strip in global coordinates
@@ -336,11 +337,13 @@ CGFloat _HIClassicTextHeight(void);
 
 // Restores what GetGWorld gave before the Toolbox drew somewhere else. Not SetGWorld, which sets the device of the port over the
 // one given for an offscreen world: the program may have had another device current with that port (SetPort leaves the device).
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 static inline void _HIRestorePortAndDevice(CGrafPtr port, GDHandle device)
 {
 	SetPort((GrafPtr) port);
 	SetGDevice(device);
 }
+#endif
 bool _HIClassicTextDraw(CGContextRef ctx, CFStringRef text, UInt8 face, CGFloat x, CGFloat midY, CGColorRef color, bool rightAligned);
 
 // A window of the screen as the painter sees it, from the back to the front (MacWindows.c)

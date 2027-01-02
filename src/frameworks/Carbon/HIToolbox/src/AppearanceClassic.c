@@ -20,7 +20,7 @@
 // The Appearance Manager calls a program makes through QuickDraw: they act on the current port.
 // Source: Inside Macintosh: Mac OS 8 Toolbox Reference (Appearance 1.0.2 edition), Appearance Manager chapter.
 
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 
 #include <HIToolbox/HITheme.h>
 #include <CarbonCore/MacErrors.h>
@@ -684,7 +684,7 @@ OSStatus GetThemeMenuBarHeight(SInt16 *outHeight)
 // The theme has one look for the normal and the selected bar and no rounded corners, so the square bit changes nothing
 static OSStatus drawMenuBar(CGContextRef context, CGRect r, ThemeDrawState state, uintptr_t attributes)
 {
-	HIThemeMenuBarDrawInfo info = { 0, (ThemeMenuBarState) state, attributes };
+	HIThemeMenuBarDrawInfo info = { 0, (ThemeMenuBarState) state, (OptionBits) attributes };
 	return HIThemeDrawMenuBarBackground(&r, &info, context, kHIThemeOrientationNormal);
 }
 

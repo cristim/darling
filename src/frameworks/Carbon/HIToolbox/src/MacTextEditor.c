@@ -24,7 +24,7 @@
 // The object does not install Carbon event handlers: the program passes events to TXNClick(), TXNKeyDown(),
 // TXNIdle() and TXNUpdate(). Movies, pictures, sound, tabs, text services and printing are not there.
 
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 
 #include <HIToolbox/MacTextEditor.h>
 #include <HIToolbox/Appearance.h>
@@ -894,9 +894,19 @@ static void createScrollBars(Object* o)
 	if (!o->window)
 		return;
 	if ((o->options & kTXNWantVScrollBarMask) && !o->vScroll)
-		o->vScroll = NewControl(o->window, &empty, (ConstStr255Param) "", true, 0, 0, 0, kControlScrollBarProc, (SInt32) o);
+	{
+		TXNObject txn = (TXNObject) o;
+		o->vScroll = NewControl(o->window, &empty, (ConstStr255Param) "", true, 0, 0, 0, kControlScrollBarProc, 0);
+		if (o->vScroll)
+			SetControlProperty(o->vScroll, 'TXNO', 'objP', sizeof(txn), &txn);
+	}
 	if ((o->options & kTXNWantHScrollBarMask) && !o->hScroll)
-		o->hScroll = NewControl(o->window, &empty, (ConstStr255Param) "", true, 0, 0, 0, kControlScrollBarProc, (SInt32) o);
+	{
+		TXNObject txn = (TXNObject) o;
+		o->hScroll = NewControl(o->window, &empty, (ConstStr255Param) "", true, 0, 0, 0, kControlScrollBarProc, 0);
+		if (o->hScroll)
+			SetControlProperty(o->hScroll, 'TXNO', 'objP', sizeof(txn), &txn);
+	}
 	placeScrollBars(o);
 }
 
@@ -1698,7 +1708,11 @@ void TXNKeyDown(TXNObject iTXNObject, const EventRecord* iEvent)
 
 static void scrollBarAction(ControlRef control, ControlPartCode part)
 {
-	Object* o = objectOf((TXNObject) GetControlReference(control));
+	TXNObject txn = NULL;
+	ByteCount actual = 0;
+	if (GetControlProperty(control, 'TXNO', 'objP', sizeof(txn), &actual, &txn) != noErr || actual != sizeof(txn))
+		return;
+	Object* o = objectOf(txn);
 
 	if (!o)
 		return;
@@ -2804,7 +2818,7 @@ void DisposeTXNActionKeyMapperUPP(TXNActionKeyMapperUPP userUPP)
 
 OSStatus InvokeTXNFindUPP(const TXNMatchTextRecord* matchData, TXNDataType iDataType, TXNMatchOptions iMatchOptions,
 	const void* iSearchTextPtr, TextEncoding encoding, TXNOffset absStartOffset, ByteCount searchTextLength,
-	TXNOffset* oStartMatch, TXNOffset* oEndMatch, Boolean* ofound, UInt32 refCon, TXNFindUPP userUPP)
+	TXNOffset* oStartMatch, TXNOffset* oEndMatch, Boolean* ofound, URefCon refCon, TXNFindUPP userUPP)
 {
 	if (!userUPP)
 		return paramErr;

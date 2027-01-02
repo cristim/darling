@@ -91,7 +91,7 @@ void InvokeUserItemUPP(DialogRef theDialog, DialogItemIndex itemNo, UserItemUPP 
 		_MixedModeCallableProc(userUPP)(theDialog, itemNo);
 }
 
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 // the size of an 'ICON'
 enum { kIconSize = 128 };
 
@@ -1431,7 +1431,7 @@ static DialogItemIndex modalLoop(Dialog* d, ModalFilterUPP filter)
 	while (!hit)
 	{
 		EventRef event = NULL;
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 		OSStatus status = _HIClassicReceiveModalEvent(kEventDurationSecond / 10, &event);
 #else
 		OSStatus status = ReceiveNextEvent(0, NULL, kEventDurationSecond / 10, true, &event);
@@ -1799,6 +1799,10 @@ static bool ditlIsBigEndian(const unsigned char* raw, Size size)
 // has the items that it was made with. GUESS: IL1
 static void syncItemList(Dialog* d)
 {
+#ifdef __LP64__
+	(void) d;
+	return;
+#else
 	if (!g_classicProgram || !d->ownedItems || !*d->ownedItems)
 		return;
 
@@ -1819,6 +1823,7 @@ static void syncItemList(Dialog* d)
 		list[at + 12] = it->type;
 		at += 14 + ((list[at + 13] + 1) & ~1);
 	}
+#endif
 }
 
 // Reads the items of a list of items (a 'DITL' resource) and appends them to the dialog, moved by (dh, dv), making
@@ -2000,7 +2005,7 @@ static Dialog* makeDialogOfItems(const Rect* bounds, WindowClass cls, WindowAttr
 		discard(d);
 		return NULL;
 	}
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 	// The font of SetDialogFont is the font of the dialog's graphics port, so it is also that of what the program draws in the dialog
 	// (Inside Macintosh volume I, Dialog Manager, SetDAFont)
 	GrafPtr saved;
@@ -2024,7 +2029,7 @@ static Dialog* makeDialogOfItems(const Rect* bounds, WindowClass cls, WindowAttr
 			CFRelease(string);
 		}
 	}
-	SetWRefCon(d->window, refCon);
+	SetWRefCon(d->window, (long)(intptr_t) refCon);
 	// A window definition function of the classic environment is the window's own, as NewWindow() gives it
 	if (procID >= 0)
 		_HIWindowUseClassicDefinition(d->window, procID);
@@ -2824,7 +2829,7 @@ static DialogRef newDialog(const Rect* boundsRect, ConstStr255Param title, Boole
 	if (!copy)
 		return NULL;
 	memcpy(copy, *items, size);
-	d = makeDialogOfItems(boundsRect, cls, attributes, title, copy, size, -1, 0, visible, behind, (SRefCon) refCon, procID);
+	d = makeDialogOfItems(boundsRect, cls, attributes, title, copy, size, -1, 0, visible, behind, (SRefCon)(intptr_t) refCon, procID);
 	free(copy);
 	// The list is the dialog's from now on (macOS disposes of it with the dialog, and the program must not)
 	if (d)

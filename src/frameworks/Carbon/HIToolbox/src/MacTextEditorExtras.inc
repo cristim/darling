@@ -372,7 +372,7 @@ OSStatus TXNPageSetup(TXNObject iTXNObject)
 	PMRetain(session);
 	PMRetain(format);
 	Boolean accepted = false;
-	__typeof__(PMSessionPageSetupDialog)* dialog = printDialog("PMSessionPageSetupDialog");
+	OSStatus (*dialog)(PMPrintSession, PMPageFormat, Boolean*) = printDialog("PMSessionPageSetupDialog");
 	status = dialog ? dialog(session, format, &accepted) : unimpErr;
 	PMRelease(format);
 	PMRelease(session);
@@ -439,7 +439,7 @@ OSStatus TXNPrint(TXNObject iTXNObject)
 	Boolean accepted = false;
 	if (status == noErr)
 	{
-		__typeof__(PMSessionPrintDialog)* dialog = printDialog("PMSessionPrintDialog");
+		OSStatus (*dialog)(PMPrintSession, PMPrintSettings, PMPageFormat, Boolean*) = printDialog("PMSessionPrintDialog");
 		status = dialog ? dialog(session, settings, format, &accepted) : unimpErr;
 	}
 	if (status == noErr && !accepted)
