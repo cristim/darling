@@ -249,9 +249,6 @@ void AudioComponentManager::orderMatches(std::vector<const RegisteredComponent*>
 
 std::vector<AudioComponent> AudioComponentManager::findMatching(const AudioComponentDescription* cd)
 {
-	if (!cd)
-		return {};
-
 	std::vector<const RegisteredComponent*> matches;
 	std::unique_lock<std::recursive_mutex> l(m_componentsMutex);
 
@@ -266,7 +263,7 @@ std::vector<AudioComponent> AudioComponentManager::findMatching(const AudioCompo
 		if (cd->componentFlagsMask &&
 			(d.desc.componentFlags & cd->componentFlagsMask) != (cd->componentFlags & cd->componentFlagsMask))
 			continue;
-		if ((d.flags | d.desc.componentFlags) & kAudioComponentFlag_Unsearchable)
+		if (d.desc.componentFlags & kAudioComponentFlag_Unsearchable)
 		{
 			if (!cd->componentManufacturer || !cd->componentSubType || !cd->componentType)
 				continue;

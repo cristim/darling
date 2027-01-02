@@ -40,9 +40,11 @@ static void finish(int status)
 
 static void on_alarm(int sig)
 {
+	static const char msg[] = "FAIL: timed out\n";
+	ssize_t ignored = write(STDERR_FILENO, msg, sizeof(msg) - 1);
 	(void) sig;
-	printf("FAIL: timed out\n");
-	finish(2);
+	(void) ignored;
+	_exit(1);
 }
 
 // Never instantiated.
@@ -239,6 +241,7 @@ int main(void)
 	};
 	CHECK(count_matching(&onlySafeExtraBit, safeComp, &seenSafe, unsafeComp, &seenUnsafe, unsearchComp, &seenUnsearch) == 1);
 	CHECK(seenSafe && !seenUnsafe && !seenUnsearch);
+	CHECK(AudioComponentCount(&onlySafeExtraBit) == 1);
 
 	// Mask selects only non-sandbox-safe component.
 	AudioComponentDescription onlyUnsafe = {
@@ -265,10 +268,12 @@ int main(void)
 	AudioComponentDescription partialWild = { kType, 'flus', 0, 0, 0 };
 	CHECK(count_matching(&partialWild, safeComp, &seenSafe, unsafeComp, &seenUnsafe, unsearchComp, &seenUnsearch) == 0);
 	CHECK(!seenUnsearch);
+	CHECK(AudioComponentCount(&partialWild) == 0);
 
 	// Exact match finds unsearchable and still applies componentFlagsMask.
 	AudioComponentDescription exactUnsearch = { kType, 'flus', kMfr, 0, 0 };
 	CHECK(AudioComponentFindNext(NULL, &exactUnsearch) == unsearchComp);
+	CHECK(AudioComponentCount(&exactUnsearch) == 1);
 
 	AudioComponentDescription exactUnsearchMatch = {
 		kType, 'flus', kMfr, kAudioComponentFlag_SandboxSafe, kAudioComponentFlag_SandboxSafe
@@ -279,6 +284,24 @@ int main(void)
 		kType, 'flus', kMfr, 0, kAudioComponentFlag_SandboxSafe
 	};
 	CHECK(AudioComponentFindNext(NULL, &exactUnsearchMiss) == NULL);
+	CHECK(AudioComponentCount(&exactUnsearchMiss) == 0);
+
+	// Multi-bit mask checks exact equality across all masked bits, not just overlap.
+	const AudioComponentFlags kTwoBits = kAudioComponentFlag_SandboxSafe | kAudioComponentFlag_IsV3AudioUnit;
+	AudioComponentDescription bothDesc = { kType, 'flbt', kMfr, kTwoBits, 0 };
+	AudioComponent bothComp = AudioComponentRegister(&bothDesc, CFSTR("Darling test: flags multi-bit"), 0x00010000, factory);
+	CHECK(bothComp != NULL);
+
+	AudioComponentDescription wantBoth = { kType, 0, 0, kTwoBits, kTwoBits };
+	int seenBoth = 0;
+	CHECK(count_matching(&wantBoth, bothComp, &seenBoth, safeComp, &seenSafe, unsafeComp, &seenUnsafe) == 1);
+	CHECK(seenBoth && !seenSafe && !seenUnsafe);
+	CHECK(AudioComponentCount(&wantBoth) == 1);
+
+	AudioComponentDescription wantOnlySafe = { kType, 0, 0, kAudioComponentFlag_SandboxSafe, kTwoBits };
+	CHECK(count_matching(&wantOnlySafe, bothComp, &seenBoth, safeComp, &seenSafe, unsafeComp, &seenUnsafe) == 1);
+	CHECK(!seenBoth && seenSafe && !seenUnsafe);
+	CHECK(AudioComponentCount(&wantOnlySafe) == 1);
 
 	// Check any installed plist-registered component declaring sandboxSafe=true.
 	check_plist_sandbox_safe_dir("/System/Library/Components");
