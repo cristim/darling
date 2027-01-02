@@ -13,6 +13,9 @@
 #ifdef __cplusplus
 extern "C" {
 #endif
+#if defined(__cplusplus) && defined(__LP64__)
+typedef UInt32 FMFont;
+#endif
 
 typedef SInt16 FMFontSize;
 
