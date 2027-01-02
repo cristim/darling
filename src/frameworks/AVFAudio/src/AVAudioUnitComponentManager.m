@@ -21,6 +21,30 @@
 #import "AVAudioUnitComponentInternal.h"
 #import "AVFAudioStub.h"
 #include <dispatch/dispatch.h>
+#include <string.h>
+
+static BOOL AVAudioIsAudioUnitComponentType(OSType componentType)
+{
+    switch (componentType) {
+    case kAudioUnitType_Output:
+    case kAudioUnitType_MusicDevice:
+    case kAudioUnitType_MusicEffect:
+    case kAudioUnitType_FormatConverter:
+    case kAudioUnitType_Effect:
+    case kAudioUnitType_Mixer:
+    case kAudioUnitType_Panner:
+    case kAudioUnitType_Generator:
+    case kAudioUnitType_OfflineEffect:
+    case kAudioUnitType_MIDIProcessor:
+    case kAudioUnitType_RemoteEffect:
+    case kAudioUnitType_RemoteGenerator:
+    case kAudioUnitType_RemoteInstrument:
+    case kAudioUnitType_RemoteMusicEffect:
+        return YES;
+    default:
+        return NO;
+    }
+}
 
 @implementation AVAudioUnitComponentManager
 
@@ -34,15 +58,70 @@
     return sharedInstance;
 }
 
+- (instancetype)init
+{
+    self = [super init];
+    if (self) {
+        _componentCache = [[NSMutableDictionary alloc] init];
+    }
+    return self;
+}
+
+- (void)dealloc
+{
+    [_componentCache release];
+    [super dealloc];
+}
+
+- (nullable AVAudioUnitComponent *)_componentForAudioComponent:(AudioComponent)comp
+{
+    if (comp == NULL)
+        return nil;
+
+    NSValue *key = [NSValue valueWithPointer:comp];
+    @synchronized(self) {
+        AVAudioUnitComponent *cached = [_componentCache objectForKey:key];
+        if (cached != nil) {
+            return [[cached retain] autorelease];
+        }
+    }
+
+    AVAudioUnitComponent *created = [[AVAudioUnitComponent alloc] _initWithAudioComponent:comp];
+    if (created == nil)
+        return nil;
+
+    @synchronized(self) {
+        AVAudioUnitComponent *existing = [_componentCache objectForKey:key];
+        if (existing != nil) {
+            [created release];
+            return [[existing retain] autorelease];
+        }
+        [_componentCache setObject:created forKey:key];
+        return [created autorelease];
+    }
+}
+
 - (NSArray<AVAudioUnitComponent *> *)componentsMatchingDescription:(AudioComponentDescription)desc
 {
+    if (desc.componentType != 0 && !AVAudioIsAudioUnitComponentType(desc.componentType))
+        return @[];
+
     NSMutableArray<AVAudioUnitComponent *> *results = [NSMutableArray array];
     AudioComponent comp = NULL;
     while ((comp = AudioComponentFindNext(comp, &desc)) != NULL) {
-        AVAudioUnitComponent *unitComp = [[AVAudioUnitComponent alloc] _initWithAudioComponent:comp];
+        AudioComponentDescription compDesc;
+        memset(&compDesc, 0, sizeof(compDesc));
+        if (AudioComponentGetDescription(comp, &compDesc) != noErr)
+            continue;
+        if (!AVAudioIsAudioUnitComponentType(compDesc.componentType))
+            continue;
+        if (desc.componentFlagsMask != 0 &&
+            (compDesc.componentFlags & desc.componentFlagsMask) != (desc.componentFlags & desc.componentFlagsMask)) {
+            continue;
+        }
+        AVAudioUnitComponent *unitComp = [self _componentForAudioComponent:comp];
         if (unitComp != nil) {
             [results addObject:unitComp];
-            [unitComp release];
         }
     }
     return [[results copy] autorelease];

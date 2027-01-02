@@ -24,6 +24,10 @@
 NS_ASSUME_NONNULL_BEGIN
 
 @interface AVAudioUnitComponentManager : NSObject
+{
+@private
+    NSMutableDictionary<NSValue *, AVAudioUnitComponent *> *_componentCache;
+}
 
 + (instancetype)sharedAudioUnitComponentManager;
 

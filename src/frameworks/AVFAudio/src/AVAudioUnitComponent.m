@@ -39,13 +39,17 @@ static NSString *AVAudioFourCharCodeString(OSType code)
 {
     if (code == 0)
         return @"";
-    char buf[5];
-    buf[0] = (char)((code >> 24) & 0xFF);
-    buf[1] = (char)((code >> 16) & 0xFF);
-    buf[2] = (char)((code >> 8) & 0xFF);
-    buf[3] = (char)(code & 0xFF);
-    buf[4] = '\0';
-    return [NSString stringWithCString:buf encoding:NSMacOSRomanStringEncoding] ?: @"";
+    unsigned char bytes[4];
+    bytes[0] = (unsigned char)((code >> 24) & 0xFF);
+    bytes[1] = (unsigned char)((code >> 16) & 0xFF);
+    bytes[2] = (unsigned char)((code >> 8) & 0xFF);
+    bytes[3] = (unsigned char)(code & 0xFF);
+    for (int i = 0; i < 4; i++) {
+        if (bytes[i] < 0x20 || bytes[i] > 0x7E) {
+            return [NSString stringWithFormat:@"0x%08X", (unsigned int)code];
+        }
+    }
+    return [[[NSString alloc] initWithBytes:bytes length:4 encoding:NSASCIIStringEncoding] autorelease] ?: @"";
 }
 
 static NSString *AVAudioTypeNameForComponentType(OSType componentType)
@@ -125,12 +129,19 @@ static NSString *AVAudioManufacturerNameForCode(OSType manufacturer)
     }
 
     if (fullName != nil) {
-        NSRange sep = [fullName rangeOfString:@": "];
+        NSCharacterSet *ws = [NSCharacterSet whitespaceAndNewlineCharacterSet];
+        NSRange sep = [fullName rangeOfString:@":"];
         if (sep.location != NSNotFound) {
-            _manufacturerName = [[fullName substringToIndex:sep.location] copy];
-            _name = [[fullName substringFromIndex:NSMaxRange(sep)] copy];
+            NSString *rawMfr = [[fullName substringToIndex:sep.location] stringByTrimmingCharactersInSet:ws];
+            NSString *rawName = [[fullName substringFromIndex:NSMaxRange(sep)] stringByTrimmingCharactersInSet:ws];
+            if ([rawMfr length] > 0) {
+                _manufacturerName = [rawMfr copy];
+            } else {
+                _manufacturerName = [AVAudioManufacturerNameForCode(desc.componentManufacturer) copy];
+            }
+            _name = [rawName copy];
         } else {
-            _name = [fullName copy];
+            _name = [[fullName stringByTrimmingCharactersInSet:ws] copy];
             _manufacturerName = [AVAudioManufacturerNameForCode(desc.componentManufacturer) copy];
         }
         [fullName release];
@@ -234,10 +245,26 @@ static NSString *AVAudioManufacturerNameForCode(OSType manufacturer)
 
 - (void)setUserTagNames:(NSArray<NSString *> *)userTagNames
 {
+    NSMutableArray<NSString *> *sanitized = [[NSMutableArray alloc] init];
+    if ([userTagNames isKindOfClass:[NSArray class]]) {
+        for (id elem in userTagNames) {
+            if (![elem isKindOfClass:[NSString class]])
+                continue;
+            NSString *str = (NSString *)elem;
+            if ([str length] == 0)
+                continue;
+            NSString *immutable = [str copy];
+            if (![sanitized containsObject:immutable]) {
+                [sanitized addObject:immutable];
+            }
+            [immutable release];
+        }
+    }
+    NSArray<NSString *> *finalCopy = [sanitized copy];
+    [sanitized release];
     @synchronized(self) {
-        NSArray<NSString *> *copy = userTagNames ? [userTagNames copy] : [[NSArray alloc] init];
         [_userTagNames release];
-        _userTagNames = copy;
+        _userTagNames = finalCopy;
     }
 }
 
