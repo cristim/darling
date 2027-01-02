@@ -1710,13 +1710,11 @@ uint64_t handle_mach_trap32(int32_t trap_no, const uint32_t* args, uint64_t pc) 
   }
 }
 
-// Mach traps of an x86_64 guest (guest_mach_calls.h): six argument words in registers, the rest above the return address.
-uint64_t mach_trap64(unsigned nr, const uint64_t* a, uint64_t rsp) {
-  // mach_absolute_time as a trap: the same clock that the timebase and the commpage give the guest
-  if (nr == 3 && g_comm_rw) return guest_commpage_ns(&g_clock, ha_clock_ticks());
+// Mach traps through guest_mach_calls (x86_64 or i386 dyld mode).
+struct gmc* ensure_guest_mach() {
   static std::once_flag mach_once;
   std::call_once(mach_once, [] {
-    struct gmc* m = guest_mach_new(&g_sys, GM_ABI_X86_64);
+    struct gmc* m = guest_mach_new(&g_sys, g_is32 ? GM_ABI_I386 : GM_ABI_X86_64);
     if (!m) die("no memory for the guest's Mach state");
     __atomic_store_n(&g_mach, m, __ATOMIC_RELEASE);
   });
@@ -1728,40 +1726,111 @@ uint64_t mach_trap64(unsigned nr, const uint64_t* a, uint64_t rsp) {
       guest_mach_set_clock(mach, &c);
     });
   }
+  return mach;
+}
+
+uint64_t mach_trap_gmc(unsigned nr, const uint64_t* a, uint64_t rsp) {
+  // mach_absolute_time as a trap: the same clock that the timebase and the commpage give the guest
+  if (nr == 3 && g_comm_rw) return guest_commpage_ns(&g_clock, ha_clock_ticks());
+  struct gmc* mach = ensure_guest_mach();
   uint64_t w[GMC_ARGS] = {a[0], a[1], a[2], a[3], a[4], a[5]};
-  const int words = guest_mach_trap_words(mach, nr); // -1: guest_mach_trap refuses the trap by name
-  if (words > 6) {
-    const uint64_t len = static_cast<uint64_t>(words - 6) * 8;
-    if (!guest_ok_safe(rsp + 8, len, GMEM_PROT_READ) || !read_guest_mem(rsp + 8, w + 6, len))
-      die("mach trap %u: its arguments on the stack are not readable", nr);
+  if (!g_is32) {
+    const int words = guest_mach_trap_words(mach, nr); // -1: guest_mach_trap refuses the trap by name
+    if (words > 6) {
+      const uint64_t len = static_cast<uint64_t>(words - 6) * 8;
+      if (!guest_ok_safe(rsp + 8, len, GMEM_PROT_READ) || !read_guest_mem(rsp + 8, w + 6, len))
+        die("mach trap %u: its arguments on the stack are not readable", nr);
+    }
+  } else {
+    w[6] = a[6];
+    w[7] = a[7];
+    w[8] = a[8];
   }
   return guest_mach_trap(mach, nr, w);
+}
+
+uint64_t mach_trap64(unsigned nr, const uint64_t* a, uint64_t rsp) {
+  return mach_trap_gmc(nr, a, rsp);
 }
 void sync_fault(void*, FEXCore::Core::CpuStateFrame* f);
 #include "fex_threads.h"
 
 class Syscalls final : public FEXCore::HLE::SyscallHandler {
 public:
-  // i386 Darwin `int 0x80` (args from esp+4, return to eip+2) or `sysenter` (args from ecx+4, return to edx with
-  // esp=ecx). Prefixed forms fail closed via the opcode check. eax = BSD number, 64-bit args as two dwords (low first),
-  // result in eax (edx = high half), error = CF plus errno.
-  void HandleSyscall32(FEXCore::Core::CpuStateFrame* Frame) {
+  // i386 Darwin `int 0x80` (args from esp+4, return to eip+2), `int 0x81` (Mach trap), `int 0x82` (machdep),
+  // or `sysenter` (args from ecx+4, return to edx with esp=ecx). Prefixed forms fail closed via the opcode check.
+  bool HandleSyscall32(FEXCore::Core::CpuStateFrame* Frame) {
     auto& s = Frame->State;
     uint16_t op = 0;
     if (!fetch16(static_cast<uint32_t>(s.rip), &op))
       die("cannot read 32-bit syscall opcode at eip 0x%llx", (unsigned long long)s.rip);
     bool is_sysenter = false;
     bool is_mach_trap = false;
+    bool is_machdep = false;
     if (op == 0x340F) is_sysenter = true;
     else if (op == 0x81CD) is_mach_trap = true;
+    else if (op == 0x82CD) is_machdep = true;
     else if (op != 0x80CD) die("unexpected 32-bit syscall opcode 0x%04x at eip 0x%llx", op, (unsigned long long)s.rip);
     const uint32_t nr = static_cast<uint32_t>(s.gregs[FEXCore::X86State::REG_RAX]);
     const uint64_t esp = static_cast<uint32_t>(s.gregs[is_sysenter ? FEXCore::X86State::REG_RCX : FEXCore::X86State::REG_RSP]);
     // Save edx before a 64-bit return (lseek, pipe) overwrites REG_RDX.
     const uint32_t ret_eip = is_sysenter ? static_cast<uint32_t>(s.gregs[FEXCore::X86State::REG_RDX]) : 0;
     ++g_syscalls;
+    if (is_machdep) {
+      if (nr == 3) { // _thread_set_tsd_base(tsd_base, 0)
+        uint32_t tsd = 0;
+        if (!fetch32(esp + 4, &tsd))
+          die("cannot read i386 _thread_set_tsd_base argument at esp 0x%llx", (unsigned long long)esp);
+        s.gs_cached = tsd;
+        s.gregs[FEXCore::X86State::REG_RAX] = 0;
+        s.rip += 2;
+        return false;
+      }
+      die("unsupported i386 machdep syscall 0x%x at eip 0x%llx", nr, (unsigned long long)s.rip);
+    }
+    if (is_sysenter && static_cast<int32_t>(nr) < 0) is_mach_trap = true;
     if (is_mach_trap) {
       const int32_t trap_no = static_cast<int32_t>(nr);
+      if (g_bsd.gs) {
+        if (trap_no >= 0 || trap_no <= -256)
+          die("unsupported guest mach trap %d at eip 0x%llx", trap_no, (unsigned long long)s.rip);
+        const unsigned pos = static_cast<unsigned>(-trap_no);
+        if (pos == 3) {
+          const uint64_t t = g_comm_rw ? guest_commpage_ns(&g_clock, ha_clock_ticks()) : mach_absolute_time();
+          s.gregs[FEXCore::X86State::REG_RAX] = static_cast<uint32_t>(t);
+          s.gregs[FEXCore::X86State::REG_RDX] = static_cast<uint32_t>(t >> 32);
+        } else if (pos == 27) {
+          uint64_t mw[GMC_ARGS] = {};
+          const uint32_t port = static_cast<uint32_t>(mach_trap_gmc(27, mw, 0));
+          guest_thr_lock();
+          const int full = guest_thr_port_add(port);
+          guest_thr_unlock();
+          if (full) die("too many thread ports handed to the guest");
+          s.gregs[FEXCore::X86State::REG_RAX] = port;
+        } else {
+          struct gmc* mach = ensure_guest_mach();
+          const int nwords = guest_mach_trap_words(mach, pos);
+          if (nwords < 0 || nwords > GMC_ARGS)
+            die("unsupported guest mach trap %d at eip 0x%llx", trap_no, (unsigned long long)s.rip);
+          uint64_t mw[GMC_ARGS] = {};
+          bool ok = true;
+          for (int i = 0; i < nwords && ok; ++i) {
+            uint32_t tmp = 0;
+            if (!fetch32(esp + 4 + 4u * static_cast<unsigned>(i), &tmp)) ok = false;
+            else mw[i] = tmp;
+          }
+          uint64_t ret = ok ? mach_trap_gmc(pos, mw, 0)
+                            : static_cast<uint32_t>(pos == 31 || pos == 32 || pos == 47 ? MACH_SEND_INVALID_DATA : KERN_INVALID_ADDRESS);
+          s.gregs[FEXCore::X86State::REG_RAX] = static_cast<uint32_t>(ret);
+        }
+        if (is_sysenter) {
+          s.rip = ret_eip;
+          s.gregs[FEXCore::X86State::REG_RSP] = esp;
+        } else {
+          s.rip += 2;
+        }
+        return false;
+      }
       unsigned nwords;
       switch (trap_no) {
       case kTrapMachAbsTime: case kTrapReplyPort: case kTrapThreadSelf: case kTrapTaskSelf: case kTrapHostSelf:
@@ -1799,11 +1868,13 @@ public:
       s.gregs[FEXCore::X86State::REG_RAX] = static_cast<uint32_t>(ret);
       if (trap_no == kTrapMachAbsTime) s.gregs[FEXCore::X86State::REG_RDX] = static_cast<uint32_t>(ret >> 32);
       s.rip += 2; // step over the 2-byte `int 0x81`
-      return;
+      return false;
     }
+    uint32_t bsd_nr = (is_sysenter && (nr & ~0x003cffffu) == 0) ? (nr & 0xffffu) : nr;
+    if (g_bsd.gs) bsd_nr = static_cast<uint32_t>(guest_bsd_alias(bsd_nr));
     // stack words per call; a number outside this table is refused before any argument is read
     unsigned nwords;
-    switch (nr) {
+    switch (bsd_nr) {
     case kSysExit: case kSysClose: case kSysUnlink: case kSysChdir: case kSysDup: case kSysUmask: case kSysRmdir: nwords = 1; break;
     case kSysGetpid: case kSysGetuid: case kSysGeteuid: case kSysGetgid: case kSysGetegid: case kSysGetppid: case kSysPipe:
     case kSysIssetugid:
@@ -1821,39 +1892,85 @@ public:
     case kSysLseek: case kSysOpenat: case kSysGetdirentries64: nwords = 4; break;
     case kSysSelect: case kSysPread: case kSysPwrite: nwords = 5; break;
     case kSysMmap: nwords = 7; break;
-    default: die("unsupported guest syscall 0x%x at eip 0x%llx", nr, (unsigned long long)s.rip);
+    default:
+      if (!g_bsd.gs) die("unsupported guest syscall 0x%x at eip 0x%llx", nr, (unsigned long long)s.rip);
+      switch (bsd_nr) {
+      case 367: case 372: nwords = 0; break;
+      case 294: case 331: case 333: nwords = 1; break;
+      case 15: case 53: case 124: case 142: case 177: case 286: case 328: nwords = 2; break;
+      case 46: case 48: case 75: case 97: case 98: case 329: case 381: case 483: nwords = 3; break;
+      case 169: case 361: case 368: case 478: case 516: nwords = 4; break;
+      case 180: case 220: case 228: case 306: case 307: case 308: case 360: case 427: case 515: nwords = 5; break;
+      case 133: case 202: case 234: case 236: case 237: case 274: case 301: case 302: case 461: case 476: nwords = 6; break;
+      case 312: case 336: case 366: nwords = 7; break;
+      case 521: case 544: nwords = 8; break;
+      case 179: case 520: nwords = 9; break;
+      case 303: case 304: case 305: nwords = 11; break;
+      default: die("unsupported guest syscall 0x%x at eip 0x%llx", nr, (unsigned long long)s.rip);
+      }
+      break;
     }
-    uint32_t w[7] = {};
+    uint32_t w[11] = {};
     int err = 0;
     for (unsigned i = 0; i < nwords && !err; ++i) {
       if (!fetch32(esp + 4 + 4 * i, &w[i])) err = EFAULT;
     }
     uint64_t ret = 0, ret2 = 0;
+    auto u64 = [&](unsigned lo) { return static_cast<uint64_t>(w[lo]) | (static_cast<uint64_t>(w[lo + 1]) << 32); };
     if (!err) {
       uint64_t a[6] = {w[0], w[1], w[2], w[3], w[4], w[5]};
-      if (nr == kSysLseek) { // fd, offset (two words), whence
-        a[1] = static_cast<uint64_t>(w[1]) | static_cast<uint64_t>(w[2]) << 32;
+      uint64_t sync_a[GUEST_SYNC_ARGS] = {w[0], w[1], w[2], w[3], w[4], w[5], w[6], w[7]};
+      if (bsd_nr == kSysLseek) { // fd, offset (two words), whence
+        a[1] = u64(1);
         a[2] = w[3];
-      } else if (nr == kSysFtruncate) { // fd, length (two words)
-        a[1] = static_cast<uint64_t>(w[1]) | static_cast<uint64_t>(w[2]) << 32;
-      } else if (nr == kSysPread || nr == kSysPwrite) { // fd, buf, nbyte, offset (two words)
-        a[3] = static_cast<uint64_t>(w[3]) | static_cast<uint64_t>(w[4]) << 32;
-      } else if (nr == kSysMmap) { // addr, len, prot, flags, fd, offset (two words)
+      } else if (bsd_nr == kSysFtruncate) { // fd, length (two words)
+        a[1] = u64(1);
+      } else if (bsd_nr == kSysPread || bsd_nr == kSysPwrite) { // fd, buf, nbyte, offset (two words)
+        a[3] = u64(3);
+      } else if (bsd_nr == kSysMmap) { // addr, len, prot, flags, fd, offset (two words)
         a[4] = static_cast<uint64_t>(static_cast<int64_t>(static_cast<int32_t>(w[4])));
-        a[5] = static_cast<uint64_t>(w[5]) | static_cast<uint64_t>(w[6]) << 32;
+        a[5] = u64(5);
+      } else if (g_bsd.gs) {
+        if (bsd_nr == 336) { // proc_info: callnum, pid, flavor, arg(2), buf, size
+          a[3] = u64(3); a[4] = w[5]; a[5] = w[6];
+        } else if (bsd_nr == 520) { // terminate_with_payload: pid, ns, code(2), payload, sz, text, flags(2)
+          a[2] = u64(2); a[3] = w[4]; a[4] = w[5]; a[5] = w[6];
+        } else if (bsd_nr == 521) { // abort_with_payload: ns, code(2), payload, sz, text, flags(2)
+          a[1] = u64(1); a[2] = w[3]; a[3] = w[4]; a[4] = w[5]; a[5] = u64(6);
+        } else if (bsd_nr == 515) { // ulock_wait: op, addr, value(2), timeout
+          sync_a[2] = u64(2); sync_a[3] = w[4];
+        } else if (bsd_nr == 516) { // ulock_wake: op, addr, wake_value(2)
+          sync_a[2] = u64(2);
+        } else if (bsd_nr == 544) { // ulock_wait2: op, addr, value(2), timeout(2), value2(2)
+          sync_a[2] = u64(2); sync_a[3] = u64(4); sync_a[4] = u64(6);
+        } else if (bsd_nr == 301 || bsd_nr == 302) { // psynch_mutexwait/drop: mutex, mgen, ugen, tid(2), flags
+          sync_a[3] = u64(3); sync_a[4] = w[5];
+        } else if (bsd_nr == 303) { // psynch_cvbroad: cv, lsgen(2), udgen(2), flags, mutex, mugen(2), tid(2)
+          sync_a[1] = u64(1); sync_a[2] = u64(3); sync_a[3] = w[5]; sync_a[4] = w[6]; sync_a[5] = u64(7); sync_a[6] = u64(9);
+        } else if (bsd_nr == 304) { // psynch_cvsignal: cv, lsgen(2), ugen, port, mutex, mugen(2), tid(2), flags
+          sync_a[1] = u64(1); sync_a[2] = w[3]; sync_a[3] = w[4]; sync_a[4] = w[5]; sync_a[5] = u64(6); sync_a[6] = u64(8); sync_a[7] = w[10];
+        } else if (bsd_nr == 305) { // psynch_cvwait: cv, lsgen(2), ugen, mutex, mugen(2), flags, sec(2), nsec
+          sync_a[1] = u64(1); sync_a[2] = w[3]; sync_a[3] = w[4]; sync_a[4] = u64(5); sync_a[5] = w[7]; sync_a[6] = u64(8); sync_a[7] = w[10];
+        }
       }
-      const SysResult r = bsd_call(nr, a, s.rip);
-      err = r.err;
-      ret = r.ret;
-      ret2 = r.ret2;
+      bool leave = false, keep_rip = false;
+      if (g_bsd.gs && fex_thread_bsd_call(bsd_nr, a, sync_a, s.rip, &ret, &err, &leave, &keep_rip)) {
+        if (leave) return true;
+        if (keep_rip) return false;
+      } else {
+        const SysResult r = bsd_call(bsd_nr, a, s.rip);
+        err = r.err;
+        ret = r.ret;
+        ret2 = r.ret2;
+      }
     }
     set_carry(Frame->Thread, err != 0);
     if (err) {
       s.gregs[FEXCore::X86State::REG_RAX] = static_cast<uint32_t>(err);
     } else {
       s.gregs[FEXCore::X86State::REG_RAX] = static_cast<uint32_t>(ret);
-      if (nr == kSysLseek) s.gregs[FEXCore::X86State::REG_RDX] = static_cast<uint32_t>(ret >> 32);
-      if (nr == kSysPipe) s.gregs[FEXCore::X86State::REG_RDX] = static_cast<uint32_t>(ret2);
+      if (bsd_nr == kSysLseek || bsd_nr == 372) s.gregs[FEXCore::X86State::REG_RDX] = static_cast<uint32_t>(ret >> 32);
+      if (bsd_nr == kSysPipe) s.gregs[FEXCore::X86State::REG_RDX] = static_cast<uint32_t>(ret2);
     }
     if (is_sysenter) {
       s.rip = ret_eip;
@@ -1861,6 +1978,7 @@ public:
     } else {
       s.rip += 2; // step over the 2-byte `int 0x80`
     }
+    return false;
   }
 
   // Guest threads: a thread in here counts as stopped, and waits out a stop before it returns to guest code. A thread
@@ -1886,8 +2004,7 @@ public:
       ~Times() { refresh_times(); }
     } times;
     if (g_is32) {
-      HandleSyscall32(Frame);
-      return false;
+      return HandleSyscall32(Frame);
     }
     auto& s = Frame->State;
     const uint64_t nr = s.gregs[FEXCore::X86State::REG_RAX];
@@ -2583,36 +2700,48 @@ void load_image_deps(const macho_arch* arch, uint64_t base, const macho_image& i
 // or --dylib the one the program names, if the root has it.
 const char* chosen_dyld(const macho_image& img) {
   if (g_dyld) return g_dyld;
-  if (!g_sys.vchroot || g_is32 || g_ndylibs || !img.dylinker[0]) return nullptr;
+  if (!g_sys.vchroot || g_ndylibs || !img.dylinker[0]) return nullptr;
   char found[1024];
   return guest_sys_root_lookup(img.dylinker, found, sizeof found) ? nullptr : img.dylinker;
 }
 
 // Start through a guest dynamic linker (guest_dyld.h): no binding, no glue, every register but the stack pointer is 0.
 // Temporary stand-in until dyld calls _pthread_set_self_dyld (libpthread src/pthread.c:1758): libSystem takes a once
-// gate during early init and reads the thread's port at gs:0x18, so the main thread gets a page with that port in the
-// slot (struct pthread_s, tsd at offset 224).
+// gate during early init and reads the thread's port at gs:0x18 (x86_64) or gs:0x0c (i386), so the main thread gets a
+// page with that port in the slot (struct pthread_s, tsd at offset 224 on LP64 or 176 on ILP32).
 uint64_t g_main_tsd;
 void make_main_tsd() {
   uint64_t at = 0;
-  const uint64_t name = mach_trap64(27, std::array<uint64_t, 6>{}.data(), 0);
-  if (guest_sys_vm_alloc(&g_sys, true, 0, GMEM_HOST_PAGE, 0, &at) != 0 ||
-      !write_guest_mem(at + 224, &at, sizeof at) || !write_guest_mem(at + 224 + 0x18, &name, sizeof name))
-    die("no thread data page for the main thread");
-  g_main_tsd = at + 224;
+  const uint64_t name64 = mach_trap_gmc(27, std::array<uint64_t, 6>{}.data(), 0);
+  const uint64_t tsd_off = g_is32 ? 176u : 224u;
+  const uint64_t port_off = g_is32 ? 0x0cu : 0x18u;
+  bool ok = guest_sys_vm_alloc(&g_sys, true, 0, GMEM_HOST_PAGE, 0, &at) == 0;
+  if (ok && g_is32) {
+    const uint32_t self32 = static_cast<uint32_t>(at);
+    const uint32_t name32 = static_cast<uint32_t>(name64);
+    ok = write_guest_mem(at + tsd_off, &self32, sizeof self32) &&
+         write_guest_mem(at + tsd_off + port_off, &name32, sizeof name32);
+  } else if (ok) {
+    ok = write_guest_mem(at + tsd_off, &at, sizeof at) &&
+         write_guest_mem(at + tsd_off + port_off, &name64, sizeof name64);
+  }
+  if (!ok) die("no thread data page for the main thread");
+  g_main_tsd = at + tsd_off;
 }
 
 uint64_t start_dyld(const macho_arch* arch, const char* path, const macho_image& img, const char* dyld) {
   static macho_image linker;
   char real[PATH_MAX], shown[1024];
+  const uint64_t stack_hi = g_is32 ? kStack32Hi : kStack64Hi;
   const guest_dyld_in in {&g_sys, arch, &img, dyld, guest_sys_show(&g_sys, realpath(path, real) ? real : path, shown, sizeof shown),
-                          g_gargc, g_gargv, environ, kStack64Hi, kStartBudget};
+                          g_gargc, g_gargv, environ, stack_hi, kStartBudget};
   uint64_t sp = 0;
   const uint64_t entry = guest_dyld_start(&in, &linker, &sp);
   g_start = {sp, 0, 0, 0, 0};
   g_bsd.gs = &g_sys;
+  g_bsd.is32 = g_is32;
   snprintf(g_bsd.exec_path, sizeof g_bsd.exec_path, "%s", in.exec_path);
-  g_bsd.usrstack = kStack64Hi;
+  g_bsd.usrstack = stack_hi;
   report_span("exe", img);
   report_span("dyld", linker);
   return entry;
@@ -2754,7 +2883,7 @@ int main(int argc, char** argv) {
   if (!image || (strcmp(mode, "i386") != 0 && strcmp(mode, "x86_64") != 0)) die("usage: fex_host [--mode i386|x86_64] [--libsystem DYLIB] [--dylib GUEST_PATH=HOST_PATH]... [--root DIR [--vchroot] [--dyld GUEST_PATH]] [--alarm SECONDS] IMAGE [GUEST ARGS...]");
   g_is32 = strcmp(mode, "i386") == 0;
   if (g_sys.vchroot && !root) die("--vchroot needs --root");
-  if (g_dyld && (!root || g_is32 || g_ndylibs)) die("--dyld needs --root, an x86_64 guest and no --libsystem or --dylib");
+  if (g_dyld && (!root || g_ndylibs)) die("--dyld needs --root and no --libsystem or --dylib");
   static char inside[1024], argv0[1024];
   if (root) {
     int e = guest_sys_set_root(root);
