@@ -140,16 +140,16 @@ void AudioComponentManager::analyzeComponent(CFBundleRef bundle)
 		CFStringRef bundlePath = CFURLCopyFileSystemPath(bundleUrl, kCFURLPOSIXPathStyle);
 		CFRelease(bundleUrl);
 
+		AudioComponentFlags flags = 0;
+		if (sandboxSafe == kCFBooleanTrue)
+			flags |= kAudioComponentFlag_SandboxSafe;
+
 		AudioComponentDescription desc;
 		desc.componentType = stringToFourCC(type);
 		desc.componentSubType = stringToFourCC(subtype);
 		desc.componentManufacturer = stringToFourCC(manufacturer);
-		desc.componentFlags = 0;
+		desc.componentFlags = flags;
 		desc.componentFlagsMask = 0;
-
-		AudioComponentFlags flags = 0;
-		if (sandboxSafe == kCFBooleanTrue)
-			flags |= kAudioComponentFlag_SandboxSafe;
 
 		UInt32 versionValue = 0;
 		if (version)
@@ -249,26 +249,29 @@ void AudioComponentManager::orderMatches(std::vector<const RegisteredComponent*>
 
 std::vector<AudioComponent> AudioComponentManager::findMatching(const AudioComponentDescription* cd)
 {
+	if (!cd)
+		return {};
+
 	std::vector<const RegisteredComponent*> matches;
 	std::unique_lock<std::recursive_mutex> l(m_componentsMutex);
 
 	for (auto const& [componentId, d] : m_components)
 	{
-		if (!cd->componentManufacturer || cd->componentManufacturer == d.desc.componentManufacturer)
+		if (cd->componentManufacturer && cd->componentManufacturer != d.desc.componentManufacturer)
+			continue;
+		if (cd->componentSubType && cd->componentSubType != d.desc.componentSubType)
+			continue;
+		if (cd->componentType && cd->componentType != d.desc.componentType)
+			continue;
+		if (cd->componentFlagsMask &&
+			(d.desc.componentFlags & cd->componentFlagsMask) != (cd->componentFlags & cd->componentFlagsMask))
+			continue;
+		if ((d.flags | d.desc.componentFlags) & kAudioComponentFlag_Unsearchable)
 		{
-			if (!cd->componentSubType || cd->componentSubType == d.desc.componentSubType)
-			{
-				if (!cd->componentType || cd->componentType == d.desc.componentType)
-				{
-					if (d.flags & kAudioComponentFlag_Unsearchable)
-					{
-						if (!cd->componentManufacturer || !cd->componentSubType || !cd->componentType)
-							continue;
-					}
-					matches.push_back(&d);
-				}
-			}
+			if (!cd->componentManufacturer || !cd->componentSubType || !cd->componentType)
+				continue;
 		}
+		matches.push_back(&d);
 	}
 
 	orderMatches(matches);
@@ -287,6 +290,8 @@ AudioComponent AudioComponentManager::registerComponent(const AudioComponentDesc
 
 	RegisteredComponent rc;
 	rc.desc = *desc;
+	rc.desc.componentFlagsMask = 0;
+	rc.flags = desc->componentFlags;
 	rc.name = name;
 	rc.version = version;
 	rc.factory = factory;
@@ -305,13 +310,15 @@ AudioComponent AudioComponentManager::registerComponent(const AudioComponentDesc
 
 	RegisteredComponent rc;
 	rc.desc = *desc;
+	rc.flags = flags | desc->componentFlags;
+	rc.desc.componentFlags = rc.flags;
+	rc.desc.componentFlagsMask = 0;
 	rc.name = name;
 	rc.version = version;
 	rc.factory = nullptr;
 	rc.bundlePath = bundlePath;
 	rc.entryPointName = entryPointName;
 	rc.id = (AudioComponent) uintptr_t(m_nextComponentId++);
-	rc.flags = flags;
 
 	m_components.insert({ rc.id, rc });
 
