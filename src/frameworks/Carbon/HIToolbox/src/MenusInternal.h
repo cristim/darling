@@ -90,6 +90,7 @@ size_t _HIMenuColorsCopy(void* entries, size_t capacity);
 void _HIMenuColorsReplace(const void* entries, size_t count);
 // What MenuChoice returns, set as the pointer moves over the menus
 void _HISetMenuChoice(MenuID menuID, MenuItemIndex item);
+bool _HIPostClassicMenuMouseDown(Point where, UInt32 serial);
 #endif
 // ClearMenuBar() without the menu color table
 void _HIRemoveMenuBarMenus(void);

@@ -41,6 +41,7 @@
 #include <CoreGraphics/CoreGraphicsPrivate.h>
 #include "HIToolboxInternal.h"
 #include "HIToolboxPrivate.h"
+#include "MenuHostBridge.h"
 #include <string.h>
 #include <pthread.h>
 #include <time.h>
@@ -113,6 +114,7 @@ void GetKeys(KeyMap theKeys)
 #define kHIParamClassicMessage 'cmsg'
 #define kHIParamClassicWhere 'cwhr'
 #define kHIParamClassicModifiers 'cmod'
+#define kHIParamClassicHostMenu 'hmnu'
 
 enum
 {
@@ -734,6 +736,21 @@ static Boolean waitNextEvent(EventMask eventMask, EventRecord* theEvent, EventTi
 				SendEventToEventTarget(event, GetApplicationEventTarget());
 			else if (theEvent->what == updateEvt)
 				_HIWindowUpdateReported((WindowRef) theEvent->message);
+			else if (theEvent->what == mouseDown)
+			{
+				UInt32 hostSerial = 0;
+
+				if (GetEventParameter(event, kHIParamClassicHostMenu, typeUInt32, NULL, sizeof(hostSerial), NULL, &hostSerial) == noErr)
+				{
+					if (hostSerial == 0 || hostSerial != _HIMenuHostPendingSerial())
+					{
+						ReleaseEvent(event);
+						continue;
+					}
+				}
+				else
+					_HIMenuHostClearPending();
+			}
 			ReleaseEvent(event);
 			return true;
 		}
@@ -943,6 +960,24 @@ void _HIPostActivateRecord(WindowRef window, Boolean active)
 	ReleaseEvent(event);
 }
 
+bool _HIPostClassicMenuMouseDown(Point where, UInt32 serial)
+{
+	EventRef event;
+	UInt32 message = 0;
+	UInt16 modifiers = 0;
+
+	enable();
+	if (CreateEvent(NULL, kHIEventClassClassic, mouseDown, 0, kEventAttributeNone, &event) != noErr)
+		return false;
+	SetEventParameter(event, kHIParamClassicMessage, typeUInt32, sizeof(message), &message);
+	SetEventParameter(event, kHIParamClassicWhere, typeQDPoint, sizeof(where), &where);
+	SetEventParameter(event, kHIParamClassicModifiers, typeUInt16, sizeof(modifiers), &modifiers);
+	SetEventParameter(event, kHIParamClassicHostMenu, typeUInt32, sizeof(serial), &serial);
+	OSStatus status = PostEventToQueue(GetMainEventQueue(), event, kEventPriorityStandard);
+	ReleaseEvent(event);
+	return status == noErr;
+}
+
 // Queues an event of PostEvent()
 static OSStatus postClassicEvent(EventKind eventNum, UInt32 eventMsg)
 {
@@ -1007,6 +1042,7 @@ struct FlushInfo
 {
 	EventMask flush, stop;
 	bool stopped;
+	bool flushedHostMenu;
 };
 
 static Boolean flushMatch(EventRef event, void* info)
@@ -1024,16 +1060,24 @@ static Boolean flushMatch(EventRef event, void* info)
 		flush->stopped = true;
 		return false;
 	}
-	return (maskOfKind(record.what) & flush->flush) != 0;
+	if ((maskOfKind(record.what) & flush->flush) != 0)
+	{
+		if (GetEventParameter(event, kHIParamClassicHostMenu, typeUInt32, NULL, 0, NULL, NULL) == noErr)
+			flush->flushedHostMenu = true;
+		return true;
+	}
+	return false;
 }
 
 void FlushEvents(EventMask whichMask, EventMask stopMask)
 {
-	struct FlushInfo info = { whichMask, stopMask, false };
+	struct FlushInfo info = { whichMask, stopMask, false, false };
 
 	if (!atomic_load(&g_enabled))
 		enable();
 	_HIFlushEventsMatching(GetMainEventQueue(), flushMatch, &info, NULL);
+	if (info.flushedHostMenu || ((whichMask & mDownMask) && !info.stopped))
+		_HIMenuHostClearPending();
 }
 
 #pragma mark Mouse

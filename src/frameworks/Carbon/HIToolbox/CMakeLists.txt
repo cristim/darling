@@ -87,6 +87,9 @@ add_framework(HIToolbox
 		src/MenusClassic.c
 		src/MenusAliases.c
 		src/MenusFonts.c
+		src/MenuHostTable.c
+		src/MenuHostSync.m
+		src/MenuHostBridge.m
 		src/MenuTracking.m
 		src/MouseTracking.c
 		src/MouseTrackingRegions.c
@@ -136,7 +139,7 @@ if (DARLING_PPC)
 			HIViewLayout.c HIArchive.c HIToolbar.c HIGeometry.c HITextUtils.c MacApplicationClassic.c MacWindows.c ClassicScreen.c ClassicText.c
 			TextInputSources.c TextServices.c TextServiceComponents.c IBCarbonRuntime.c IBCarbonNib.c IBCarbonWindows.c Controls.c ControlsUPP.c
 			ControlHierarchy.c ControlDefinitions.c DataBrowser.c DataBrowserUPP.c Dialogs.c TextEdit.c TextEditUPP.c TSMTE.c MacTextEditor.c MLTESpelling.m
-			Menus.c ContextualMenuPlugin.c MenusClassic.c MenusAliases.c MenusFonts.c MenuTracking.m MouseTracking.c MouseTrackingRegions.c
+			Menus.c ContextualMenuPlugin.c MenusClassic.c MenusAliases.c MenusFonts.c MenuHostTable.c MenuHostSync.m MenuHostBridge.m MenuTracking.m MouseTracking.c MouseTrackingRegions.c
 			NotificationManager.c LowMemToolbox.c WindowsLowLevel.c DragManager.c HITheme.c AppearanceClassic.c AppearanceUPP.c Translation.c TypeSelect.c
 			constants.c)
 		list(APPEND hit_ppc_sources "${hit_ppc_mirror}/${source}")

@@ -64,6 +64,7 @@
 #include "HIToolboxInternal.h"
 #include "HIToolboxPrivate.h"
 #include "MenusInternal.h"
+#include "MenuHostBridge.h"
 #include "MenuColorTable.h"
 
 // ---------------------------------------------------------------------------------------
@@ -1494,6 +1495,7 @@ static bool g_stripMainOnly;   // in the main window only, not in each window th
 
 static void readStripsPolicy(void)
 {
+	_HIMenuHostInit();
 	g_stripsPolicy = _CGSMenuBarUsesWindows();
 	g_stripMainOnly = g_stripsPolicy && _CGSMenuStripOnMainWindowOnly();
 }
@@ -1582,6 +1584,8 @@ static bool barWanted(void)
 	// The classic screen has its menu bar along its own top: no window of the window system, no strips
 	if (_HIClassicScreenOn())
 		return true;
+	if (_HIMenuHostActive())
+		return false;
 	// A captured display shows nothing but what the application draws on it
 	if (_CGSMenuBarHidden())
 		return false;
@@ -1666,6 +1670,7 @@ static void refreshMenuBars(void)
 		return;
 	}
 	refreshing = true;
+	_HIMenuHostInit();
 	if (!g_observer)
 	{
 		g_observer = CFRunLoopObserverCreate(NULL, kCFRunLoopBeforeWaiting, true, 0, observeBeforeWaiting, NULL);
@@ -1680,6 +1685,7 @@ static void refreshMenuBars(void)
 		updateBarWindow();
 		publishBarWindow();
 		redrawBar(NULL);
+		_HIMenuHostSync();
 	}
 	refreshing = false;
 }
@@ -1702,6 +1708,7 @@ void _HIMenuBarActivated(void)
 void _HIMenuBarChanged(void)
 {
 	g_barInvalid = true;
+	_HIMenuHostMarkDirty();
 	// What is on screen is brought up to date by DrawMenuBar(), as the Menu Manager always did; the
 	// windows only take or give up the room for their strips
 	if (g_barRequested)
@@ -1719,6 +1726,7 @@ void _HIMenuChanged(MenuRef menu)
 {
 	// As _HIMenuBarChanged(): the bar and the menus that are open follow at DrawMenuBar()
 	g_barInvalid = true;
+	_HIMenuHostMarkDirty();
 }
 
 // FlashMenuBar on the classic screen (Inside Macintosh volume I, Menu Manager): inverts the title of the menu, or the whole menu
@@ -2738,6 +2746,17 @@ static UInt32 menuSelect(Point startPt, MenuRef* outChosen)
 
 	memset(&tracking, 0, sizeof(tracking));
 
+	UInt32 hostChoice = _HIMenuHostConsumePending(outChosen);
+	if (hostChoice != 0)
+	{
+		MenuID mid = (MenuID) (hostChoice >> 16);
+		HiliteMenu(mid);
+#if !__LP64__
+		_HISetMenuChoice(mid, (MenuItemIndex) (hostChoice & 0xffff));
+#endif
+		return hostChoice;
+	}
+
 	// The menu bar that was clicked: the strip of a window if the point is in one, else the menu bar window
 	CGRect strip;
 
@@ -2962,6 +2981,8 @@ bool _HIMenuIsBarWindow(CGSWindowID window)
 
 bool _HIMenuBarWindowAtPoint(Point point)
 {
+	if (_HIMenuHostHasPendingAtPoint(point))
+		return true;
 	if (!g_barWindow || g_barWindow->screen)
 		return false;
 
