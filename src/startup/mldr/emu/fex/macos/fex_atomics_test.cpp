@@ -35,6 +35,8 @@ struct Cpu {
     uc.uc_mcontext = &mc;
     x = ha_fault_gprs(&uc);
   }
+  uint64_t pc() const { return ha_fault_pc(&uc); }
+  void set_pc(uint64_t v) { ha_fault_set_pc(&uc, v); }
   void run(uint32_t insn, uint64_t off) {
     x[0] = kBase + off;
     if (emu_mixed_access(insn, &mc.__ss, &mc.__ns) != EmuResult::kEmulated) fail("not emulated");
@@ -198,6 +200,129 @@ uint64_t load(uint64_t off, unsigned n) {
 
 } // namespace
 
+void simd_single_struct(bool strict) {
+  const uint64_t kSimd = 704, kDst = 736;
+  uint8_t src[16] = {0x11, 0x22, 0x33, 0x44, 0x55, 0x66, 0x77, 0x88, 0x99, 0xaa, 0xbb, 0xcc, 0xdd, 0xee, 0xf0, 0x0f};
+  if (!fex_mem_emu::guarded_write(kBase + kSimd, 16, src)) fail("simd setup write");
+  auto check_v = [](const Cpu& c, const uint8_t want[16], const char* what) {
+    uint8_t got[16];
+    memcpy(got, &c.mc.__ns.__v[16], 16);
+    if (memcmp(got, want, 16) != 0) fail(what);
+  };
+  const uint8_t sentinel[16] = {0xa0, 0xa1, 0xa2, 0xa3, 0xa4, 0xa5, 0xa6, 0xa7, 0xa8, 0xa9, 0xaa, 0xab, 0xac, 0xad, 0xae, 0xaf};
+  const struct {
+    uint32_t insn;
+    unsigned off, esz;
+  } loads[] = {
+      {0x0d400010u, 0, 1},  // ld1.b {v16}[0]
+      {0x4d401c10u, 15, 1}, // ld1.b {v16}[15]
+      {0x0d404010u, 0, 2},  // ld1.h {v16}[0]
+      {0x4d405810u, 14, 2}, // ld1.h {v16}[7]
+      {0x0d408010u, 0, 4},  // ld1.s {v16}[0]
+      {0x0d409010u, 4, 4},  // ld1.s {v16}[1] (seen live on g1_i386)
+      {0x4d409010u, 12, 4}, // ld1.s {v16}[3]
+      {0x0d408410u, 0, 8},  // ld1.d {v16}[0]
+      {0x4d408410u, 8, 8},  // ld1.d {v16}[1]
+  };
+  for (const auto& t : loads) {
+    Cpu c;
+    c.set_pc(0x1000);
+    memcpy(&c.mc.__ns.__v[16], sentinel, 16);
+    c.run(t.insn, kSimd);
+    if (c.pc() != 0x1004) fail("ld1 did not advance pc");
+    uint8_t want[16];
+    memcpy(want, sentinel, 16);
+    memcpy(want + t.off, src, t.esz);
+    check_v(c, want, "ld1 single lane mismatch");
+  }
+  {
+    Cpu spc;
+    spc.set_pc(0x2000);
+    spc.x[31] = kBase + kSimd;
+    memcpy(&spc.mc.__ns.__v[16], sentinel, 16);
+    if (emu_mixed_access(0x0d409010u | (31u << 5), &spc.mc.__ss, &spc.mc.__ns) != EmuResult::kEmulated)
+      fail("ld1 [sp] not emulated");
+    if (spc.pc() != 0x2004) fail("ld1 [sp] did not advance pc");
+    uint8_t want[16];
+    memcpy(want, sentinel, 16);
+    memcpy(want + 4, src, 4);
+    check_v(spc, want, "ld1 [sp] mismatch");
+  }
+  const struct {
+    uint32_t insn;
+    unsigned off, esz;
+  } stores[] = {
+      {0x0d000c10u, 3, 1},  // st1.b {v16}[3]
+      {0x0d005010u, 4, 2},  // st1.h {v16}[2]
+      {0x0d009010u, 4, 4},  // st1.s {v16}[1]
+      {0x4d008410u, 8, 8},  // st1.d {v16}[1]
+  };
+  for (const auto& t : stores) {
+    uint8_t zero[16] = {};
+    if (!fex_mem_emu::guarded_write(kBase + kDst, 16, zero)) fail("st1 zero write");
+    Cpu c;
+    c.set_pc(0x3000);
+    memcpy(&c.mc.__ns.__v[16], sentinel, 16);
+    c.run(t.insn, kDst);
+    if (c.pc() != 0x3004) fail("st1 did not advance pc");
+    uint8_t got[16];
+    if (!fex_mem_emu::guarded_read(kBase + kDst, 16, got)) fail("st1 readback");
+    if (memcmp(got, sentinel + t.off, t.esz) != 0) fail("st1 single lane value mismatch");
+    if (memcmp(got + t.esz, zero, 16 - t.esz) != 0) fail("st1 single lane overwrote past element");
+  }
+  const struct {
+    uint32_t insn;
+    unsigned esz, total;
+  } reps[] = {
+      {0x4d40c010u, 1, 16}, {0x4d40c410u, 2, 16}, {0x4d40c810u, 4, 16}, {0x4d40cc10u, 8, 16},
+      {0x0d40c010u, 1, 8},  {0x0d40c410u, 2, 8},  {0x0d40c810u, 4, 8},  {0x0d40cc10u, 8, 8},
+  };
+  for (const auto& t : reps) {
+    Cpu c;
+    c.set_pc(0x7000);
+    memcpy(&c.mc.__ns.__v[16], sentinel, 16);
+    c.run(t.insn, kSimd);
+    if (c.pc() != 0x7004) fail("ld1r did not advance pc");
+    uint8_t want[16] = {};
+    for (unsigned off = 0; off < t.total; off += t.esz) memcpy(want + off, src, t.esz);
+    check_v(c, want, "ld1r mismatch");
+  }
+  if (strict) {
+    const uint64_t deny_offs[2] = {GMEM_PAGE, GMEM_PAGE - 2};
+    for (uint64_t off : deny_offs) {
+      Cpu c;
+      c.set_pc(0x5000);
+      memcpy(&c.mc.__ns.__v[16], sentinel, 16);
+      c.x[0] = kBase + off;
+      if (emu_mixed_access(0x0d409010u, &c.mc.__ss, &c.mc.__ns) != EmuResult::kDenied) fail("ld1 PROT_NONE not denied");
+      if (c.pc() != 0x5000) fail("ld1 denied changed pc");
+      check_v(c, sentinel, "ld1 PROT_NONE modified v16");
+      if (emu_mixed_access(0x0d009010u, &c.mc.__ss, &c.mc.__ns) != EmuResult::kDenied) fail("st1 PROT_NONE not denied");
+      if (c.pc() != 0x5000) fail("st1 denied changed pc");
+      if (emu_mixed_access(0x4d40c810u, &c.mc.__ss, &c.mc.__ns) != EmuResult::kDenied) fail("ld1r PROT_NONE not denied");
+      if (c.pc() != 0x5000) fail("ld1r denied changed pc");
+      check_v(c, sentinel, "ld1r PROT_NONE modified v16");
+    }
+  }
+  const uint32_t bad_insns[] = {
+      0x0d00c010u, // ST1R
+      0x0dc09010u, // post-index (bit 23 = 1)
+      0x0d609010u, // R = 1 (LD2)
+      0x0d402010u, // odd opcode = 1 (LD3)
+      0x0d40d010u, // LD1R with S = 1
+      0x0d404410u, // LD1.H with odd size
+      0x0d409410u, // LD1.D with S = 1
+      0x0d408810u, // opcode = 4 with size = 2
+  };
+  for (uint32_t bi : bad_insns) {
+    Cpu bad;
+    bad.set_pc(0x6000);
+    bad.x[0] = kBase + kSimd;
+    if (emu_mixed_access(bi, &bad.mc.__ss, &bad.mc.__ns) != EmuResult::kNotDecoded) fail("invalid simd decoded");
+    if (bad.pc() != 0x6000) fail("invalid simd changed pc");
+  }
+}
+
 int main(int argc, char** argv) {
   const bool strict = argc > 1 && !strcmp(argv[1], "strict");
   alarm(100);
@@ -205,6 +330,7 @@ int main(int argc, char** argv) {
     fail("gmem setup");
   if (strict && (gmem_protect(kBase + GMEM_PAGE, GMEM_PAGE, 0) || gmem_set_strict(1))) fail("strict setup");
   casp_halves();
+  simd_single_struct(strict);
   pthread_t t[kThreads];
   for (uintptr_t i = 0; i < kThreads; i++)
     if (pthread_create(&t[i], nullptr, worker, reinterpret_cast<void*>(i))) fail("pthread_create");

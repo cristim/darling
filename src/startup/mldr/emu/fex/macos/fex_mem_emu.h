@@ -249,6 +249,54 @@ inline EmuResult try_pair(uint32_t insn, __darwin_arm_thread_state64* ss, __darw
   return EmuResult::kEmulated;
 }
 
+inline EmuResult try_simd_single_struct(uint32_t insn, __darwin_arm_thread_state64* ss, __darwin_arm_neon_state64* ns) {
+  if ((insn & 0xBFBF0000u) != 0x0D000000u) return EmuResult::kNotDecoded;
+  const unsigned Q = (insn >> 30) & 1u, L = (insn >> 22) & 1u, opcode = (insn >> 13) & 7u;
+  const unsigned S = (insn >> 12) & 1u, size = (insn >> 10) & 3u, rn = (insn >> 5) & 31u, rt = insn & 31u;
+  const uint64_t base = gpr_read(ss, rn, true);
+  if (opcode == 6) { // LD1R (replicate single element)
+    if (L != 1 || S != 0) return EmuResult::kNotDecoded;
+    const unsigned esz = 1u << size;
+    uint8_t elem[8] = {}, vec[16] = {};
+    if (!guarded_read(base, esz, elem)) return EmuResult::kDenied;
+    const unsigned total = Q ? 16u : 8u;
+    for (unsigned off = 0; off < total; off += esz) std::memcpy(vec + off, elem, esz);
+    std::memcpy(&ns->__v[rt], vec, 16);
+  } else {
+    unsigned esz = 0, lane = 0;
+    if (opcode == 0) {
+      esz = 1;
+      lane = (Q << 3) | (S << 2) | size;
+    } else if (opcode == 2) {
+      if (size & 1u) return EmuResult::kNotDecoded;
+      esz = 2;
+      lane = (Q << 2) | (S << 1) | (size >> 1);
+    } else if (opcode == 4) {
+      if (size == 0) {
+        esz = 4;
+        lane = (Q << 1) | S;
+      } else if (size == 1 && S == 0) {
+        esz = 8;
+        lane = Q;
+      } else {
+        return EmuResult::kNotDecoded;
+      }
+    } else {
+      return EmuResult::kNotDecoded;
+    }
+    uint8_t vec[16] = {};
+    std::memcpy(vec, &ns->__v[rt], 16);
+    if (L) {
+      if (!guarded_read(base, esz, vec + lane * esz)) return EmuResult::kDenied;
+      std::memcpy(&ns->__v[rt], vec, 16);
+    } else {
+      if (!guarded_write(base, esz, vec + lane * esz)) return EmuResult::kDenied;
+    }
+  }
+  ss->__pc += 4;
+  return EmuResult::kEmulated;
+}
+
 inline EmuResult try_atomic_and_tso(uint32_t insn, __darwin_arm_thread_state64* ss) {
   const unsigned size = (insn >> 30) & 3u, rn = (insn >> 5) & 31u, rt = insn & 31u;
   const uint64_t base = gpr_read(ss, rn, true);
@@ -345,6 +393,7 @@ inline EmuResult try_atomic_and_tso(uint32_t insn, __darwin_arm_thread_state64* 
 inline EmuResult emu_mixed_access(uint32_t insn, __darwin_arm_thread_state64* ss, __darwin_arm_neon_state64* ns) {
   if (auto r = fex_mem_emu::try_single(insn, ss, ns); r != EmuResult::kNotDecoded) return r;
   if (auto r = fex_mem_emu::try_pair(insn, ss, ns); r != EmuResult::kNotDecoded) return r;
+  if (auto r = fex_mem_emu::try_simd_single_struct(insn, ss, ns); r != EmuResult::kNotDecoded) return r;
   return fex_mem_emu::try_atomic_and_tso(insn, ss);
 }
 

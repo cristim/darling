@@ -51,12 +51,14 @@ src/startup/mldr/emu/fex/macos/fex_mem_emu.h	if (rn < 31) reinterpret_cast<uint6
 src/startup/mldr/emu/fex/macos/fex_mem_emu.h	inline EmuResult emu_mixed_access(uint32_t insn, __darwin_arm_thread_state64* ss, __darwin_arm_neon_state64* ns) {
 src/startup/mldr/emu/fex/macos/fex_mem_emu.h	inline EmuResult try_atomic_and_tso(uint32_t insn, __darwin_arm_thread_state64* ss) {
 src/startup/mldr/emu/fex/macos/fex_mem_emu.h	inline EmuResult try_pair(uint32_t insn, __darwin_arm_thread_state64* ss, __darwin_arm_neon_state64* ns) {
+src/startup/mldr/emu/fex/macos/fex_mem_emu.h	inline EmuResult try_simd_single_struct(uint32_t insn, __darwin_arm_thread_state64* ss, __darwin_arm_neon_state64* ns) {
 src/startup/mldr/emu/fex/macos/fex_mem_emu.h	inline EmuResult try_single(uint32_t insn, __darwin_arm_thread_state64* ss, __darwin_arm_neon_state64* ns) {
 src/startup/mldr/emu/fex/macos/fex_mem_emu.h	inline uint64_t gpr_read(const __darwin_arm_thread_state64* ss, unsigned r, bool r31_is_sp) {
 src/startup/mldr/emu/fex/macos/fex_mem_emu.h	inline void gpr_write(__darwin_arm_thread_state64* ss, unsigned r, uint64_t v) {
 src/startup/mldr/emu/fex/macos/fex_mem_emu.h	inline void simd_read(const __darwin_arm_neon_state64* ns, unsigned rt, void* out, unsigned sz) {
 src/startup/mldr/emu/fex/macos/fex_mem_emu.h	inline void simd_write(__darwin_arm_neon_state64* ns, unsigned rt, const void* in, unsigned sz) {
 src/startup/mldr/emu/fex/macos/fex_mem_emu.h	return reinterpret_cast<const uint64_t*>(&ss->__x[0])[r];
+src/startup/mldr/emu/fex/macos/fex_mem_emu.h	ss->__pc += 4;
 src/startup/mldr/emu/fex/macos/fex_mem_emu.h	ss->__pc += 4;
 src/startup/mldr/emu/fex/macos/fex_mem_emu.h	ss->__pc += 4;
 src/startup/mldr/emu/fex/macos/fex_mem_emu.h	ss->__pc += 4;
