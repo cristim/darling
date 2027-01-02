@@ -9,6 +9,35 @@ set(FRAMEWORK_VERSION "A")
 
 include(darling_framework)
 
+option(DARLING_HOST_GL "Build OpenGL.framework backed by darlinghost GL provider" OFF)
+
+if (DARLING_HOST_GL)
+    generate_sdk_framework(OpenGL
+        VERSION ${FRAMEWORK_VERSION}
+        HEADER "include/OpenGL"
+    )
+    add_framework(OpenGL
+        FAT
+        CURRENT_VERSION
+        VERSION ${FRAMEWORK_VERSION}
+        SOURCES
+            host_gl/cgl_host.c
+            host_gl/cgl_host_window.c
+            host_gl/gl_api_state.c
+            host_gl/gl_api_shader_tex.c
+        DEPENDENCIES
+            system
+            CoreFoundation
+            darlinghost
+    )
+    target_include_directories(OpenGL PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/include
+        ${CMAKE_CURRENT_SOURCE_DIR}/host_gl
+        ${CMAKE_SOURCE_DIR}/src/desktop-integration/darlinghost/include
+    )
+    return()
+endif ()
+
 find_package(PkgConfig REQUIRED)
 pkg_check_modules(PC_EGL egl)
 
