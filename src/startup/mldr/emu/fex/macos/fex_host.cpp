@@ -403,6 +403,16 @@ int put_stat(uint64_t g, const struct stat& st) {
   return write_guest_mem(g, b, sizeof b) ? 0 : EFAULT;
 }
 
+struct guest_kevent32_s {
+  uint32_t ident;
+  int16_t filter;
+  uint16_t flags;
+  uint32_t fflags;
+  int32_t data;
+  uint32_t udata;
+};
+static_assert(sizeof(guest_kevent32_s) == 20);
+
 struct guest_kevent_qos_s {
   uint64_t ident;
   int16_t filter;
@@ -770,7 +780,6 @@ SysResult bsd_call(uint64_t nr, const uint64_t* a, uint64_t pc, uint64_t rsp = 0
   case kSysKevent:
   case kSysKevent64: {
     const bool is64 = nr == kSysKevent64;
-    if (g_is32) die("unsupported 32-bit kevent syscall %llu at eip 0x%llx", (unsigned long long)nr, (unsigned long long)pc);
     if ((fd = host_fd(fdarg(a0), 0)) < 0) {
       err = EBADF;
       break;
@@ -782,8 +791,9 @@ SysResult bsd_call(uint64_t nr, const uint64_t* a, uint64_t pc, uint64_t rsp = 0
     }
     std::vector<struct kevent> ch32, ev32;
     std::vector<struct kevent64_s> ch64, ev64;
+    const size_t k32_sz = (!is64 && g_is32) ? sizeof(guest_kevent32_s) : sizeof(struct kevent);
     if (nchanges > 0) {
-      const size_t bytes = static_cast<size_t>(nchanges) * (is64 ? sizeof(struct kevent64_s) : sizeof(struct kevent));
+      const size_t bytes = static_cast<size_t>(nchanges) * (is64 ? sizeof(struct kevent64_s) : k32_sz);
       if (!a1 || !in_window(a1, bytes) || !guest_ok(a1, bytes, GMEM_PROT_READ)) {
         err = EFAULT;
         break;
@@ -797,7 +807,21 @@ SysResult bsd_call(uint64_t nr, const uint64_t* a, uint64_t pc, uint64_t rsp = 0
         }
       } else {
         ch32.resize(static_cast<size_t>(nchanges));
-        if (!read_guest_mem(a1, ch32.data(), bytes)) { err = EFAULT; break; }
+        if (g_is32) {
+          std::vector<guest_kevent32_s> raw(static_cast<size_t>(nchanges));
+          if (!read_guest_mem(a1, raw.data(), bytes)) { err = EFAULT; break; }
+          for (size_t i = 0; i < raw.size(); ++i) {
+            ch32[i].ident = raw[i].ident;
+            ch32[i].filter = raw[i].filter;
+            ch32[i].flags = raw[i].flags;
+            ch32[i].fflags = raw[i].fflags;
+            ch32[i].data = raw[i].data;
+            ch32[i].udata = reinterpret_cast<void*>(static_cast<uintptr_t>(raw[i].udata));
+          }
+        } else if (!read_guest_mem(a1, ch32.data(), bytes)) {
+          err = EFAULT;
+          break;
+        }
         for (auto& k : ch32) {
           if ((err = kevent_filter_ok(k.filter, k.ident, k.fflags, 0, 0, 0, 0, 0, pc))) break;
           int64_t d = k.data;
@@ -807,7 +831,7 @@ SysResult bsd_call(uint64_t nr, const uint64_t* a, uint64_t pc, uint64_t rsp = 0
       }
       if (err) break;
     }
-    const size_t ev_bytes = static_cast<size_t>(nevents) * (is64 ? sizeof(struct kevent64_s) : sizeof(struct kevent));
+    const size_t ev_bytes = static_cast<size_t>(nevents) * (is64 ? sizeof(struct kevent64_s) : k32_sz);
     if (nevents > 0) {
       if (!a3 || !in_window(a3, ev_bytes) || !guest_ok(a3, ev_bytes, GMEM_PROT_WRITE)) {
         err = EFAULT;
@@ -818,8 +842,16 @@ SysResult bsd_call(uint64_t nr, const uint64_t* a, uint64_t pc, uint64_t rsp = 0
     }
     uint64_t timeout_g = a5;
     if (is64) {
-      if (rsp > UINT64_MAX - 8 || !in_window(rsp + 8, 8) || !guest_ok(rsp + 8, 8, GMEM_PROT_READ) ||
-          !read_guest_mem(rsp + 8, &timeout_g, 8)) {
+      if (g_is32) {
+        uint32_t to32 = 0;
+        if (rsp > UINT64_MAX - 32 || !guest_ok_safe(rsp + 28, 4, GMEM_PROT_READ) ||
+            !read_guest_mem(rsp + 28, &to32, 4)) {
+          err = EFAULT;
+          break;
+        }
+        timeout_g = to32;
+      } else if (rsp > UINT64_MAX - 8 || !in_window(rsp + 8, 8) || !guest_ok(rsp + 8, 8, GMEM_PROT_READ) ||
+                 !read_guest_mem(rsp + 8, &timeout_g, 8)) {
         err = EFAULT;
         break;
       }
@@ -827,15 +859,24 @@ SysResult bsd_call(uint64_t nr, const uint64_t* a, uint64_t pc, uint64_t rsp = 0
     struct timespec ts {};
     const struct timespec* tsp = nullptr;
     if (timeout_g) {
-      if (!in_window(timeout_g, sizeof ts) || !guest_ok(timeout_g, sizeof ts, GMEM_PROT_READ) ||
-          !read_guest_mem(timeout_g, &ts, sizeof ts)) {
+      if (g_is32) {
+        int32_t ts32[2] = {};
+        if (!guest_ok_safe(timeout_g, sizeof ts32, GMEM_PROT_READ) ||
+            !read_guest_mem(timeout_g, ts32, sizeof ts32)) {
+          err = EFAULT;
+          break;
+        }
+        ts.tv_sec = ts32[0];
+        ts.tv_nsec = ts32[1];
+      } else if (!in_window(timeout_g, sizeof ts) || !guest_ok(timeout_g, sizeof ts, GMEM_PROT_READ) ||
+                 !read_guest_mem(timeout_g, &ts, sizeof ts)) {
         err = EFAULT;
         break;
       }
       tsp = &ts;
     }
     if (is64 && (static_cast<unsigned int>(a5) & ~kKeventFlagsOk))
-      die("unsupported kevent64 flags 0x%x at rip 0x%llx", static_cast<unsigned int>(a5), (unsigned long long)pc);
+      die("unsupported kevent64 flags 0x%x at %s 0x%llx", static_cast<unsigned int>(a5), g_is32 ? "eip" : "rip", (unsigned long long)pc);
     // No guest pages are pinned across the blocking host kevent call.
     const int res = is64
         ? kevent64(fd, nchanges ? ch64.data() : nullptr, nchanges, nevents ? ev64.data() : nullptr, nevents,
@@ -844,17 +885,30 @@ SysResult bsd_call(uint64_t nr, const uint64_t* a, uint64_t pc, uint64_t rsp = 0
     if (res < 0) {
       err = errno;
     } else if (res > 0) {
-      const size_t out_bytes = static_cast<size_t>(res) * (is64 ? sizeof(struct kevent64_s) : sizeof(struct kevent));
-      const void* out_ptr = is64 ? static_cast<const void*>(ev64.data()) : static_cast<const void*>(ev32.data());
-      if (!write_guest_mem(a3, out_ptr, out_bytes)) err = EFAULT;
-      else ret = static_cast<uint64_t>(res);
+      if (!is64 && g_is32) {
+        std::vector<guest_kevent32_s> out(static_cast<size_t>(res));
+        for (size_t i = 0; i < out.size(); ++i) {
+          out[i].ident = static_cast<uint32_t>(ev32[i].ident);
+          out[i].filter = ev32[i].filter;
+          out[i].flags = ev32[i].flags;
+          out[i].fflags = ev32[i].fflags;
+          out[i].data = static_cast<int32_t>(ev32[i].data);
+          out[i].udata = static_cast<uint32_t>(reinterpret_cast<uintptr_t>(ev32[i].udata));
+        }
+        if (!write_guest_mem(a3, out.data(), out.size() * sizeof(guest_kevent32_s))) err = EFAULT;
+        else ret = static_cast<uint64_t>(res);
+      } else {
+        const size_t out_bytes = static_cast<size_t>(res) * (is64 ? sizeof(struct kevent64_s) : sizeof(struct kevent));
+        const void* out_ptr = is64 ? static_cast<const void*>(ev64.data()) : static_cast<const void*>(ev32.data());
+        if (!write_guest_mem(a3, out_ptr, out_bytes)) err = EFAULT;
+        else ret = static_cast<uint64_t>(res);
+      }
     } else {
       ret = 0;
     }
     break;
   }
   case kSysKeventQos: {
-    if (g_is32) die("unsupported 32-bit kevent_qos syscall at eip 0x%llx", (unsigned long long)pc);
     if ((fd = host_fd(fdarg(a0), 0)) < 0) {
       err = EBADF;
       break;
@@ -864,16 +918,29 @@ SysResult bsd_call(uint64_t nr, const uint64_t* a, uint64_t pc, uint64_t rsp = 0
       err = EINVAL;
       break;
     }
-    uint64_t stack_args[2] = {};
-    if (rsp > UINT64_MAX - 24 || !in_window(rsp + 8, 16) || !guest_ok(rsp + 8, 16, GMEM_PROT_READ) ||
-        !read_guest_mem(rsp + 8, stack_args, 16)) {
-      err = EFAULT;
-      break;
+    uint64_t data_avail_g = 0;
+    unsigned int qflags = 0;
+    if (g_is32) {
+      uint32_t sa32[2] = {};
+      if (rsp > UINT64_MAX - 36 || !guest_ok_safe(rsp + 28, sizeof sa32, GMEM_PROT_READ) ||
+          !read_guest_mem(rsp + 28, sa32, sizeof sa32)) {
+        err = EFAULT;
+        break;
+      }
+      data_avail_g = sa32[0];
+      qflags = sa32[1];
+    } else {
+      uint64_t stack_args[2] = {};
+      if (rsp > UINT64_MAX - 24 || !in_window(rsp + 8, 16) || !guest_ok(rsp + 8, 16, GMEM_PROT_READ) ||
+          !read_guest_mem(rsp + 8, stack_args, 16)) {
+        err = EFAULT;
+        break;
+      }
+      data_avail_g = stack_args[0];
+      qflags = static_cast<unsigned int>(stack_args[1]);
     }
-    const uint64_t data_avail_g = stack_args[0];
-    const unsigned int qflags = static_cast<unsigned int>(stack_args[1]);
     if (qflags & ~kKeventFlagsOk)
-      die("unsupported kevent_qos flags 0x%x at rip 0x%llx", qflags, (unsigned long long)pc);
+      die("unsupported kevent_qos flags 0x%x at %s 0x%llx", qflags, g_is32 ? "eip" : "rip", (unsigned long long)pc);
     std::vector<guest_kevent_qos_s> chq, evq;
     if (nchanges > 0) {
       const size_t bytes = static_cast<size_t>(nchanges) * sizeof(guest_kevent_qos_s);
@@ -903,8 +970,16 @@ SysResult bsd_call(uint64_t nr, const uint64_t* a, uint64_t pc, uint64_t rsp = 0
     }
     size_t avail_in = 0, avail_io = 0;
     if (data_avail_g) {
-      if (!in_window(data_avail_g, 8) || !guest_ok(data_avail_g, 8, GMEM_PROT_READ | GMEM_PROT_WRITE) ||
-          !read_guest_mem(data_avail_g, &avail_in, 8)) {
+      if (g_is32) {
+        uint32_t avail32 = 0;
+        if (!guest_ok_safe(data_avail_g, 4, GMEM_PROT_READ | GMEM_PROT_WRITE) ||
+            !read_guest_mem(data_avail_g, &avail32, 4)) {
+          err = EFAULT;
+          break;
+        }
+        avail_in = avail32;
+      } else if (!in_window(data_avail_g, 8) || !guest_ok(data_avail_g, 8, GMEM_PROT_READ | GMEM_PROT_WRITE) ||
+                 !read_guest_mem(data_avail_g, &avail_in, 8)) {
         err = EFAULT;
         break;
       }
@@ -935,21 +1010,21 @@ SysResult bsd_call(uint64_t nr, const uint64_t* a, uint64_t pc, uint64_t rsp = 0
         auto& ev = evq[static_cast<size_t>(idx)];
         if (ev.filter != EVFILT_MACHPORT || (ev.flags & EV_ERROR)) continue;
         if (ev.ext[2] || ev.ext[3])
-          die("unsupported EVFILT_MACHPORT voucher payload at rip 0x%llx", (unsigned long long)pc);
+          die("unsupported EVFILT_MACHPORT voucher payload at %s 0x%llx", g_is32 ? "eip" : "rip", (unsigned long long)pc);
         if (!ev.ext[0]) continue;
         if (!data_used)
-          die("unexpected EVFILT_MACHPORT data_out pointer without consumed buffer at rip 0x%llx",
-              (unsigned long long)pc);
+          die("unexpected EVFILT_MACHPORT data_out pointer without consumed buffer at %s 0x%llx",
+              g_is32 ? "eip" : "rip", (unsigned long long)pc);
         if (ev.ext[0] < host_base || ev.ext[0] - host_base > data_buf.size() ||
             ev.ext[1] > data_buf.size() - (ev.ext[0] - host_base))
-          die("EVFILT_MACHPORT data_out pointer out of range at rip 0x%llx", (unsigned long long)pc);
+          die("EVFILT_MACHPORT data_out pointer out of range at %s 0x%llx", g_is32 ? "eip" : "rip", (unsigned long long)pc);
         const size_t off = static_cast<size_t>(ev.ext[0] - host_base);
         const size_t len = static_cast<size_t>(ev.ext[1]);
         if (len >= 4) {
           uint32_t msgh_bits = 0;
           memcpy(&msgh_bits, data_buf.data() + off, sizeof msgh_bits);
           if (msgh_bits & MACH_MSGH_BITS_COMPLEX)
-            die("unsupported complex EVFILT_MACHPORT message at rip 0x%llx", (unsigned long long)pc);
+            die("unsupported complex EVFILT_MACHPORT message at %s 0x%llx", g_is32 ? "eip" : "rip", (unsigned long long)pc);
         }
         if (len && !write_guest_mem(a5 + off, data_buf.data() + off, len)) {
           err = EFAULT;
@@ -965,10 +1040,16 @@ SysResult bsd_call(uint64_t nr, const uint64_t* a, uint64_t pc, uint64_t rsp = 0
       }
       if (err) break;
       if (data_used && !translated_any)
-        die("unsupported kevent_qos data_out payload (size=%zu avail_io=%zu) at rip 0x%llx",
-            data_buf.size(), avail_io, (unsigned long long)pc);
+        die("unsupported kevent_qos data_out payload (size=%zu avail_io=%zu) at %s 0x%llx",
+            data_buf.size(), avail_io, g_is32 ? "eip" : "rip", (unsigned long long)pc);
       if (data_avail_g) {
-        if (!write_guest_mem(data_avail_g, &avail_io, 8)) { err = EFAULT; break; }
+        if (g_is32) {
+          const uint32_t out32 = static_cast<uint32_t>(avail_io);
+          if (!write_guest_mem(data_avail_g, &out32, 4)) { err = EFAULT; break; }
+        } else if (!write_guest_mem(data_avail_g, &avail_io, 8)) {
+          err = EFAULT;
+          break;
+        }
       }
       if (res > 0 && !write_guest_mem(a3, evq.data(), static_cast<size_t>(res) * sizeof(guest_kevent_qos_s))) {
         err = EFAULT;
@@ -1880,7 +1961,7 @@ public:
     switch (bsd_nr) {
     case kSysExit: case kSysClose: case kSysUnlink: case kSysChdir: case kSysDup: case kSysUmask: case kSysRmdir: nwords = 1; break;
     case kSysGetpid: case kSysGetuid: case kSysGeteuid: case kSysGetgid: case kSysGetegid: case kSysGetppid: case kSysPipe:
-    case kSysIssetugid:
+    case kSysIssetugid: case kSysKqueue:
       nwords = 0;
       break;
     case kSysMunmap: case kSysAccess: case kSysDup2: case kSysStat: case kSysFstat: case kSysLstat:
@@ -1894,7 +1975,9 @@ public:
       break;
     case kSysLseek: case kSysOpenat: case kSysFstatat64: case kSysGetdirentries64: nwords = 4; break;
     case kSysSelect: case kSysPread: case kSysPwrite: nwords = 5; break;
-    case kSysMmap: nwords = 7; break;
+    case kSysKevent: nwords = 6; break;
+    case kSysMmap: case kSysKevent64: nwords = 7; break;
+    case kSysKeventQos: nwords = 8; break;
     default:
       if (!g_bsd.gs) die("unsupported guest syscall 0x%x at eip 0x%llx", nr, (unsigned long long)s.rip);
       switch (bsd_nr) {
@@ -1961,7 +2044,7 @@ public:
         if (leave) return true;
         if (keep_rip) return false;
       } else {
-        const SysResult r = bsd_call(bsd_nr, a, s.rip);
+        const SysResult r = bsd_call(bsd_nr, a, s.rip, esp);
         err = r.err;
         ret = r.ret;
         ret2 = r.ret2;

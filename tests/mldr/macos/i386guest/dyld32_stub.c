@@ -330,6 +330,60 @@ void dyld_main(uint32_t *sp)
 	r = sys_int80_n(470u, fa_a, 4u, &cf);
 	if (!cf || r != 14u) exit_raw(36);
 
+	/* 32-bit kqueue (362), kevent (363), kevent64 (369), and kevent_qos (374). Use separate kqueue fds (XNU forbids mixing flavors). */
+	uint32_t kq1 = sys_int80_n(362u, 0, 0u, &cf);
+	if (cf || (int32_t)kq1 < 0) exit_raw(37);
+	struct { uint32_t ident; int16_t filter; uint16_t flags; uint32_t fflags; int32_t data; uint32_t udata; } ch32[2], ev32[2];
+	int32_t ts0[2] = { 0, 0 }, ts_neg[2] = { -1, 0 };
+	ch32[0].ident = 1u; ch32[0].filter = -14; ch32[0].flags = 0x0051u; ch32[0].fflags = 0u; ch32[0].data = 0; ch32[0].udata = 0x1234u;
+	ch32[1].ident = 4u; ch32[1].filter = -14; ch32[1].flags = 0x0051u; ch32[1].fflags = 0u; ch32[1].data = 0; ch32[1].udata = 0x4321u;
+	ev32[0].ident = 0u; ev32[0].filter = 0; ev32[0].flags = 0u; ev32[0].fflags = 0u; ev32[0].data = 99; ev32[0].udata = 0u;
+	ev32[1].ident = 0u; ev32[1].filter = 0; ev32[1].flags = 0u; ev32[1].fflags = 0u; ev32[1].data = 99; ev32[1].udata = 0u;
+	r = sys_int80_6(363u, kq1, (uint32_t)(uintptr_t)ch32, 2u, (uint32_t)(uintptr_t)ev32, 2u, (uint32_t)(uintptr_t)ts0, &cf);
+	if (cf || r != 2u || ev32[0].ident != 1u || ev32[0].filter != -14 || !(ev32[0].flags & 0x4000u) || ev32[0].data != 0 || ev32[0].udata != 0x1234u || ev32[1].ident != 4u || ev32[1].data != 0 || ev32[1].udata != 0x4321u) exit_raw(38); /* arch-lint: not-page */
+	r = sys_int80_6(363u, kq1, (uint32_t)(uintptr_t)ch32, 0u, (uint32_t)(uintptr_t)ev32, 1u, (uint32_t)(uintptr_t)ts_neg, &cf);
+	if (!cf || r != 22u) exit_raw(41);
+	r = sys_int80_6(363u, 99u, 0u, 0u, 0u, 0u, 0u, &cf);
+	if (!cf || r != 9u) exit_raw(43);
+	(void)sys_int80_n(6u, &kq1, 1u, &cf);
+
+	uint32_t kq2 = sys_int80_n(362u, 0, 0u, &cf);
+	if (cf || (int32_t)kq2 < 0) exit_raw(37);
+	struct { uint64_t ident; int16_t filter; uint16_t flags; uint32_t fflags; int64_t data; uint64_t udata; uint64_t ext[2]; } ch64, ev64;
+	ch64.ident = 2u; ch64.filter = -7; ch64.flags = 0x0051u; ch64.fflags = 0x0108u; ch64.data = 0; ch64.udata = 0x5678u; ch64.ext[0] = 0; ch64.ext[1] = 0;
+	ev64.ident = 0u; ev64.filter = 0; ev64.flags = 0u; ev64.fflags = 0u; ev64.data = 99; ev64.udata = 0u; ev64.ext[0] = 0; ev64.ext[1] = 0;
+	uint32_t k64_a[7] = { kq2, (uint32_t)(uintptr_t)&ch64, 1u, (uint32_t)(uintptr_t)&ev64, 1u, 0u, (uint32_t)(uintptr_t)ts0 };
+	__asm__ volatile("pushl 24(%2)\n\tpushl 20(%2)\n\tpushl 16(%2)\n\tpushl 12(%2)\n\tpushl 8(%2)\n\tpushl 4(%2)\n\tpushl 0(%2)\n\tpushl $0\n\tint $0x80\n\tsetc %%dl\n\tmovzbl %%dl,%1\n\taddl $32,%%esp"
+	                 : "=a"(r), "=r"(cf) : "r"(k64_a), "a"(369u) : "ecx", "edx", "cc", "memory");
+	if (cf || r != 1u || ev64.ident != 2u || ev64.filter != -7 || !(ev64.flags & 0x4000u) || ev64.data != 0 || ev64.udata != 0x5678u) exit_raw(39); /* arch-lint: not-page */
+	k64_a[6] = (uint32_t)(uintptr_t)ts_neg;
+	k64_a[2] = 0u;
+	__asm__ volatile("pushl 24(%2)\n\tpushl 20(%2)\n\tpushl 16(%2)\n\tpushl 12(%2)\n\tpushl 8(%2)\n\tpushl 4(%2)\n\tpushl 0(%2)\n\tpushl $0\n\tint $0x80\n\tsetc %%dl\n\tmovzbl %%dl,%1\n\taddl $32,%%esp"
+	                 : "=a"(r), "=r"(cf) : "r"(k64_a), "a"(369u) : "ecx", "edx", "cc", "memory");
+	if (!cf || r != 22u) exit_raw(44);
+	(void)sys_int80_n(6u, &kq2, 1u, &cf);
+
+	uint32_t kq3 = sys_int80_n(362u, 0, 0u, &cf);
+	if (cf || (int32_t)kq3 < 0) exit_raw(37);
+	struct { uint64_t ident; int16_t filter; uint16_t flags; int32_t qos; uint64_t udata; uint32_t fflags; uint32_t xflags; int64_t data; uint64_t ext[4]; } chq, evq;
+	uint8_t *p = (uint8_t *)&chq; for (uint32_t i = 0; i < sizeof chq; i++) p[i] = 0;
+	p = (uint8_t *)&evq; for (uint32_t i = 0; i < sizeof evq; i++) p[i] = 0;
+	chq.ident = 3u; chq.filter = -14; chq.flags = 0x0051u; chq.udata = 0x9abcu;
+	evq.data = 99;
+	uint8_t dbuf[64];
+	for (uint32_t i = 0; i < sizeof dbuf; i++) dbuf[i] = 0;
+	uint32_t avail32 = sizeof dbuf;
+	uint32_t kq_a[8] = { kq3, (uint32_t)(uintptr_t)&chq, 1u, (uint32_t)(uintptr_t)&evq, 1u, (uint32_t)(uintptr_t)dbuf, (uint32_t)(uintptr_t)&avail32, 0u };
+	__asm__ volatile("pushl 28(%2)\n\tpushl 24(%2)\n\tpushl 20(%2)\n\tpushl 16(%2)\n\tpushl 12(%2)\n\tpushl 8(%2)\n\tpushl 4(%2)\n\tpushl 0(%2)\n\tpushl $0\n\tint $0x80\n\tsetc %%dl\n\tmovzbl %%dl,%1\n\taddl $36,%%esp"
+	                 : "=a"(r), "=r"(cf) : "r"(kq_a), "a"(374u) : "ecx", "edx", "cc", "memory");
+	if (cf || r != 1u || evq.ident != 3u || evq.filter != -14 || !(evq.flags & 0x4000u) || evq.data != 0 || evq.udata != 0x9abcu) exit_raw(40); /* arch-lint: not-page */
+	if (avail32 != sizeof dbuf) exit_raw(40);
+	kq_a[6] = 0xffffffc0u;
+	__asm__ volatile("pushl 28(%2)\n\tpushl 24(%2)\n\tpushl 20(%2)\n\tpushl 16(%2)\n\tpushl 12(%2)\n\tpushl 8(%2)\n\tpushl 4(%2)\n\tpushl 0(%2)\n\tpushl $0\n\tint $0x80\n\tsetc %%dl\n\tmovzbl %%dl,%1\n\taddl $36,%%esp"
+	                 : "=a"(r), "=r"(cf) : "r"(kq_a), "a"(374u) : "ecx", "edx", "cc", "memory");
+	if (!cf || r != 14u) exit_raw(45);
+	(void)sys_int80_n(6u, &kq3, 1u, &cf);
+
 	uint64_t tid = sys_thread_selfid();
 	if (tid == 0) exit_raw(23);
 	char k_tid[5] = { 't','i','d','=', 0 };
