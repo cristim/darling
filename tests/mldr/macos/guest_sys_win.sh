@@ -8,7 +8,7 @@ MLDR="$HERE/../../../src/startup/mldr/macos"
 . "$MLDR/host/host_arch.sh"
 D="$(mktemp -d "${TMPDIR:-/tmp}/gswin.XXXXXX")"
 trap 'rm -rf "$D"' EXIT
-CF=(-O2 -Wall -Wextra -Werror -Dgmem_map=fake_gmem_map -Dgmem_unmap=fake_gmem_unmap -Dgmem_protect=fake_gmem_protect)
+CF=(-O2 -Wall -Wextra -Werror -Dgmem_map=fake_gmem_map -Dgmem_unmap=fake_gmem_unmap -Dgmem_protect=fake_gmem_protect -Dgmem_query=fake_gmem_query -Dgmem_span_state=fake_gmem_span_state -DGUEST_SYS_ABORT_ON_DISAGREE)
 
 build() { # ARCH GUEST_SYS_SRC OUT
 	cc -arch "$1" "${CF[@]}" -I"$MLDR" -o "$3" "$HERE/guest_sys_win_test.c" "$2" "$MLDR/winalloc.c"
@@ -42,28 +42,28 @@ PY
 	timeout 120 "$D/m" > "$D/m.out" 2>&1 || rc=$?
 	[ "$rc" != 0 ] || { echo "FAIL: mutant '$name' was not caught"; exit 5; }
 	[ "$rc" != 124 ] || { echo "FAIL: mutant '$name' only timed out"; exit 5; }
-	grep -q '^FAIL\|^winalloc: ' "$D/m.out" || { echo "FAIL: mutant '$name' died without a message (rc=$rc)"; exit 5; }
+	grep -q '^FAIL\|^winalloc: \|^guest_sys: ' "$D/m.out" || { echo "FAIL: mutant '$name' died without a message (rc=$rc)"; exit 5; }
 	echo "  caught (rc=$rc): $name"
 }
 echo "== mutations"
-mutate "munmap without win_free" $'\t\twin_free(addr, rlen, GS_OWNER_DYING);\n' ''
+mutate "munmap without win_free" $'if (dying) {\n\t\t\twin_lock();\n\t\t\twin_free(addr, rlen, GS_OWNER_DYING);\n\t\t\twin_unlock();\n\t\t}' $'if (dying) {}'
 mutate "fixed map without win_reserve" 'int wr = win_reserve(at, rlen, WIN_OWNER_GUEST);' 'int wr = 0;'
-mutate "win_alloc result discarded" 'win_alloc(rlen, unit, WIN_OWNER_GUEST, &at) != 0' 'win_alloc(rlen, unit, WIN_OWNER_GUEST, &(uint64_t){ 0 }) != 0'
+mutate "win_alloc result discarded" 'win_alloc(rlen, unit, WIN_OWNER_GUEST, &at)' 'win_alloc(rlen, unit, WIN_OWNER_GUEST, &(uint64_t){ 0 })'
 mutate "rollback win_free dropped" $'\t\tif (r < 0) win_free(at, rlen, WIN_OWNER_ANY);\n\t\twin_unlock();' $'\t\twin_unlock();'
-mutate "win_free after a refused gmem_unmap" $'\tif (r < 0) return (int)-r;\n\tif (dying) {' $'\tif (r < 0) { win_lock(); win_free(addr, rlen, WIN_OWNER_ANY); win_unlock(); return (int)-r; }\n\tif (dying) {'
+mutate "win_free after a refused gmem_unmap" $'\t\tif (r < 0) return (int)-r;\n\t\tif (dying) {' $'\t\tif (r < 0) { win_lock(); win_free(addr, rlen, WIN_OWNER_ANY); win_unlock(); return (int)-r; }\n\t\tif (dying) {'
 mutate "win_free after a refused gmem_unmap (MAP_FIXED rollback)" 'if (!wr && r < 0 && ur == 0) win_free' 'if (!wr && r < 0 && ((void)ur, 1)) win_free'
-mutate "munmap frees with WIN_OWNER_GUEST" 'win_free(addr, rlen, GS_OWNER_DYING);' 'win_free(addr, rlen, WIN_OWNER_GUEST);'
+mutate "munmap frees with WIN_OWNER_GUEST" $'if (dying) {\n\t\t\twin_lock();\n\t\t\twin_free(addr, rlen, GS_OWNER_DYING);' $'if (dying) {\n\t\t\twin_lock();\n\t\t\twin_free(addr, rlen, WIN_OWNER_GUEST);'
 mutate "vm_alloc ignores align" 'win_alloc(rlen, align, WIN_OWNER_GUEST, &req)' 'win_alloc(rlen, GMEM_PAGE, WIN_OWNER_GUEST, &req)'
 mutate "vm_alloc without win_reserve" 'r >= 0 && win_reserve(req, rlen, WIN_OWNER_GUEST) != 0)' 'r >= 0 && 0)'
-mutate "win_free before the hook" $'\twin_unlock();\n\tguest_sys_invalidate(gs, addr, rlen); /* whatever r is: gmem can fail after it unmapped */\n\tif (r < 0) return (int)-r;\n\tif (dying) {\n\t\twin_lock();\n\t\twin_free(addr, rlen, GS_OWNER_DYING);\n\t\twin_unlock();\n\t}\n' $'\tif (dying) win_free(addr, rlen, GS_OWNER_DYING);\n\twin_unlock();\n\tguest_sys_invalidate(gs, addr, rlen);\n\tif (r < 0) return (int)-r;\n'
-mutate "no win_lock in guest_sys_mmap" $'\t} else {\n\t\twin_lock();\n\t\tif (win_alloc' $'\t} else {\n\t\tif (win_alloc'
+mutate "win_free before the hook" $'\t\twin_unlock();\n\t\tguest_sys_invalidate(gs, addr, rlen); /* whatever r is: gmem can fail after it unmapped */\n\t\tif (r < 0) return (int)-r;\n\t\tif (dying) {\n\t\t\twin_lock();\n\t\t\twin_free(addr, rlen, GS_OWNER_DYING);\n\t\t\twin_unlock();\n\t\t}\n' $'\t\tif (dying) win_free(addr, rlen, GS_OWNER_DYING);\n\t\twin_unlock();\n\t\tguest_sys_invalidate(gs, addr, rlen);\n\t\tif (r < 0) return (int)-r;\n'
+mutate "no win_lock in guest_sys_mmap" $'\t} else {\n\t\twin_lock();\n\t\tint ar = 0;' $'\t} else {\n\t\tint ar = 0;'
 mutate "hook not called after an anywhere mmap" $'\t\tif (r >= 0) guest_sys_invalidate(gs, at, rlen); /* the decoder may have cached this range as not executable */\n' ''
 mutate "hook not called after vm_alloc" $'\tguest_sys_invalidate(gs, req, rlen); /* the decoder may have cached this range as not executable */\n' ''
 mutate "hook called with win_lock held" $'\t\twin_unlock();\n\t\tif (r >= 0) guest_sys_invalidate(gs, at, rlen);' $'\t\tif (r >= 0) guest_sys_invalidate(gs, at, rlen);\n\t\twin_unlock();'
 mutate "vm_alloc fixed: map and reserve not one step" $'\t\tif (r >= 0 && win_reserve(req, rlen, WIN_OWNER_GUEST) != 0)' $'\t\t{ extern void test_gap(void); win_unlock(); test_gap(); win_lock(); }\n\t\tif (r >= 0 && win_reserve(req, rlen, WIN_OWNER_GUEST) != 0)'
-mutate "image not reserved" $'\tint r = win_reserve(addr, len, WIN_OWNER_GUEST);\n\twin_unlock();\n\treturn r == 0 ? 0 : r == WIN_ETABLE || r == WIN_ENOMEM ? ENOMEM : EINVAL;' $'\tint r = 0; (void)addr; (void)len;\n\twin_unlock();\n\treturn r == 0 ? 0 : r == WIN_ETABLE || r == WIN_ENOMEM ? ENOMEM : EINVAL;'
+mutate "image not reserved" $'int guest_sys_win_reserve_host(struct guest_sys *gs, uint64_t addr, uint64_t len)\n{\n\t(void)gs;\n\twin_lock();\n\tint r = win_reserve(addr, len, WIN_OWNER_HOST);' $'int guest_sys_win_reserve_host(struct guest_sys *gs, uint64_t addr, uint64_t len)\n{\n\t(void)gs;\n\twin_lock();\n\tint r = 0; (void)addr; (void)len;'
 mutate "align checked after the length" $'\tif (anywhere) {\n\t\tif (!align) align = GMEM_PAGE;\n\t\tif ((align & (align - 1)) || align < GMEM_PAGE) return EINVAL;\n\t}\n\tif (len == 0 || rlen < len) return ENOMEM;' $'\tif (len == 0 || rlen < len) return ENOMEM;\n\tif (anywhere) {\n\t\tif (!align) align = GMEM_PAGE;\n\t\tif ((align & (align - 1)) || align < GMEM_PAGE) return EINVAL;\n\t}'
-mutate "munmap: final free of any owner" 'win_free(addr, rlen, GS_OWNER_DYING);' 'win_free(addr, rlen, WIN_OWNER_ANY);'
+mutate "munmap: final free of any owner" $'if (dying) {\n\t\t\twin_lock();\n\t\t\twin_free(addr, rlen, GS_OWNER_DYING);' $'if (dying) {\n\t\t\twin_lock();\n\t\t\twin_free(addr, rlen, WIN_OWNER_ANY);'
 mutate "munmap: no retag to dying" 'bool dying = r == 0 && win_reserve(addr, rlen, GS_OWNER_DYING) == 0;' 'bool dying = r == 0;'
 mutate "vm_alloc fixed: no capacity check before the map" 'if (win_nranges() + 2 > win_capacity()) {' 'if (0) {'
 # the slot: the overlap test itself, then each call that must make it
@@ -79,7 +79,7 @@ mutate "slot: mprotect does not test" ' || guest_sys_hits_slot(gs, addr, plen)) 
 mutate "slot: mmap tests after the reserve" '|| guest_sys_hits_slot(gs, addr, rlen)) return ENOMEM;' ') return ENOMEM;' \
 	$'int wr = win_reserve(at, rlen, WIN_OWNER_GUEST);' $'int wr = win_reserve(at, rlen, WIN_OWNER_GUEST);\n\t\tif (guest_sys_hits_slot(gs, at, rlen)) { win_unlock(); return ENOMEM; }'
 mutate "slot: munmap tests after the unmap" '|| guest_sys_hits_slot(gs, addr, rlen)) return EINVAL;' ') return EINVAL;' \
-	$'\tlong r = gmem_unmap((uint64_t)gs->win + addr, rlen);\n' $'\tlong r = gmem_unmap((uint64_t)gs->win + addr, rlen);\n\tif (guest_sys_hits_slot(gs, addr, rlen)) { win_unlock(); return EINVAL; }\n'
+	$'\t\tlong r = gmem_unmap((uint64_t)gs->win + addr, rlen);\n' $'\t\tlong r = gmem_unmap((uint64_t)gs->win + addr, rlen);\n\t\tif (guest_sys_hits_slot(gs, addr, rlen)) { win_unlock(); return EINVAL; }\n'
 mutate "mprotect: window check with a wrapping sum" '!guest_sys_in_window(gs, addr, plen) ||' 'addr + plen > gs->win_size ||'
 mutate "mprotect: length not rounded" 'const uint64_t plen = (len + GMEM_PAGE - 1) & ~(uint64_t)(GMEM_PAGE - 1);' 'const uint64_t plen = len;'
 mutate "mprotect: no win_lock" $'\twin_lock(); /* so that the hole inside another thread\'s MAP_FIXED is never seen */\n\tlong r = gmem_protect((uint64_t)gs->win + addr, plen, (unsigned)(prot & 3) | (prot & 4 ? GMEM_PROT_READ : 0));\n\twin_unlock();\n' $'\tlong r = gmem_protect((uint64_t)gs->win + addr, plen, (unsigned)(prot & 3) | (prot & 4 ? GMEM_PROT_READ : 0));\n'
@@ -95,4 +95,9 @@ mutate "mprotect: slot tested before the protection" $'\tif ((prot & ~7ull) || (
 mutate "mmap: slot tested before W+X" 'if ((prot & 2) && (prot & 4)) return EACCES;' $'if ((flags & GS_MAP_FIXED) && guest_sys_hits_slot(gs, addr, rlen)) return ENOMEM;\n\tif ((prot & 2) && (prot & 4)) return EACCES;'
 mutate "mprotect: window base dropped" 'long r = gmem_protect((uint64_t)gs->win + addr,' 'long r = gmem_protect(addr,'
 mutate "mprotect: hook for a flat image" 'return mprotect(guest_sys_ptr(gs, addr, len), len, (int)prot) != 0 ? errno : 0;' 'return mprotect(guest_sys_ptr(gs, addr, len), len, (int)prot) != 0 ? errno : (guest_sys_invalidate(gs, addr, len), 0);'
+mutate "hint ignored" 'addr && tries < 64' '0 && addr && tries < 64'
+mutate "owned_fixed skips ownership check" '!win_owned(at, rlen, WIN_OWNER_GUEST) || !gmem_range_mapped(gs, at, rlen)' '0 && (!win_owned(at, rlen, WIN_OWNER_GUEST) || !gmem_range_mapped(gs, at, rlen))'
+mutate "owned_fixed checks first page only" 'win_owned(at, rlen, WIN_OWNER_GUEST)' 'win_owned(at, GMEM_PAGE, WIN_OWNER_GUEST)'
+mutate "owned_fixed frees on failed map" $'long ur = gmem_unmap((uint64_t)gs->win + at, rlen);\n\t\t\tr = ur == 0 ? gmem_map((uint64_t)gs->win + at, rlen, gprot, gflags, -1, 0) : ur;' $'long ur = gmem_unmap((uint64_t)gs->win + at, rlen);\n\t\t\tr = ur == 0 ? gmem_map((uint64_t)gs->win + at, rlen, gprot, gflags, -1, 0) : ur;\n\t\t\tif (r < 0) win_free(at, rlen, WIN_OWNER_ANY);'
+mutate "munmap frees unmapped host guard" 'if (rowner == WIN_OWNER_HOST && gmem_span_state((uint64_t)gs->win + rlo, rhi - rlo) != 1) {' 'if (0) {'
 echo "guest_sys_win: ok"

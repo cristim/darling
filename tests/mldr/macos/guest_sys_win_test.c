@@ -13,6 +13,7 @@
 #include <stdatomic.h>
 #include <string.h>
 #include <sys/mman.h>
+#include <sys/wait.h>
 #include <unistd.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -45,7 +46,7 @@ long gmem_map(uint64_t addr, uint64_t len, unsigned prot, unsigned flags, long f
 	if (fail_map) ret = GMEM_ENOMEM;
 	for (uint64_t i = 0; ret >= 0 && i < len / GMEM_PAGE; i++)
 		if (mapped[p + i]) ret = GMEM_EEXIST;
-	for (uint64_t i = 0; ret >= 0 && i < len / GMEM_PAGE; i++) mapped[p + i] = 1;
+	for (uint64_t i = 0; ret >= 0 && i < len / GMEM_PAGE; i++) { mapped[p + i] = 1; prots[p + i] = (uint8_t)prot; }
 	pthread_mutex_unlock(&gmem_mu);
 	return ret;
 }
@@ -85,6 +86,22 @@ long gmem_protect(uint64_t addr, uint64_t len, unsigned prot)
 		lock_was_free = lock_taken;
 	}
 	return protect_mode == 1 ? GMEM_EIO : 0;
+}
+
+long gmem_span_state(uint64_t addr, uint64_t len)
+{
+	if (addr >= HI || len > HI - addr) return GMEM_ERANGE;
+	unsigned seen = 0;
+	for (uint64_t off = 0; off < len && seen != 3; off += GMEM_PAGE)
+		seen |= mapped[(addr + off) / GMEM_PAGE] ? 1u : 2u;
+	return seen == 1 ? 1 : seen == 3 ? 2 : 0;
+}
+
+long gmem_query(uint64_t addr)
+{
+	if (addr >= HI) return GMEM_ERANGE;
+	uint64_t p = addr / GMEM_PAGE;
+	return mapped[p] ? (long)prots[p] : GMEM_ENOMEM;
 }
 
 long gmem_check(uint64_t addr, uint64_t len, unsigned access) { (void)addr; (void)len; (void)access; return 0; }
@@ -354,6 +371,110 @@ static void alias_rows(void)
 	gs.slot_len = 0;
 }
 
+static void hint_and_owned_fixed_rows(void)
+{
+	const uint64_t w = 0x20000000ULL, alo = 0x08000000ULL, ahi = 0x18000000ULL;
+	struct guest_sys saved = gs;
+	uint64_t at = 0, next = 0, hole = 0;
+	memset(&gs, 0, sizeof gs);
+	gs.win_size = w;
+	gs.use_gmem = true;
+	gs.allow_shared_fixed = false;
+	gs.allow_owned_fixed = true;
+	memset(mapped, 0, w / GMEM_PAGE);
+	memset(prots, 0, w / GMEM_PAGE);
+	CHECK(guest_sys_win_init_window(&gs, alo, ahi) == 0);
+	/* Untracked low range starts WIN_OWNER_HOST; automatic map stays inside [alo, ahi). */
+	CHECK(owner(0x400000ULL) == WIN_OWNER_HOST);
+	CHECK(guest_sys_mmap(&gs, 0, GMEM_PAGE, 3, ANON, -1, 0, &at) == 0 && at == alo);
+	/* Declare [64 KiB, alo) free; keep [0, 64 KiB) null guard. */
+	CHECK(guest_sys_win_allow(&gs, 0x10000ULL, alo) == 0);
+	CHECK(owner(0) == WIN_OWNER_HOST && owner(0x10000ULL) == 0);
+	/* Host-owned image at 0x1000000, stack at 0x1F000000, commpage slot at 0x1E000000. */
+	CHECK(guest_sys_win_reserve(&gs, 0x1000000ULL, 0x100000ULL) == 0);
+	for (uint64_t p = 0x1000000ULL; p < 0x1100000ULL; p += GMEM_PAGE) mapped[p / GMEM_PAGE] = 1;
+	CHECK(guest_sys_win_reserve_host(&gs, 0x1F000000ULL, 0x100000ULL) == 0);
+	gs.slot = 0x1E000000ULL;
+	gs.slot_len = 4 * GMEM_PAGE;
+	CHECK(guest_sys_win_reserve_host(&gs, gs.slot, gs.slot_len) == 0);
+	/* Free hint whose end touches the image at 0x1000000 succeeds at asked address. */
+	CHECK(guest_sys_mmap(&gs, 0x10000ULL, 0xFF0000ULL, 3, ANON, -1, 0, &at) == 0 && at == 0x10000ULL);
+	/* Hint 0 stays inside arena. */
+	CHECK(guest_sys_mmap(&gs, 0, GMEM_PAGE, 3, ANON, -1, 0, &next) == 0 && next == alo + GMEM_PAGE);
+	/* Taken hint yields next free above it (skipping the image). */
+	CHECK(guest_sys_mmap(&gs, 0x400000ULL, GMEM_PAGE, 3, ANON, -1, 0, &next) == 0 && next == 0x1100000ULL);
+	/* Hints on image, stack, commpage, guard never overwrite. */
+	CHECK(guest_sys_mmap(&gs, 0x1000000ULL, GMEM_PAGE, 3, ANON, -1, 0, &next) == 0 && next == 0x1101000ULL);
+	CHECK(guest_sys_mmap(&gs, 0x1F000000ULL, GMEM_PAGE, 3, ANON, -1, 0, &next) == 0 && next == alo + 2 * GMEM_PAGE);
+	CHECK(guest_sys_mmap(&gs, gs.slot, GMEM_PAGE, 3, ANON, -1, 0, &next) == 0 && next == alo + 3 * GMEM_PAGE);
+	CHECK(guest_sys_mmap(&gs, 0x1000ULL, GMEM_PAGE, 3, ANON, -1, 0, &next) == 0 && next == 0x1102000ULL);
+	/* Unaligned hint rounds up. */
+	CHECK(guest_sys_mmap(&gs, 0x1200100ULL, GMEM_PAGE, 3, ANON, -1, 0, &next) == 0 && next == 0x1201000ULL);
+	/* Past-window hint falls back to arena. */
+	CHECK(guest_sys_mmap(&gs, w + 0x10000ULL, GMEM_PAGE, 3, ANON, -1, 0, &next) == 0 && next == alo + 4 * GMEM_PAGE);
+	/* First page guest-owned (mapped) + second page host-owned image (mapped): must be refused. */
+	CHECK(guest_sys_mmap(&gs, 0x00FFF000ULL, 2 * GMEM_PAGE, 3, ANON | GS_MAP_FIXED, -1, 0, &next) == ENOMEM);
+	CHECK(owner(0x00FFF000ULL) == WIN_OWNER_GUEST && owner(0x01000000ULL) == WIN_OWNER_HOST);
+	/* Munmap part of image makes a hint there succeed. */
+	CHECK(guest_sys_munmap(&gs, 0x1000000ULL, 2 * GMEM_PAGE) == 0);
+	CHECK(owner(0x1000000ULL) == 0 && owner(0x1002000ULL) == WIN_OWNER_HOST);
+	CHECK(guest_sys_mmap(&gs, 0x1000000ULL, GMEM_PAGE, 3, ANON, -1, 0, &next) == 0 && next == 0x1000000ULL);
+	/* Munmap of unmapped null guard stays WIN_OWNER_HOST. */
+	CHECK(guest_sys_munmap(&gs, 0x1000ULL, GMEM_PAGE) == 0 && owner(0x1000ULL) == WIN_OWNER_HOST);
+	/* Munmap straddling guard and guest range frees only the guest range. */
+	CHECK(guest_sys_munmap(&gs, 0xF000ULL, 2 * GMEM_PAGE) == 0 && owner(0xF000ULL) == WIN_OWNER_HOST && owner(0x10000ULL) == 0);
+	/* allow_owned_fixed: fixed map over own reservation succeeds, incl. odd length rounded up. */
+	CHECK(guest_sys_mmap(&gs, 0x400000ULL, 0x1234ULL, 3, ANON | GS_MAP_FIXED, -1, 0, &next) == 0 && next == 0x400000ULL);
+	/* Fixed map over a free page, image, shared, file-backed all refused. */
+	CHECK(guest_sys_mmap(&gs, 0x10000ULL, GMEM_PAGE, 3, ANON | GS_MAP_FIXED, -1, 0, &next) == ENOMEM && !mapped[0x10000ULL / GMEM_PAGE]);
+	CHECK(guest_sys_mmap(&gs, 0x1002000ULL, GMEM_PAGE, 3, ANON | GS_MAP_FIXED, -1, 0, &next) == ENOMEM);
+	CHECK(guest_sys_mmap(&gs, 0x400000ULL, GMEM_PAGE, 3, GS_MAP_SHARED | GS_MAP_ANON | GS_MAP_FIXED, -1, 0, &next) == EINVAL);
+	CHECK(guest_sys_mmap(&gs, 0x400000ULL, GMEM_PAGE, 3, GS_MAP_PRIVATE | GS_MAP_FIXED, 0, 0, &next) == EINVAL);
+	/* Half over own page + half over free page refused. */
+	CHECK(guest_sys_mmap(&gs, 0xF000ULL, 2 * GMEM_PAGE, 3, ANON | GS_MAP_FIXED, -1, 0, &next) == ENOMEM);
+	/* Range with a hole in the middle refused and neighbours kept. */
+	hole = 0x500000ULL;
+	CHECK(guest_sys_munmap(&gs, hole + GMEM_PAGE, GMEM_PAGE) == 0);
+	CHECK(guest_sys_mmap(&gs, hole, 3 * GMEM_PAGE, 3, ANON | GS_MAP_FIXED, -1, 0, &next) == ENOMEM);
+	CHECK(mapped[hole / GMEM_PAGE] && !mapped[(hole + GMEM_PAGE) / GMEM_PAGE] && mapped[(hole + 2 * GMEM_PAGE) / GMEM_PAGE]);
+	/* Failed map leaves range owned by WIN_OWNER_GUEST, not free. */
+	fail_map = 1;
+	CHECK(guest_sys_mmap(&gs, 0x400000ULL, GMEM_PAGE, 3, ANON | GS_MAP_FIXED, -1, 0, &next) == ENOMEM);
+	CHECK(owner(0x400000ULL) == WIN_OWNER_GUEST);
+	fail_map = 0;
+	/* Free hint inside arena lands at hinted address. */
+	CHECK(guest_sys_mmap(&gs, alo + 16 * GMEM_PAGE, GMEM_PAGE, 3, ANON, -1, 0, &next) == 0 && next == alo + 16 * GMEM_PAGE);
+	/* Munmap + same hint again returns the exact same address. */
+	CHECK(guest_sys_munmap(&gs, alo + 16 * GMEM_PAGE, GMEM_PAGE) == 0);
+	CHECK(guest_sys_mmap(&gs, alo + 16 * GMEM_PAGE, GMEM_PAGE, 3, ANON, -1, 0, &next) == 0 && next == alo + 16 * GMEM_PAGE);
+	/* allow_owned_fixed over RO and NONE pages succeeds and restores RW. */
+	CHECK(guest_sys_mprotect(&gs, 0x401000ULL, GMEM_PAGE, 1) == 0);
+	CHECK(guest_sys_mmap(&gs, 0x401000ULL, GMEM_PAGE, 3, ANON | GS_MAP_FIXED, -1, 0, &next) == 0 && next == 0x401000ULL);
+	CHECK(prots[0x401000ULL / GMEM_PAGE] == 3);
+	CHECK(guest_sys_mprotect(&gs, 0x401000ULL, GMEM_PAGE, 0) == 0);
+	CHECK(guest_sys_mmap(&gs, 0x401000ULL, GMEM_PAGE, 3, ANON | GS_MAP_FIXED, -1, 0, &next) == 0 && next == 0x401000ULL);
+	CHECK(prots[0x401000ULL / GMEM_PAGE] == 3);
+	/* Large munmap across unmapped host guards leaves guards intact. */
+	CHECK(guest_sys_munmap(&gs, 0, gs.slot) == 0 && owner(0) == WIN_OWNER_HOST);
+#ifdef GUEST_SYS_ABORT_ON_DISAGREE
+	/* winalloc/gmem disagreement ends test builds loudly with exit 70. */
+	CHECK(guest_sys_win_init_window(&gs, alo, ahi) == 0);
+	CHECK(guest_sys_win_allow(&gs, 0x10000ULL, alo) == 0);
+	memset(mapped, 0, w / GMEM_PAGE);
+	mapped[0x400000ULL / GMEM_PAGE] = 1;
+	fflush(stdout);
+	pid_t dpid = fork();
+	if (dpid == 0) {
+		freopen("/dev/null", "w", stderr);
+		guest_sys_mmap(&gs, 0x400000ULL, GMEM_PAGE, 3, ANON, -1, 0, &next);
+		_exit(0);
+	}
+	int dst = 0;
+	CHECK(waitpid(dpid, &dst, 0) == dpid && WIFEXITED(dst) && WEXITSTATUS(dst) == 70);
+#endif
+	gs = saved;
+}
+
 int main(void)
 {
 	signal(SIGALRM, on_alarm);
@@ -505,7 +626,7 @@ int main(void)
 	/* an image mapped without the allocator is reserved: no map lands on it, and munmap releases it */
 	reset();
 	CHECK(guest_sys_win_reserve(&gs, LO, 10 * GMEM_PAGE) == 0);
-	CHECK(guest_sys_win_reserve(&gs, LO - 4 * GMEM_PAGE, 8 * GMEM_PAGE) == 0 && owner(LO + 3 * GMEM_PAGE) == WIN_OWNER_GUEST); /* straddles the edge */
+	CHECK(guest_sys_win_reserve(&gs, LO - 4 * GMEM_PAGE, 8 * GMEM_PAGE) == 0 && owner(LO + 3 * GMEM_PAGE) == WIN_OWNER_HOST); /* straddles the edge */
 	for (int i = 0; i < 4; i++) mapped[LO / GMEM_PAGE + i] = 1;
 	for (int i = 0; i < 4; i++) {
 		at = map1(GMEM_PAGE, &e);
@@ -551,6 +672,7 @@ int main(void)
 
 	mprotect_rows();
 	alias_rows();
+	hint_and_owned_fixed_rows();
 	slot_rows(LO + 64 * P);
 	gs.win_size = 1ull << 32; /* the i386 window and slot: 48 KiB of window follow it */
 	slot_rows(0xffff0000ULL);

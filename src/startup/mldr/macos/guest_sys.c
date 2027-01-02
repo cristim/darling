@@ -508,6 +508,16 @@ void guest_sys_invalidate(const struct guest_sys *gs, uint64_t addr, uint64_t le
 	if (gs->invalidate && len) gs->invalidate(addr, len);
 }
 
+static bool gmem_range_free(const struct guest_sys *gs, uint64_t addr, uint64_t len)
+{
+	return gmem_span_state((uint64_t)gs->win + addr, len) == 0;
+}
+
+static bool gmem_range_mapped(const struct guest_sys *gs, uint64_t addr, uint64_t len)
+{
+	return gmem_span_state((uint64_t)gs->win + addr, len) == 1;
+}
+
 /* The part of guest_sys_mmap after the descriptor is chosen: hfd is the number it holds, or -1 for anonymous memory. */
 static int map_fd(struct guest_sys *gs, uint64_t addr, uint64_t rlen, uint64_t unit, bool shared, uint64_t prot, uint64_t flags, int hfd, bool alias, int64_t off, uint64_t *ret)
 {
@@ -530,21 +540,57 @@ static int map_fd(struct guest_sys *gs, uint64_t addr, uint64_t rlen, uint64_t u
 		if (addr & (unit - 1)) return EINVAL;
 		if (!guest_sys_in_window(gs, addr, rlen) || guest_sys_hits_slot(gs, addr, rlen)) return ENOMEM;
 		at = addr;
-		/* One hold of win_lock over reserve, unmap, map and rollback: a munmap or another fixed map of the range between
-		 * the steps would otherwise free or remap what this call is still building. */
-		win_lock();
-		int wr = win_reserve(at, rlen, WIN_OWNER_GUEST);
-		long ur = wr ? 0 : gmem_unmap((uint64_t)gs->win + at, rlen); /* it can fail after it unmapped, so the hook runs either way */
-		r = wr ? 0 : gmem_map((uint64_t)gs->win + at, rlen, gprot, gflags, hfd, (long)off);
-		/* Free only a range known to be unmapped: after a refused or failed unmap it may still be mapped, and a
-		 * leaked range is safe where a reused one is not. */
-		if (!wr && r < 0 && ur == 0) win_free(at, rlen, WIN_OWNER_ANY);
-		win_unlock();
-		if (wr) return ENOMEM;
-		guest_sys_invalidate(gs, at, rlen); /* also when the new map failed: the old pages may be gone */
+		if (!gs->allow_shared_fixed) {
+			/* allow_owned_fixed: replace only pages wholly owned by WIN_OWNER_GUEST and mapped in gmem.
+			 * A failed map leaves ownership as WIN_OWNER_GUEST, never free. */
+			win_lock();
+			if (!win_owned(at, rlen, WIN_OWNER_GUEST) || !gmem_range_mapped(gs, at, rlen)) {
+				win_unlock();
+				return ENOMEM;
+			}
+			long ur = gmem_unmap((uint64_t)gs->win + at, rlen);
+			r = ur == 0 ? gmem_map((uint64_t)gs->win + at, rlen, gprot, gflags, -1, 0) : ur;
+			win_unlock();
+			guest_sys_invalidate(gs, at, rlen);
+		} else {
+			/* One hold of win_lock over reserve, unmap, map and rollback: a munmap or another fixed map of the range between
+			 * the steps would otherwise free or remap what this call is still building. */
+			win_lock();
+			int wr = win_reserve(at, rlen, WIN_OWNER_GUEST);
+			long ur = wr ? 0 : gmem_unmap((uint64_t)gs->win + at, rlen); /* it can fail after it unmapped, so the hook runs either way */
+			r = wr ? 0 : gmem_map((uint64_t)gs->win + at, rlen, gprot, gflags, hfd, (long)off);
+			/* Free only a range known to be unmapped: after a refused or failed unmap it may still be mapped, and a
+			 * leaked range is safe where a reused one is not. */
+			if (!wr && r < 0 && ur == 0) win_free(at, rlen, WIN_OWNER_ANY);
+			win_unlock();
+			if (wr) return ENOMEM;
+			guest_sys_invalidate(gs, at, rlen); /* also when the new map failed: the old pages may be gone */
+		}
 	} else {
 		win_lock();
-		if (win_alloc(rlen, unit, WIN_OWNER_GUEST, &at) != 0) {
+		int ar = 0;
+		for (int tries = 0; ; tries++) {
+			ar = addr && tries < 64
+				? win_alloc_hint(addr, rlen, unit, WIN_OWNER_GUEST, &at)
+				: win_alloc(rlen, unit, WIN_OWNER_GUEST, &at);
+			if (ar != 0) break;
+			if (gmem_range_free(gs, at, rlen) && !guest_sys_hits_slot(gs, at, rlen)) break;
+			fprintf(stderr, "guest_sys: winalloc/gmem disagreement at 0x%llx+0x%llx\n",
+				(unsigned long long)at, (unsigned long long)rlen);
+#ifdef GUEST_SYS_ABORT_ON_DISAGREE
+			win_unlock();
+			_exit(70);
+#endif
+			for (uint64_t p = at; p < at + rlen; p += GMEM_PAGE) {
+				if (gmem_query((uint64_t)gs->win + p) != GMEM_ENOMEM || guest_sys_hits_slot(gs, p, GMEM_PAGE)) {
+					if (win_reserve(p, GMEM_PAGE, WIN_OWNER_HOST) != 0) { ar = WIN_ENOMEM; break; }
+				} else {
+					win_free(p, GMEM_PAGE, WIN_OWNER_GUEST);
+				}
+			}
+			if (ar != 0 || tries >= 64) { ar = WIN_ENOMEM; break; }
+		}
+		if (ar != 0) {
 			win_unlock();
 			return ENOMEM;
 		}
@@ -563,7 +609,11 @@ int guest_sys_mmap(struct guest_sys *gs, uint64_t addr, uint64_t len, uint64_t p
 	const uint64_t kinds = GS_MAP_SHARED | GS_MAP_PRIVATE;
 	if (!gs->use_gmem || len == 0 || (prot & ~7ull) || (flags & ~(kinds | GS_MAP_FIXED | GS_MAP_ANON)) || __builtin_popcountll(flags & kinds) != 1)
 		return EINVAL;
-	if (!gs->allow_shared_fixed && ((flags & GS_MAP_SHARED) || (flags & GS_MAP_FIXED))) return EINVAL;
+	if (!gs->allow_shared_fixed) {
+		if (flags & GS_MAP_SHARED) return EINVAL;
+		if ((flags & GS_MAP_FIXED) && (!gs->allow_owned_fixed || !(flags & GS_MAP_PRIVATE) || !(flags & GS_MAP_ANON)))
+			return EINVAL;
+	}
 	if (len > gs->win_size) return ENOMEM;
 	bool shared = (flags & GS_MAP_SHARED) != 0;
 	uint64_t unit = shared ? GMEM_HOST_PAGE : GMEM_PAGE;
@@ -588,13 +638,35 @@ int guest_sys_win_init(struct guest_sys *gs, uint64_t lo, uint64_t hi)
 	return r == 0 ? 0 : EINVAL;
 }
 
-int guest_sys_win_reserve(struct guest_sys *gs, uint64_t addr, uint64_t len)
+int guest_sys_win_init_window(struct guest_sys *gs, uint64_t arena_lo, uint64_t arena_hi)
+{
+	win_lock();
+	int r = win_init_window(gs->win_size, arena_lo, arena_hi);
+	win_unlock();
+	return r == 0 ? 0 : EINVAL;
+}
+
+int guest_sys_win_allow(struct guest_sys *gs, uint64_t lo, uint64_t hi)
+{
+	if (lo >= hi || hi > gs->win_size || ((lo | hi) & (GMEM_PAGE - 1))) return EINVAL;
+	win_lock();
+	int r = win_free(lo, hi - lo, WIN_OWNER_HOST);
+	win_unlock();
+	return r == 0 ? 0 : r == WIN_ETABLE || r == WIN_ENOMEM ? ENOMEM : EINVAL;
+}
+
+int guest_sys_win_reserve_host(struct guest_sys *gs, uint64_t addr, uint64_t len)
 {
 	(void)gs;
 	win_lock();
-	int r = win_reserve(addr, len, WIN_OWNER_GUEST);
+	int r = win_reserve(addr, len, WIN_OWNER_HOST);
 	win_unlock();
 	return r == 0 ? 0 : r == WIN_ETABLE || r == WIN_ENOMEM ? ENOMEM : EINVAL;
+}
+
+int guest_sys_win_reserve(struct guest_sys *gs, uint64_t addr, uint64_t len)
+{
+	return guest_sys_win_reserve_host(gs, addr, len);
 }
 
 /* A range stays owned until gmem_unmap succeeded and the hook ran, and any gmem_unmap error leaves it owned: after
@@ -610,17 +682,82 @@ int guest_sys_munmap(struct guest_sys *gs, uint64_t addr, uint64_t len)
 	uint64_t rlen = (len + GMEM_PAGE - 1) & ~(uint64_t)(GMEM_PAGE - 1);
 	if (!guest_sys_in_window(gs, addr, rlen) || guest_sys_hits_slot(gs, addr, rlen)) return EINVAL;
 	win_lock();
-	long r = gmem_unmap((uint64_t)gs->win + addr, rlen);
-	bool dying = r == 0 && win_reserve(addr, rlen, GS_OWNER_DYING) == 0; /* a guest munmap beats a bridge tag */
+	bool has_unmapped_host = false;
+	uint64_t scan = addr, end = addr + rlen, rlo, rhi;
+	uint32_t rowner;
+	while (win_next_range(scan, end, &rlo, &rhi, &rowner)) {
+		if (rowner == WIN_OWNER_HOST && gmem_span_state((uint64_t)gs->win + rlo, rhi - rlo) != 1) {
+			has_unmapped_host = true;
+			break;
+		}
+		scan = rhi;
+	}
+	if (!has_unmapped_host) {
+		long r = gmem_unmap((uint64_t)gs->win + addr, rlen);
+		bool dying = r == 0 && win_reserve(addr, rlen, GS_OWNER_DYING) == 0; /* a guest munmap beats a bridge tag */
+		win_unlock();
+		guest_sys_invalidate(gs, addr, rlen); /* whatever r is: gmem can fail after it unmapped */
+		if (r < 0) return (int)-r;
+		if (dying) {
+			win_lock();
+			win_free(addr, rlen, GS_OWNER_DYING);
+			win_unlock();
+		}
+		return 0;
+	}
+	/* Range touches unmapped WIN_OWNER_HOST pages: walk overlapping intervals so unmapped host guards/untracked
+	 * space are skipped in O(ranges) and stay WIN_OWNER_HOST. */
+	long err = 0;
+	bool any_dying = false;
+	scan = addr;
+	while (scan < end) {
+		uint64_t next_lo = end, next_hi = end;
+		bool have = win_next_range(scan, end, &next_lo, &next_hi, &rowner) != 0;
+		if (have && next_lo > scan) {
+			if (gmem_span_state((uint64_t)gs->win + scan, next_lo - scan) != 0) {
+				long r = gmem_unmap((uint64_t)gs->win + scan, next_lo - scan);
+				if (r < 0 && !err) err = r;
+			}
+			scan = next_lo;
+		}
+		if (!have) {
+			if (gmem_span_state((uint64_t)gs->win + scan, end - scan) != 0) {
+				long r = gmem_unmap((uint64_t)gs->win + scan, end - scan);
+				if (r < 0 && !err) err = r;
+			}
+			break;
+		}
+		if (rowner == WIN_OWNER_HOST) {
+			long st = gmem_span_state((uint64_t)gs->win + next_lo, next_hi - next_lo);
+			if (st == 1) {
+				long r = gmem_unmap((uint64_t)gs->win + next_lo, next_hi - next_lo);
+				if (r == 0 && win_reserve(next_lo, next_hi - next_lo, GS_OWNER_DYING) == 0) any_dying = true;
+				else if (r < 0 && !err) err = r;
+			} else if (st == 2) {
+				for (uint64_t p = next_lo; p < next_hi; ) {
+					if (gmem_query((uint64_t)gs->win + p) == GMEM_ENOMEM) { p += GMEM_PAGE; continue; }
+					uint64_t s = p;
+					while (p < next_hi && gmem_query((uint64_t)gs->win + p) != GMEM_ENOMEM) p += GMEM_PAGE;
+					long r = gmem_unmap((uint64_t)gs->win + s, p - s);
+					if (r == 0 && win_reserve(s, p - s, GS_OWNER_DYING) == 0) any_dying = true;
+					else if (r < 0 && !err) err = r;
+				}
+			}
+		} else {
+			long r = gmem_unmap((uint64_t)gs->win + next_lo, next_hi - next_lo);
+			if (r == 0 && win_reserve(next_lo, next_hi - next_lo, GS_OWNER_DYING) == 0) any_dying = true;
+			else if (r < 0 && !err) err = r;
+		}
+		scan = next_hi;
+	}
 	win_unlock();
-	guest_sys_invalidate(gs, addr, rlen); /* whatever r is: gmem can fail after it unmapped */
-	if (r < 0) return (int)-r;
-	if (dying) {
+	guest_sys_invalidate(gs, addr, rlen);
+	if (any_dying) {
 		win_lock();
 		win_free(addr, rlen, GS_OWNER_DYING);
 		win_unlock();
 	}
-	return 0;
+	return err < 0 ? (int)-err : 0;
 }
 
 int guest_sys_mprotect(struct guest_sys *gs, uint64_t addr, uint64_t len, uint64_t prot)

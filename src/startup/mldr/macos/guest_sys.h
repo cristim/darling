@@ -17,6 +17,7 @@ struct guest_sys {
 	uint64_t win_size;
 	bool use_gmem;
 	bool allow_shared_fixed;
+	bool allow_owned_fixed; /* MAP_FIXED|MAP_PRIVATE|MAP_ANON allowed when every page is WIN_OWNER_GUEST */
 	/* A window range no guest call may change (the commpage): multiples of GMEM_PAGE, set before the guest runs, and
 	 * outside the area of guest_sys_win_init, whose "anywhere" allocations do not test it. slot_len 0: none.
 	 * alias: a second, out-of-window guest address of the slot's first page, through which the host only reads (the
@@ -81,7 +82,14 @@ int guest_sys_fiodtype(const struct guest_sys *gs, uint64_t fd_arg, int *out_typ
 int guest_sys_fioclex(const struct guest_sys *gs, uint64_t fd_arg, uint32_t cmd);
 /* The window area the allocator hands out from: [lo, hi) of guest addresses, multiples of GMEM_PAGE. Forgets every range. */
 int guest_sys_win_init(struct guest_sys *gs, uint64_t lo, uint64_t hi);
-/* Marks a range that was mapped without the allocator (the main image) as taken, so no map is placed on it. The part
+/* Tracks the entire [0, gs->win_size) window while keeping automatic placement inside [arena_lo, arena_hi).
+ * Everything outside the arena starts WIN_OWNER_HOST until guest_sys_win_allow() frees it for hinted maps. */
+int guest_sys_win_init_window(struct guest_sys *gs, uint64_t arena_lo, uint64_t arena_hi);
+/* Declares [lo, hi) free of WIN_OWNER_HOST so hinted maps may land there (e.g. 64 KiB..16 MiB). */
+int guest_sys_win_allow(struct guest_sys *gs, uint64_t lo, uint64_t hi);
+/* Marks a host-owned range (image, dylibs, stack, commpage, guards) as WIN_OWNER_HOST so hints never land on it. */
+int guest_sys_win_reserve_host(struct guest_sys *gs, uint64_t addr, uint64_t len);
+/* Marks a range that was mapped without the allocator (the main image) as taken (WIN_OWNER_HOST). The part
  * outside the area is ignored. */
 int guest_sys_win_reserve(struct guest_sys *gs, uint64_t addr, uint64_t len);
 /* All return 0 or a Darwin errno. With a full range table (or one free
