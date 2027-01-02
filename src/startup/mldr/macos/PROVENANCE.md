@@ -840,3 +840,49 @@ Clean-room GPL-3.0-only work; zero APSL-2.0 source, zero private SDK headers, ze
   - QUIRK: a physical copy is refused from 8 MiB (`MACH_MSG_VM_KERNEL`), a send with `deallocate` is not, so the module sends a virtual copy.
   - QUIRK: a timed-out send hands the message back with its rights under new names.
 - Proven by `tests/mldr/macos/guest_mach_unit.sh` (arm64 and x86_64 under Rosetta at `-O2`, one run under AddressSanitizer and UBSan, and planted defects on a scratch copy of the module, each of which must print a FAIL line).
+## fwbuild (`fwbuild/`)
+
+| Item | Source | Licence |
+|---|---|---|
+| `fwbuild/` | written for this fork | GPL-3.0-only |
+
+## os_unfair_lock, TSD and key headers (`libsystem/libc/include/{os/lock_private.h,pthread/tsd_private.h}`, `libsystem/libsystem_oslock.c`)
+
+Written clean-room from public knowledge of the names and numbers only: `os_unfair_lock` and `os_unfair_recursive_lock` function names and the
+public `os/lock.h` ABI (one 32-bit word), the private `_with_options_inline`/`_unlock_inline`/`tryunlock4objc` names objc4 calls, and Apple's
+framework thread-specific key numbers (objc 40-49, CoreFoundation 50-59) and the public option values `OS_UNFAIR_LOCK_DATA_SYNCHRONIZATION` 0x10000 and
+`OS_UNFAIR_LOCK_ADAPTIVE_SPIN` 0x40000. No Apple header, libplatform or libpthread source was opened for
+them; the lock word layout (owner thread id, bit 31 for sleepers) and the recursive depth count are our own. `_pthread_{get,set}specific_direct`
+are plain calls to `pthread_{get,set}specific` and `_pthread_has_direct_tsd()` is 0: no kernel-set TSD slot is read. Behaviour is pinned by
+`tests/mldr/macos/libsystem_oslock.sh` (public lock lines compared with the host libSystem, abort-on-misuse, key table mutations).
+
+## libSystem additions for objc4 and CoreFoundation (`libsystem/libsystem_objcsup.c`, `libsystem_mach.c`, `libsystem.s`, `libc/glue/glue.c`)
+
+Written from public names and documented behaviour; no Apple source. MIG message ids 3402 (`task_threads`), 3603 (`thread_get_state`), 3226 and
+3227 (`mach_port_insert_member`, `extract_member`) are the public subsystem numbers (3400, 3600, 3200 series) and are confirmed by the host-vs-guest
+differential in `libsystem_objcsup.sh`, as are the `mk_timer` trap numbers -91 to -94 and the ARM_THREAD_STATE64 word layout (68 words: x0-x28, fp, lr, sp,
+pc, cpsr). The Mach-O walk uses the documented `mach_header_64`, `segment_command_64` and `section_64` field layouts; its edge cases (a NULL pointer
+with the size for `__PAGEZERO`, size zeroed for a missing `getsectdatafromheader_64` section) were read off the host libSystem by black-box runs.
+`ftruncate` and `issetugid` are the x86_64 libSystem's wrappers (`libsystem_x86_64.s` on `macos/x86_64-libc`, 6793113ae8): the same BSD numbers.
+`abort_with_reason`, `_simple_asl_log`, `os_feature_enabled_simple` and `os_variant_has_internal_diagnostics` are documented stubs (stderr, false).
+
+## The dyld calls objc4 makes (`libsystem/libsystem_dyld_objc.c`, `libc/include/mach-o/dyld_priv.h`, `libc/include/crt_externs.h`)
+
+Names and signatures are those of the public and SPI headers as Apple's objc4 (Darling's pin 1715c38c) calls them; the forwarders reach the entries our
+dyld already publishes (`__dyld_objc_notify_register`, `__dyld_get_dlopen_image_header`, `__dyld_get_image_slide`, `__dyld_get_image_header_containing_address`,
+`__dyld_image_path_containing_address`, `__dyld_is_memory_immutable`, `__dyld_get_shared_cache_range`, `__dyld_shared_cache_some_image_overridden`,
+`__dyld_get_prog_image_header`), whose names were read in the APSL-2.0 darling-dyld `src/dyldAPIs.cpp` name table; no text of it is copied. The
+notifier's order (mapped for every loaded image with an `__objc_imageinfo` section, init before an image's initialisers, unmapped when it is closed) and
+the second-registration behaviour are what `libsystem_dyld_objc.sh` observes in our dyld2. `dyld_program_sdk_at_least` reads `LC_BUILD_VERSION` and
+`LC_VERSION_MIN_MACOSX` of the program's header by their documented layouts; the macOS versions of `dyld_fall_2018_os_versions` and
+`dyld_fall_2020_os_versions` are the ones the SPI header comments give. The host comparison in the test is black-box.
+
+## libm of the private libSystem (`libsystem/libc/musl-files-arm64.txt`, `libc/glue/math.c`)
+
+The double-precision libm (acos asin atan atan2 sin cos tan exp exp2 log log10 pow fmod modf sqrt floor, expf, tanhf and their reduction and table files) is musl v1.2.5 (MIT), built from the tree `libc/fetch.sh` pins, with musl's aarch64 `sqrt.c` and `floor.c`. `__sincos_stret` is our own text, written from its public contract (returns {sin, cos} in d0 and d1). `__exp10` is `pow(10, x)`: musl's `exp10` is up to 3.6 ULP off the true value, and `pow` makes every 10^n from 1e-20 to 1e22 exact (tested). `libsystem_libm.sh` compares 11917 rows (a value table of signed zeros, infinities, NaN, subnormals, arguments near 2^337, pow special cases, and 200 pseudo-random arguments) with the host libSystem: infinities, zeros and NaN must match exactly, finite values within 0 ULP (fmod, modf), 3 (tan) or 2 (the rest). Measured worst on the table: 1 ULP, on every function that is not bit-exact; a full-domain sweep reaches tanhf 2 ULP and tan 3 ULP, exactly the stated bounds. The Apple x86_64 libm under Rosetta differs from the arm64 one by up to 3 ULP (tan).
+
+## opendir, readdir, closedir, readlink, setlocale, sscanf, time, memset_pattern16 (`libsystem/libc/`)
+
+`opendir`, `readdir` and `closedir` are `glue/dirent.c` of the x86_64/i386 libSystem, verbatim (macos/x86_64-libc, 6793113ae8; `rewinddir` and `dirfd` come with it and stay unexported), over getdirentries64
+(BSD syscall 344); `readlink` is the BSD syscall 58. `sscanf` is musl's (`vfscanf.c`, `vsscanf.c`, `sscanf.c`, `mbsinit.c`, MIT). `time` (gettimeofday), `setlocale`
+("C" and "POSIX" only) and `memset_pattern16` (the documented 16-byte repeat) are our own text in `glue/misc.c`. `libsystem_libcfn.sh` compares all of them with the host libSystem.

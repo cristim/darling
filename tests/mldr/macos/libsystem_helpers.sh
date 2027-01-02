@@ -1,7 +1,7 @@
 #!/bin/bash
 # SPDX-License-Identifier: GPL-3.0-only
 # -O2 guest test under dyld + launch for aligned_alloc, valloc, reallocf, rand_r,
-# strings.h include guard safety, export parity (329), and mutation probes.
+# strings.h include guard safety, export parity (406), and mutation probes.
 . "$(dirname "$0")/mach_common.sh"
 DYLD_DIR="$REPO/src/startup/mldr/macos/dyld-port"
 PREBUILT_DYLD_DIR="${PREBUILT_DYLD_DIR:-${DYLD_OUT:-$REPO/build-macos/dyld/out}}"
@@ -26,11 +26,11 @@ tbd_cnt="$(python3 -I "$LIBSYS_DIR/tbd_symbols.py" "$LIBSYS_DIR/libSystem.tbd" |
 exp_cnt="$(nm -gU "$MD/libSystem.B.dylib" | wc -l | tr -d ' ')"
 tbd_syms="$(python3 -I "$LIBSYS_DIR/tbd_symbols.py" "$LIBSYS_DIR/libSystem.tbd" | LC_ALL=C sort | tr '\n' ' ')"
 exp_syms="$(nm -gU "$MD/libSystem.B.dylib" | awk '{print $3}' | LC_ALL=C sort | tr '\n' ' ')"
-[ "$tbd_cnt" = 329 ] && [ "$exp_cnt" = 329 ] && [ "$tbd_syms" = "$exp_syms" ] && [ "$tbd_syms" = "$LIBSYS_EXPORTS " ] || {
+[ "$tbd_cnt" = 406 ] && [ "$exp_cnt" = 406 ] && [ "$tbd_syms" = "$exp_syms" ] && [ "$tbd_syms" = "$LIBSYS_EXPORTS " ] || {
 	echo "FAIL: tbd($tbd_cnt)/dylib($exp_cnt)/LIBSYS_EXPORTS mismatch"
 	exit 5
 }
-echo "  ok: rebase_size=0 bind_size=0 nm_u=0 exports/tbd/LIBSYS_EXPORTS parity 329/329/329 OK"
+echo "  ok: rebase_size=0 bind_size=0 nm_u=0 exports/tbd/LIBSYS_EXPORTS parity 406/406/406 OK"
 
 mkdir -p "$TM" "$R/usr/lib" "$R/app"
 echo "== header check: strings.h double-include and stdlib.h declarations"
@@ -70,8 +70,10 @@ EXPECT=(aligned_alloc_ok=1 valloc_ok=1 reallocf_ok=1 rand_r_ok=1)
 helpers_ok() {
 	rc=0
 	: > "$TM/helpers.why"
+	rm -f "$R/usr/lib/libSystem.B.dylib" # a signed file overwritten in place can get the process killed
 	cp "$1" "$R/usr/lib/libSystem.B.dylib" || return 1
 	bound "$TM/launch" --root "$R" "$TM/dyld" "$R/app/helpers" > "$TM/helpers.out" 2> "$TM/helpers.err" || rc=$?
+	[ "$rc" != 137 ] || { echo "FAIL: guest killed (rc 137), not a verdict"; exit 6; }
 	[ "$rc" = 0 ] && want_all "$TM/helpers.out" "${EXPECT[@]}" > "$TM/helpers.why"
 }
 
