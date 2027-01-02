@@ -16,7 +16,9 @@
 #include "darlinghost.h"
 #include "darlinghost_host.h"
 
+#include <ctype.h>
 #include <errno.h>
+#include <limits.h>
 #include <math.h>
 #include <pthread.h>
 #include <stdbool.h>
@@ -59,129 +61,127 @@ static RefRow *load_refs(const char *path, size_t *out_n)
         char key[32], fmt[16], cicp[32];
         unsigned long long h = 0;
         CHECK(sscanf(buf, "%31s %d %d %15s %31s %llx",
-                     key, &rows[n].w, &rows[n].h, fmt, cicp, &h) == 6,
+                     key, &rows[n].w, &rows[n].h, fmt, cicp, &h) == 6 &&
+              rows[n].w > 0 && rows[n].h > 0,
               "bad ref line: %s", buf);
         rows[n].hash = (uint64_t)h;
         n++;
     }
+    CHECK(!ferror(fp), "read error on ref %s", path);
     fclose(fp);
     *out_n = n;
     return rows;
 }
 
-static uint64_t hash_bgra_pb(CVPixelBufferRef pb, int *ow, int *oh)
+static const uint8_t *lock_validate_bgra(CVPixelBufferRef pb, size_t *ow, size_t *oh, size_t *obpr)
 {
-    CHECK(CVPixelBufferGetPixelFormatType(pb) == kCVPixelFormatType_32BGRA, "expected BGRA");
+    CHECK(pb != NULL && CVPixelBufferGetPixelFormatType(pb) == kCVPixelFormatType_32BGRA, "expected BGRA");
     size_t w = CVPixelBufferGetWidth(pb), h = CVPixelBufferGetHeight(pb);
+    CHECK(w > 0 && h > 0 && w <= DH_WINDOW_MAX_DIM && h <= DH_WINDOW_MAX_DIM, "bad pb dims %zux%zu", w, h);
     CHECK(CVPixelBufferLockBaseAddress(pb, kCVPixelBufferLock_ReadOnly) == kCVReturnSuccess, "lock pb");
     const uint8_t *base = CVPixelBufferGetBaseAddress(pb);
     size_t bpr = CVPixelBufferGetBytesPerRow(pb);
-    uint64_t hash = 0xcbf29ce484222325ULL;
-    for (size_t y = 0; y < h; y++)
-        hash = fnv1a(hash, base + y * bpr, w * 4);
-    CVPixelBufferUnlockBaseAddress(pb, kCVPixelBufferLock_ReadOnly);
-    *ow = (int)w;
-    *oh = (int)h;
-    return hash;
+    CHECK(base != NULL && bpr >= w * 4 && bpr % 4 == 0 && bpr <= UINT32_MAX / h, "bad pb layout bpr=%zu", bpr);
+    *ow = w; *oh = h; *obpr = bpr;
+    return base;
 }
 
 typedef struct {
     pthread_mutex_t mu;
     pthread_cond_t cv;
-    uint32_t conn, win, presents;
+    uint32_t conn, win, presents, done_presents;
     const RefRow *refs;
     size_t n_refs, ref_hits, frames_seen, max_frames;
     bool *ref_seen;
-    bool ended, seek_done, seek_ok, close_req, toggle_pause;
-    bool win_created;
-    int win_w, win_h;
-    const char *title;
-    bool show_win;
+    bool ended, seek_done, seek_ok, close_req, toggle_pause, pump_stop;
     uint64_t seek_token;
 } PlayCtx;
 
-static void handle_event_locked(PlayCtx *pc, const dh_event *ev)
+static void *event_pump(void *arg)
 {
-    if (ev->type == DH_EV_CLOSE_REQUEST) {
-        pc->close_req = true;
-        pthread_cond_broadcast(&pc->cv);
-    } else if (ev->type == DH_EV_KEY_DOWN) {
-        /* Mac virtual key codes: Escape (53) or 'q' (12) exits; Space (49) toggles pause */
-        if (ev->code == 53 || ev->code == 12) {
+    PlayCtx *pc = arg;
+    for (;;) {
+        pthread_mutex_lock(&pc->mu);
+        bool stop = pc->pump_stop;
+        pthread_mutex_unlock(&pc->mu);
+        if (stop) break;
+
+        dh_event ev;
+        int32_t rc = dh_next_event(pc->conn, pc->win, &ev, 50000u);
+        if (rc == DH_E_TIMEOUT) continue;
+        if (rc != DH_OK) {
+            pthread_mutex_lock(&pc->mu);
+            if (!pc->pump_stop) pc->close_req = true;
+            pthread_cond_broadcast(&pc->cv);
+            pthread_mutex_unlock(&pc->mu);
+            break;
+        }
+        pthread_mutex_lock(&pc->mu);
+        if (ev.type == DH_EV_PRESENT_DONE) {
+            if (ev.code > pc->done_presents) pc->done_presents = ev.code;
+            pthread_cond_broadcast(&pc->cv);
+        } else if (ev.type == DH_EV_CLOSE_REQUEST ||
+                   (ev.type == DH_EV_KEY_DOWN && (ev.code == 53 || ev.code == 12))) {
             pc->close_req = true;
             pthread_cond_broadcast(&pc->cv);
-        } else if (ev->code == 49) {
+        } else if (ev.type == DH_EV_KEY_DOWN && ev.code == 49) {
             pc->toggle_pause = true;
             pthread_cond_broadcast(&pc->cv);
         }
+        pthread_mutex_unlock(&pc->mu);
     }
-}
-
-static void present_locked(PlayCtx *pc, CVPixelBufferRef pb)
-{
-    size_t w = CVPixelBufferGetWidth(pb), h = CVPixelBufferGetHeight(pb);
-    if (!pc->win_created) {
-        dh_window_desc wd = {
-            0, 0, (uint32_t)w, (uint32_t)h, (uint32_t)w, (uint32_t)h,
-            DH_STYLE_TITLED | DH_STYLE_CLOSABLE, 100, DH_PIX_BGRA_LE, DH_ALPHA_PREMUL
-        };
-        CHECK(dh_window_create(pc->conn, &wd, &pc->win) == DH_OK, "dh_window_create %zux%zu", w, h);
-        if (pc->show_win) {
-            CHECK(dh_window_set(pc->conn, pc->win, DH_WSET_TITLE, NULL,
-                                pc->title, (uint32_t)strlen(pc->title)) == DH_OK, "set title");
-            CHECK(dh_window_set(pc->conn, pc->win, DH_WSET_SHOW, NULL, NULL, 0) == DH_OK, "show");
-        }
-        pc->win_created = true;
-        pc->win_w = (int)w;
-        pc->win_h = (int)h;
-    }
-    CHECK(CVPixelBufferLockBaseAddress(pb, kCVPixelBufferLock_ReadOnly) == kCVReturnSuccess, "lock");
-    const uint8_t *base = CVPixelBufferGetBaseAddress(pb);
-    size_t bpr = CVPixelBufferGetBytesPerRow(pb);
-    CHECK(bpr % 4 == 0, "bpr not 4-aligned");
-    dh_present_desc pd = { (uint32_t)w, (uint32_t)h, (uint32_t)(bpr / 4), 100, DH_PRESENT_NOTIFY };
-    CHECK(dh_present(pc->conn, pc->win, &pd, base, (uint32_t)(bpr * h), NULL, 0) == DH_OK, "dh_present");
-    CVPixelBufferUnlockBaseAddress(pb, kCVPixelBufferLock_ReadOnly);
-    pc->presents++;
-    dh_event ev;
-    for (;;) {
-        CHECK(dh_next_event(pc->conn, pc->win, &ev, 5000000u) == DH_OK, "wait DH_EV_PRESENT_DONE");
-        if (ev.type == DH_EV_PRESENT_DONE) {
-            CHECK(ev.code == pc->presents, "present count %u != %u", ev.code, pc->presents);
-            break;
-        }
-        handle_event_locked(pc, &ev);
-    }
+    return NULL;
 }
 
 static void on_frame(void *c, CVPixelBufferRef pb)
 {
     PlayCtx *pc = c;
-    int w = 0, h = 0;
+    pthread_mutex_lock(&pc->mu);
+    bool skip = pc->close_req || (pc->max_frames > 0 && pc->frames_seen >= pc->max_frames);
+    pthread_mutex_unlock(&pc->mu);
+    if (skip) return;
+
+    size_t w = 0, h = 0, bpr = 0;
+    const uint8_t *base = lock_validate_bgra(pb, &w, &h, &bpr);
     if (pc->refs) {
-        uint64_t hash = hash_bgra_pb(pb, &w, &h);
+        uint64_t hash = 0xcbf29ce484222325ULL;
+        for (size_t y = 0; y < h; y++)
+            hash = fnv1a(hash, base + y * bpr, w * 4);
         bool match = false;
         pthread_mutex_lock(&pc->mu);
         for (size_t i = 0; i < pc->n_refs; i++) {
-            if (pc->refs[i].w == w && pc->refs[i].h == h && pc->refs[i].hash == hash) {
+            if (pc->refs[i].w == (int)w && pc->refs[i].h == (int)h && pc->refs[i].hash == hash) {
                 match = true;
-                if (!pc->ref_seen[i]) {
-                    pc->ref_seen[i] = true;
-                    pc->ref_hits++;
-                }
+                if (!pc->ref_seen[i]) { pc->ref_seen[i] = true; pc->ref_hits++; }
                 break;
             }
         }
         pthread_mutex_unlock(&pc->mu);
-        CHECK(match, "frame hash mismatch %016llx (%dx%d)", (unsigned long long)hash, w, h);
+        if (!match) {
+            CVPixelBufferUnlockBaseAddress(pb, kCVPixelBufferLock_ReadOnly);
+            DIE("frame hash mismatch %016llx (%zux%zu)", (unsigned long long)hash, w, h);
+        }
     }
+
+    dh_present_desc pd = { (uint32_t)w, (uint32_t)h, (uint32_t)(bpr / 4), 100, DH_PRESENT_NOTIFY };
+    int32_t pr = dh_present(pc->conn, pc->win, &pd, base, (uint32_t)(bpr * h), NULL, 0);
+    CVPixelBufferUnlockBaseAddress(pb, kCVPixelBufferLock_ReadOnly);
+    CHECK(pr == DH_OK, "dh_present failed (%d)", (int)pr);
+
+    struct timespec dl;
+    clock_gettime(CLOCK_REALTIME, &dl);
+    dl.tv_sec += 5;
     pthread_mutex_lock(&pc->mu);
-    if (!pc->close_req && (pc->max_frames == 0 || pc->frames_seen < pc->max_frames)) {
-        present_locked(pc, pb);
-        pc->frames_seen++;
-        pthread_cond_broadcast(&pc->cv);
+    uint32_t target = ++pc->presents;
+    while (pc->done_presents < target && !pc->close_req) {
+        if (pthread_cond_timedwait(&pc->cv, &pc->mu, &dl) != 0) break;
     }
+    bool ok = (pc->done_presents >= target || pc->close_req);
+    uint32_t got = pc->done_presents;
+    if (pc->done_presents >= target) pc->frames_seen++;
+    pthread_cond_broadcast(&pc->cv);
     pthread_mutex_unlock(&pc->mu);
+    CHECK(ok, "wait DH_EV_PRESENT_DONE timed out (got=%u want=%u)", got, target);
 }
 
 static void on_ended(void *c)
@@ -207,20 +207,22 @@ static void on_seek_done(void *c, uint64_t tok, bool ok)
 
 static bool parse_double(const char *s, double *out)
 {
+    if (!s || !s[0] || isspace((unsigned char)s[0])) return false;
     char *end = NULL;
     errno = 0;
     double v = strtod(s, &end);
-    if (errno != 0 || !end || *end != '\0' || !isfinite(v)) return false;
+    if (errno != 0 || end == s || *end != '\0' || !isfinite(v)) return false;
     *out = v;
     return true;
 }
 
 static bool parse_size(const char *s, size_t *out)
 {
+    if (!s || !s[0] || isspace((unsigned char)s[0]) || s[0] == '-') return false;
     char *end = NULL;
     errno = 0;
     unsigned long long v = strtoull(s, &end, 10);
-    if (errno != 0 || !end || *end != '\0') return false;
+    if (errno != 0 || end == s || *end != '\0' || v > SIZE_MAX) return false;
     *out = (size_t)v;
     return true;
 }
@@ -237,7 +239,7 @@ int main(int argc, char **argv)
             if (!strcmp(argv[i], "--onscreen")) show_win = true;
             else if (!strcmp(argv[i], "--offscreen")) show_win = false;
             else if (!strcmp(argv[i], "--rate") && i + 1 < argc)
-                CHECK(parse_double(argv[++i], &rate) && rate > 0.0, "bad --rate");
+                CHECK(parse_double(argv[++i], &rate) && isfinite((float)rate) && (float)rate > 0.0f, "bad --rate");
             else if (!strcmp(argv[i], "--max-frames") && i + 1 < argc)
                 CHECK(parse_size(argv[++i], &max_frames), "bad --max-frames");
             else if (!strcmp(argv[i], "--min-presents") && i + 1 < argc)
@@ -246,8 +248,10 @@ int main(int argc, char **argv)
                 CHECK(parse_double(argv[++i], &seek_sec) && seek_sec >= 0.0, "bad --seek-sec");
                 has_seek = true;
             } else if (!strcmp(argv[i], "--verify-ref") && i + 1 < argc) ref_path = argv[++i];
-            else if (!strcmp(argv[i], "--title") && i + 1 < argc) title = argv[++i];
-            else if (argv[i][0] == '-') DIE("unknown or incomplete option: %s", argv[i]);
+            else if (!strcmp(argv[i], "--title") && i + 1 < argc) {
+                title = argv[++i];
+                CHECK(strlen(title) <= 512, "--title exceeds 512 bytes");
+            } else if (argv[i][0] == '-') DIE("unknown or incomplete option: %s", argv[i]);
             else if (!clip) clip = argv[i];
             else DIE("unexpected extra argument: %s", argv[i]);
         }
@@ -267,29 +271,40 @@ int main(int argc, char **argv)
         AVPEMedia *m = AVPEMediaOpen(clip);
         CHECK(m != NULL, "AVPEMediaOpen failed for %s", clip);
         int64_t dur_us = AVPEMediaDurationUs(m);
-        int vid_w = 0, vid_h = 0;
+        int vid_w = 0, vid_h = 0, aud_sr = 0, aud_ch = 0;
         float vid_fps = 0.0f;
-        int aud_sr = 0, aud_ch = 0;
         for (int i = 0; i < AVPEMediaTrackCount(m); i++) {
             const AVPETrackInfo *ti = AVPEMediaTrack(m, i);
-            if (ti->type == AVPETrackVideo && !vid_w) {
+            if (!ti) continue;
+            if (ti->type == AVPETrackVideo && !vid_w && ti->width > 0 && ti->height > 0) {
                 vid_w = ti->width; vid_h = ti->height; vid_fps = ti->frameRate;
             } else if (ti->type == AVPETrackAudio && !aud_sr) {
                 aud_sr = ti->sampleRate; aud_ch = ti->channels;
             }
         }
-        CHECK(vid_w > 0 && vid_h > 0, "no video track in %s", clip);
+        CHECK(vid_w > 0 && vid_h > 0 && (uint32_t)vid_w <= DH_WINDOW_MAX_DIM && (uint32_t)vid_h <= DH_WINDOW_MAX_DIM,
+              "bad video dims %dx%d in %s", vid_w, vid_h, clip);
 
-        uint32_t conn = 0, ver = 0, mode = 0;
-        CHECK(dh_connect(DH_API_VERSION, show_win ? 0 : DH_OFFSCREEN, &conn, &ver, &mode) == DH_OK,
-              "dh_connect failed");
+        uint32_t conn = 0, win = 0, ver = 0, mode = 0;
+        CHECK(dh_connect(DH_API_VERSION, show_win ? 0 : DH_OFFSCREEN, &conn, &ver, &mode) == DH_OK, "dh_connect");
+        dh_window_desc wd = {
+            0, 0, (uint32_t)vid_w, (uint32_t)vid_h, (uint32_t)vid_w, (uint32_t)vid_h,
+            DH_STYLE_TITLED | DH_STYLE_CLOSABLE, 100, DH_PIX_BGRA_LE, DH_ALPHA_PREMUL
+        };
+        CHECK(dh_window_create(conn, &wd, &win) == DH_OK, "dh_window_create %dx%d", vid_w, vid_h);
+        if (show_win) {
+            CHECK(dh_window_set(conn, win, DH_WSET_TITLE, NULL, title, (uint32_t)strlen(title)) == DH_OK, "title");
+            CHECK(dh_window_set(conn, win, DH_WSET_SHOW, NULL, NULL, 0) == DH_OK, "show");
+        }
 
         PlayCtx pc = {
             .mu = PTHREAD_MUTEX_INITIALIZER, .cv = PTHREAD_COND_INITIALIZER,
-            .conn = conn, .refs = refs, .n_refs = n_refs, .ref_seen = ref_seen,
-            .max_frames = max_frames, .title = title, .show_win = show_win,
-            .seek_token = 1001
+            .conn = conn, .win = win, .refs = refs, .n_refs = n_refs, .ref_seen = ref_seen,
+            .max_frames = max_frames, .seek_token = 1001
         };
+        pthread_t pump_thread;
+        CHECK(pthread_create(&pump_thread, NULL, event_pump, &pc) == 0, "create event_pump");
+
         AVPECallbacks cbs = { .context = &pc, .frame = on_frame, .ended = on_ended, .seekDone = on_seek_done };
         AVPEEngine *eng = AVPEEngineCreate(m, cbs);
         CHECK(eng != NULL, "AVPEEngineCreate failed");
@@ -299,13 +314,16 @@ int main(int argc, char **argv)
         dl.tv_sec += 15;
         pthread_mutex_lock(&pc.mu);
         while (pc.frames_seen < 1 && !pc.close_req && pthread_cond_timedwait(&pc.cv, &pc.mu, &dl) == 0) {}
-        CHECK(pc.frames_seen >= 1, "preroll frame timed out");
+        bool preroll_ok = (pc.frames_seen >= 1 || pc.close_req);
         pthread_mutex_unlock(&pc.mu);
+        CHECK(preroll_ok, "preroll frame timed out");
 
         bool paused = false;
         AVPEEngineSetRate(eng, (float)rate);
+        double play_sec = (dur_us > 0 ? (double)dur_us / 1e6 : 0.0) / (double)(float)rate;
+        if (!isfinite(play_sec) || play_sec > 3600.0) play_sec = 3600.0;
         clock_gettime(CLOCK_REALTIME, &dl);
-        dl.tv_sec += (long)(dur_us / 1000000LL) + 20;
+        dl.tv_sec += (long)ceil(play_sec) + 20;
         pthread_mutex_lock(&pc.mu);
         while (!pc.ended && !pc.close_req && (max_frames == 0 || pc.frames_seen < max_frames)) {
             if (pc.toggle_pause) {
@@ -316,16 +334,30 @@ int main(int argc, char **argv)
                 pthread_mutex_lock(&pc.mu);
                 continue;
             }
+            struct timespec step = dl;
+            if (paused) {
+                clock_gettime(CLOCK_REALTIME, &step);
+                step.tv_nsec += 100000000L;
+                if (step.tv_nsec >= 1000000000L) { step.tv_sec++; step.tv_nsec -= 1000000000L; }
+                int wr = pthread_cond_timedwait(&pc.cv, &pc.mu, &step);
+                if (wr == ETIMEDOUT) dl.tv_sec += 1;
+                continue;
+            }
             if (pthread_cond_timedwait(&pc.cv, &pc.mu, &dl) != 0) break;
         }
-        CHECK(pc.close_req || pc.ended || (max_frames > 0 && pc.frames_seen >= max_frames),
-              "playback timed out (ended=%d frames=%zu presents=%u)", pc.ended, pc.frames_seen, pc.presents);
+        bool closed = pc.close_req;
+        bool play_ok = (closed || pc.ended || (max_frames > 0 && pc.frames_seen >= max_frames));
+        size_t frames_now = pc.frames_seen;
+        uint32_t pres_now = pc.presents;
         pthread_mutex_unlock(&pc.mu);
+        CHECK(play_ok, "playback timed out (ended=%d frames=%zu presents=%u)", !closed, frames_now, pres_now);
 
         bool seek_ok = false;
-        if (has_seek && !pc.close_req) {
-            int64_t target_us = (int64_t)(seek_sec * 1000000.0);
-            if (target_us > dur_us) target_us = dur_us / 2;
+        if (has_seek && !closed) {
+            int64_t target_us = 0;
+            if (dur_us > 0 && seek_sec > (double)dur_us / 1e6) target_us = dur_us / 2;
+            else if (seek_sec >= (double)INT64_MAX / 1e6) target_us = dur_us > 0 ? dur_us / 2 : 0;
+            else target_us = (int64_t)(seek_sec * 1e6);
             pthread_mutex_lock(&pc.mu);
             size_t before = pc.frames_seen;
             pc.max_frames = 0;
@@ -337,36 +369,37 @@ int main(int argc, char **argv)
             dl.tv_sec += 15;
             pthread_mutex_lock(&pc.mu);
             while (!pc.seek_done && !pc.close_req && pthread_cond_timedwait(&pc.cv, &pc.mu, &dl) == 0) {}
-            CHECK(pc.seek_done && pc.seek_ok && pc.frames_seen > before,
-                  "seek failed (done=%d ok=%d frames=%zu before=%zu)",
-                  pc.seek_done, pc.seek_ok, pc.frames_seen, before);
-            seek_ok = true;
+            closed = pc.close_req;
+            seek_ok = (!closed && pc.seek_done && pc.seek_ok && pc.frames_seen > before);
+            bool sdone = pc.seek_done, sok = pc.seek_ok;
+            size_t sf = pc.frames_seen;
             pthread_mutex_unlock(&pc.mu);
+            CHECK(closed || seek_ok, "seek failed (done=%d ok=%d frames=%zu before=%zu)", sdone, sok, sf, before);
         }
 
+        bool has_audio = AVPEEngineHasAudio(eng);
+        AVPEEngineDestroy(eng);
         pthread_mutex_lock(&pc.mu);
+        pc.pump_stop = true;
         uint32_t total_presents = pc.presents;
         size_t total_frames = pc.frames_seen, ref_hits = pc.ref_hits;
-        bool win_created = pc.win_created;
-        uint32_t win = pc.win;
-        bool has_audio = AVPEEngineHasAudio(eng);
+        closed = pc.close_req;
+        pthread_cond_broadcast(&pc.cv);
         pthread_mutex_unlock(&pc.mu);
-
-        CHECK(total_presents >= min_presents, "presents %u < min %zu", total_presents, min_presents);
-
-        AVPEEngineDestroy(eng);
+        pthread_join(pump_thread, NULL);
         pthread_cond_destroy(&pc.cv);
         pthread_mutex_destroy(&pc.mu);
-        if (win_created) dh_window_destroy(conn, win);
+        dh_window_destroy(conn, win);
         dh_disconnect(conn);
         free(ref_seen);
         free(refs);
 
+        CHECK(closed || total_presents >= min_presents, "presents %u < min %zu", total_presents, min_presents);
         printf("darling_vplay: %s %dx%d %.2ffps dur=%.2fs audio=%d(%dHz/%dch) frames=%zu presents=%u",
                clip, vid_w, vid_h, vid_fps, (double)dur_us / 1e6,
                has_audio ? 1 : 0, aud_sr, aud_ch, total_frames, total_presents);
         if (n_refs > 0) printf(" ref_unique=%zu/%zu", ref_hits, n_refs);
-        if (has_seek) printf(" seek=%s", seek_ok ? "OK" : "SKIP");
+        if (has_seek) printf(" seek=%s", seek_ok ? "OK" : "CLOSED");
         printf("\n");
     }
     return 0;

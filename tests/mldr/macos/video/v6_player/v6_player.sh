@@ -12,6 +12,7 @@ DH_VDEC=${DH_VDEC_TREE:-$ROOT/src/desktop-integration/darlinghost}
 DH_WIN=${DH_WIN_TREE:-$ROOT/src/desktop-integration/darlinghost}
 V2=${V2_DIR:-$HERE/../v2}
 if [ ! -f "$V2/vref_nv12.m" ]; then V2="$DH_VDEC/../../../tests/mldr/macos/video/v2"; fi
+[ -f "$V2/vref_nv12.m" ] || { echo "v6_player: vref_nv12.m not found (set V2_DIR)" >&2; exit 1; }
 . "$ROOT/src/startup/mldr/macos/host/host_arch.sh"
 ARCH=${1:-${ARCH:-$HOST_ARCH}}
 FFMPEG=${FFMPEG:-$(command -v ffmpeg || true)}
@@ -37,6 +38,23 @@ BT709='bframes=3:b-adapt=0:scenecut=0:ref=4:colorprim=bt709:transfer=bt709:color
 	-t 2 -shortest -pix_fmt yuv420p -c:v libx264 -threads 1 -preset medium -profile:v high -x264-params "$BT709" \
 	-colorspace bt709 -color_primaries bt709 -color_trc bt709 \
 	-c:a aac -ac 2 -ar 48000 -b:a 128k -map_metadata -1 -fflags +bitexact -flags:v +bitexact "$T/clips/bframes.mov"
+python3 - "$T/clips/faststart.mp4" "$T/clips/moov_end.mp4" <<'PY'
+import struct, sys
+def atom_order(path):
+    d = open(path, "rb").read()
+    off, out = 0, []
+    while off + 8 <= len(d):
+        sz, typ = struct.unpack_from(">I4s", d, off)
+        if sz == 1: sz = struct.unpack_from(">Q", d, off + 8)[0]
+        elif sz == 0: sz = len(d) - off
+        assert sz >= 8 and off + sz <= len(d), f"bad atom in {path}"
+        out.append(typ.decode("latin1"))
+        off += sz
+    return out
+fs, me = atom_order(sys.argv[1]), atom_order(sys.argv[2])
+assert fs.index("moov") < fs.index("mdat"), f"faststart.mp4 moov not before mdat: {fs}"
+assert me.index("moov") > me.index("mdat"), f"moov_end.mp4 moov not after mdat: {me}"
+PY
 
 FW_REF=(-framework AVFoundation -framework CoreMedia -framework CoreVideo -framework VideoToolbox -framework Foundation)
 OBJC=(-arch "$ARCH" -fobjc-arc -O2 -Wall -Wextra -Werror -Wno-deprecated-declarations)
@@ -60,7 +78,7 @@ if "vdec_channel_ops" not in s:
                    "#ifdef DH_ONSCREEN\n\t&dh_window_ops,\n#endif\n#ifdef DH_KIND_VDEC\n\t&vdec_channel_ops,\n#endif")
     s2 = s2.replace("#ifdef DH_TEST_KIND\nextern const dh_channel_ops dh_test_kind",
                     "#ifdef DH_KIND_VDEC\nextern const dh_channel_ops vdec_channel_ops;\n#endif\n#ifdef DH_TEST_KIND\nextern const dh_channel_ops dh_test_kind")
-    assert "vdec_channel_ops" in s2 and "extern const dh_channel_ops vdec_channel_ops;" in s2, "dh_channel.c patch failed"
+    assert "&vdec_channel_ops," in s2 and "extern const dh_channel_ops vdec_channel_ops;" in s2, "dh_channel.c patch failed"
     s = s2
 open(ch_p, "w").write(s)
 v = open(vc_p).read()
@@ -121,8 +139,13 @@ clang -arch "$ARCH" -O2 -Wall -Wextra -Werror -Wno-unused-parameter -Wno-depreca
 	-framework CoreGraphics -framework AudioToolbox -o "$T/darling_vplay"
 for b in dh-provider dh-run darling_vplay; do codesign -s - -f "$T/$b"; done
 
-otool -L "$T/darling_vplay" | grep -E 'VideoToolbox\.framework|AVFoundation\.framework' && fail "linked Apple VT/AVF" || true
-otool -L "$T/darling_vplay" | grep -iE 'libavformat|libavcodec|libavutil|libswscale' && fail "linked FFmpeg" || true
+libs="$(otool -L "$T/darling_vplay")"
+printf '%s\n' "$libs" | grep -E 'VideoToolbox\.framework|AVFoundation\.framework' && fail "linked Apple VT/AVF" || true
+printf '%s\n' "$libs" | grep -iE 'libavformat|libavcodec|libavutil|libswscale' && fail "linked FFmpeg" || true
+syms="$(nm -gU "$T/darling_vplay")"
+printf '%s\n' "$syms" | grep -q '_AVPEMediaOpen$' || fail "missing local AVPEMediaOpen"
+printf '%s\n' "$syms" | grep -q '_AVPEEngineCreate$' || fail "missing local AVPEEngineCreate"
+printf '%s\n' "$syms" | grep -q '_VTDecompressionSessionCreate$' || fail "missing local VTDecompressionSessionCreate"
 
 for c in faststart.mp4 moov_end.mp4 bframes.mov; do
 	run perl -e 'alarm 120; exec @ARGV' "$T/dh-run" --provider "$T/dh-provider" -- \
