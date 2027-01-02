@@ -133,11 +133,13 @@ static void common(void)
 	rc = TH(th_planes)(pl);
 	line("planes", rc, pl->n << 24 ^ pl->off[0] ^ pl->off[1] * 3 ^ pl->off[2] * 5, (unsigned)(pl->row[0] + pl->row[1] * 7 + pl->row[2] * 13));
 	/* an array of structs: the limit of 16 and a count that would wrap */
-	struct th_pt pt[17];
-	for (int i = 0; i < 17; i++) { pt[i].x = i; pt[i].y = -i; pt[i].w = 0x1000 * i; pt[i].h = 7; }
+	static struct th_pt pt[2048]; /* 2048: as many as the bridge carries */
+	for (int i = 0; i < 2048; i++) { pt[i].x = i; pt[i].y = -i; pt[i].w = 0x1000 * i; pt[i].h = 7; }
 	out = 0xdeadbeef;
 	rc = TH(th_rects)(pt, 16, &out);
 	line("rects 16", rc, out, 0);
+	rc = TH(th_rects)(pt, 2048, &out);
+	line("rects 2048", rc, out, 0);
 	/* eight arguments, each with its own weight (r3 to r10 for ppc, stack words for i386): a lost or misplaced one changes both */
 	rc = TH(th_mix)(1, 22, 333, 4444, 55555, 666666, 7777777, (int *)&out);
 	line("mix", rc, out, 0);
@@ -166,10 +168,10 @@ static void hg_bridge_cases(void)
 	unsigned out = 0xdeadbeef;
 	int sum = 0x1234, rc;
 	static const unsigned char ok[16] = { 1 };
-	static struct th_pt pt[17]; /* static: a freestanding guest has no memset for an initializer */
+	static struct th_pt pt[2049]; /* static: a freestanding guest has no memset for an initializer */
 
-	rc = TH(th_rects)(pt, 17, &out); /* the marshaller takes 16 structs at most: the provider does not run */
-	line("rects 17", rc, out, 0);
+	rc = TH(th_rects)(pt, 2049, &out); /* one more than the marshaller takes: the provider does not run */
+	line("rects 2049", rc, out, 0);
 
 	rc = TH(th_sum)(FAR_UNMAPPED, 16, &out);
 	line("fault: unmapped buffer", rc, out, 0);

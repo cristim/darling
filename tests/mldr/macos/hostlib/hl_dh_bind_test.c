@@ -17,7 +17,7 @@ extern const struct emu_hl_library emu_hl_lib_libdarlinghost;
 #define LIB (&emu_hl_lib_libdarlinghost)
 
 /* The header's limit and the copy buffer's must agree, or a header change would go unseen. */
-_Static_assert(HL_COPY_MAX / sizeof(dh_rect) == DH_MAX_RECTS, "the copy buffer holds exactly DH_MAX_RECTS rects");
+_Static_assert(HL_COPY_MAX / sizeof(dh_rect) == DH_MAX_RECTS, "a small buffer holds exactly DH_MAX_RECTS rects");
 
 static int checks, bad;
 #define CHECK(c) do { checks++; if (!(c)) { bad++; printf("FAIL line %d: %s\n", __LINE__, #c); } } while (0)
@@ -211,7 +211,7 @@ static int32_t call(int abi, const char *name, void *fn, const uint32_t *a)
 
 #define PD 0x2000u
 #define PIX 0x3000u
-#define RC 0x4800u
+#define RC 0x10000u /* 2048 * 16 = 0x8000 bytes: clear of WD/UT and ESP (0x8000) */
 #define WD 0x5000u
 #define UT 0x5100u
 
@@ -221,7 +221,7 @@ static void present(int abi)
 	for (unsigned i = 0; i < 5; i++) put(abi, PD + 4 * i, 100 + i);
 	m[PIX] = 0x5a;
 	uint32_t want_sum = 0;
-	for (uint32_t i = 0; i < 17; i++) {
+	for (uint32_t i = 0; i < 2048; i++) {
 		put(abi, RC + 16 * i, i + 1); put(abi, RC + 16 * i + 4, 2 * i + 1); put(abi, RC + 16 * i + 8, 3 * i + 1); put(abi, RC + 16 * i + 12, 0x7fff0000u + i);
 	}
 	for (uint32_t n = 0; n <= 16; n += (n < 2 ? 1 : 14)) { /* 0, 1, 16 */
@@ -233,7 +233,15 @@ static void present(int abi)
 	}
 	CHECK(seen.v[0] == 1 && seen.v[1] == 2 && seen.v[2] == 64 && seen.pixels == m + PIX && seen.first == 0x5a);
 	CHECK(seen.pdv[0] == 100 && seen.pdv[1] == 101 && seen.pdv[2] == 102 && seen.pdv[3] == 103 && seen.pdv[4] == 104);
-	a[5] = RC; a[6] = 17; seen.calls = 0;
+	static const uint32_t big_counts[] = { 17, 2048 };
+	for (unsigned k = 0; k < 2; k++) { /* more than DH_MAX_RECTS reaches the provider, which has its own limit */
+		const uint32_t n = big_counts[k];
+		want_sum = 0;
+		for (uint32_t i = 0; i < n; i++) want_sum = want_sum * 31 + (i + 1) + 3 * (2 * i + 1) + 5 * (3 * i + 1) + 7 * (0x7fff0000u + i);
+		a[5] = RC; a[6] = n; seen.calls = 0; seen.rects = (void *)1;
+		CHECK(call(abi, "dh_present", (void *)dh_present, a) == 0 && seen.calls == 1 && seen.v[3] == n && seen.sum == want_sum && seen.rects != m + RC);
+	}
+	a[6] = 2049; seen.calls = 0;
 	CHECK(call(abi, "dh_present", (void *)dh_present, a) == HL_E_LIMIT && seen.calls == 0);
 	a[6] = 0xffffffffu;
 	CHECK(call(abi, "dh_present", (void *)dh_present, a) == HL_E_LIMIT && seen.calls == 0);
@@ -317,17 +325,19 @@ static void stack_edge(int abi)
 
 static void menu_and_quit(int abi)
 {
-	const uint32_t MI = 0x6800u, MT = 0x6a00u, MS = 0x6b00u;
+	const uint32_t MI = 0x10000u, MT = 0x6a00u, MS = 0x6b00u; /* 1024 * 32 = 0x8000 bytes: clear of ESP/MT/MS */
 	uint32_t a[8] = { 7, MI, 0, MT, 4, MS, 0, 0 };
 	memcpy(m + MT, "File", 4);
-	for (uint32_t i = 0; i < 9; i++)
+	for (uint32_t i = 0; i < 1024; i++)
 		for (uint32_t k = 0; k < 8; k++)
 			put(abi, MI + 32 * i + 4 * k, 0x01020300u + (i << 12) + (k << 4) + i);
 	/* count 0 with a non-NULL pointer coerces items to NULL (matching dh_client_window.c) */
 	put(abi, MS, 0); seen.calls = 0; seen.items = (void *)1;
 	CHECK(call(abi, "dh_menu_set", (void *)dh_menu_set, a) == 0 && seen.calls == 1 && seen.items == NULL && seen.v[1] == 0 && get(abi, MS) == 42);
-	/* count 1 and count 8 (HL_COPY_MAX / 32): all 8 fields match across all 3 ABIs including ppc32 swap */
-	for (uint32_t n = 1; n <= 8; n += 7) {
+	/* count 1, 8 (HL_COPY_MAX / 32), 9, and 1024 (HL_ARRAY_MAX / 32): all 8 fields match across all 3 ABIs including ppc32 swap */
+	static const uint32_t ok_counts[] = { 1, 8, 9, 1024 };
+	for (unsigned idx = 0; idx < 4; idx++) {
+		const uint32_t n = ok_counts[idx];
 		uint32_t want_sum = 0;
 		for (uint32_t i = 0; i < n; i++)
 			for (uint32_t k = 0; k < 8; k++)
@@ -337,8 +347,8 @@ static void menu_and_quit(int abi)
 		CHECK(seen.items != m + MI && seen.v[0] == 7 && seen.v[1] == n && seen.sum == want_sum);
 		CHECK(seen.utf8 == m + MT && seen.v[2] == 4 && seen.first == 'F' && get(abi, MS) == 42);
 	}
-	/* count 9 hits the documented 8-item HL_COPY_MAX cap before reaching the provider */
-	a[2] = 9; seen.calls = 0;
+	/* count 1025 hits the 32 KiB HL_ARRAY_MAX cap before reaching the provider */
+	a[2] = 1025; seen.calls = 0;
 	CHECK(call(abi, "dh_menu_set", (void *)dh_menu_set, a) == HL_E_LIMIT && seen.calls == 0);
 	/* NULL items with count > 0 reaches the provider, which answers DH_E_INVAL */
 	a[1] = 0; a[2] = 1; seen.calls = 0;

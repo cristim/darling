@@ -74,6 +74,14 @@ static uint32_t refsum(const int32_t *v, unsigned n)
 	for (unsigned i = 0; i < 4 * n; i++) s = s * 31u + (uint32_t)v[i];
 	return s;
 }
+static int two_arrays_calls;
+static int32_t two_arrays(const int32_t *a, uint32_t n, const int32_t *b, uint32_t k) /* -1: a copy is wrong */
+{
+	two_arrays_calls++;
+	for (uint32_t i = 0; i < 4 * n; i++) if (a[i] != (int32_t)i) return -1;
+	for (uint32_t i = 0; i < 4 * k; i++) if (b[i] != (int32_t)(i ^ 0x55aa55u)) return -1;
+	return 0;
+}
 static void pts(int32_t *v, unsigned n) /* distinct, with negative and large values */
 {
 	for (unsigned i = 0; i < n; i++) {
@@ -227,23 +235,26 @@ int main(int argc, char **argv)
 		&& *U(0x600c) == 0x302 && *U(0x6010) == 1000 && *U(0x6014) == 2001 && *U(0x6018) == 3002);
 	  CHECK(th("th_planes", 1, WIN - 28) == 0 && th("th_planes", 1, WIN - 27) == HL_E_FAULT); }
 
-	/* th_rects: a counted array of structs, IN only, copied (16 elements of 16 bytes fill the copy buffer) */
-	{ int32_t v[4 * 17];
+	/* th_rects: a counted array of structs, IN only, copied (16 elements of 16 bytes fill a small buffer, 2048 the large one) */
+	{ static int32_t v[4 * 2048];
 	  const void *volatile *last = dlsym(prov, "th_last"); /* the provider's last pointer: NULL, a copy, or untouched */
-	  pts(v, 17);
-	  memcpy(m + 0x7000, v, sizeof v);
-	  for (unsigned n = 0; n <= 16; n += (n < 2 ? 1 : 14)) {
+	  static const unsigned ok[] = { 0, 1, 2, 16, 17, 2047, 2048 };
+	  pts(v, 2048);
+	  memcpy(m + 0x10000, v, sizeof v);
+	  memcpy(m + 0x7000, v, 256);
+	  for (unsigned k = 0; k < sizeof ok / sizeof ok[0]; k++) {
+		const unsigned n = ok[k];
 		*U(0x1000) = 0xdead; *last = (void *)1;
-		CHECK(th("th_rects", 3, 0x7000u, n, 0x1000u) == 0 && *U(0x1000) == refsum(v, n));
-		CHECK(n ? (*last != m + 0x7000 && ((uintptr_t)*last & 15) == 0 && (const uint8_t *)*last >= m + WIN) : *last == NULL);
+		CHECK(th("th_rects", 3, 0x10000u, n, 0x1000u) == 0 && *U(0x1000) == refsum(v, n));
+		CHECK(n ? (*last != m + 0x10000 && ((uintptr_t)*last & 15) == 0 && (const uint8_t *)*last >= m + WIN) : *last == NULL);
 	  }
-	  /* over the buffer: refused before the provider runs, nothing written, nothing truncated */
-	  for (uint32_t n = 17; n != 0; n = n == 17 ? 0xffffffffu : 0) {
+	  /* over the large buffer: refused before the provider runs, nothing written, nothing truncated */
+	  for (uint32_t n = 2049; n != 0; n = n == 2049 ? 0xffffffffu : 0) {
 		*U(0x1000) = 0xdead; *last = (void *)1;
 		CHECK(th("th_rects", 3, 0x7000u, n, 0x1000u) == HL_E_LIMIT && *U(0x1000) == 0xdead && *last == (void *)1);
 	  }
 	  /* NULL reaches the provider whatever the count: it says INVAL, not LIMIT */
-	  CHECK(th("th_rects", 3, 0u, 1u, 0x1000u) == -1 && th("th_rects", 3, 0u, 17u, 0x1000u) == -1);
+	  CHECK(th("th_rects", 3, 0u, 1u, 0x1000u) == -1 && th("th_rects", 3, 0u, 2049u, 0x1000u) == -1);
 	  /* count 0 reads no guest memory, whatever the pointer; the provider runs */
 	  *U(0x1000) = 0xdead;
 	  CHECK(th("th_rects", 3, WIN + 0x1000, 0u, 0x1000u) == 0 && *U(0x1000) == 0);
@@ -252,12 +263,23 @@ int main(int argc, char **argv)
 	  /* the array must lie in the window and in mapped memory: at the edge, over it, across a refused page */
 	  memcpy(m + WIN - 256, v, 256);
 	  CHECK(th("th_rects", 3, WIN - 256, 16u, 0x1000u) == 0 && *U(0x1000) == refsum(v, 16));
-	  CHECK(th("th_rects", 3, WIN - 255, 16u, 0x1000u) == HL_E_FAULT && th("th_rects", 3, HOLE_LO - 128, 16u, 0x1000u) == HL_E_FAULT);
+	  memcpy(m + WIN - 32768, v, 32768);
+	  CHECK(th("th_rects", 3, WIN - 32768, 2048u, 0x1000u) == 0 && *U(0x1000) == refsum(v, 2048));
+	  CHECK(th("th_rects", 3, WIN - 255, 16u, 0x1000u) == HL_E_FAULT && th("th_rects", 3, WIN - 32767, 2048u, 0x1000u) == HL_E_FAULT && th("th_rects", 3, HOLE_LO - 128, 16u, 0x1000u) == HL_E_FAULT);
 	  CHECK(th("th_rects", 3, 0xfffffff0u, 16u, 0x1000u) == HL_E_FAULT);
 	  /* n * size is not computed in 32 bits: 0x10000001 * 16 would wrap to 16 */
 	  CHECK(th("th_rects", 3, 0x7000u, 0x10000001u, 0x1000u) == HL_E_LIMIT);
 	  /* an input array is only read: a read-only range is fine */
 	  CHECK(th("th_rects", 3, RO_LO, 16u, 0x1000u) == 0); }
+
+	/* two arrays in one call: one may be large, whichever it is; two large ones are refused and not mixed up */
+	{ const struct hl_bound two = { 4, EMU_HL_ABI_I386, NULL, { 0 },
+		{ { HL_P_RECS, HL_ACC_R, 1, 16 }, { HL_P_INT_U, 0, 0, 0 }, { HL_P_RECS, HL_ACC_R, 3, 16 }, { HL_P_INT_U, 0, 0, 0 } } };
+	  for (uint32_t i = 0; i < 4 * 2048; i++) { *U(0x10000 + 4 * i) = i; *U(0x40000 + 4 * i) = i ^ 0x55aa55u; }
+	  CHECK(hl_call(&two, (void *)two_arrays, (uint64_t[8]){ 0x10000, 2048, 0x40000, 16 }) == 0);
+	  CHECK(hl_call(&two, (void *)two_arrays, (uint64_t[8]){ 0x10000, 16, 0x40000, 2048 }) == 0 && two_arrays_calls == 2);
+	  CHECK(hl_call(&two, (void *)two_arrays, (uint64_t[8]){ 0x10000, 17, 0x40000, 17 }) == HL_E_LIMIT && two_arrays_calls == 2);
+	  CHECK(hl_call(&two, (void *)two_arrays, (uint64_t[8]){ 0x10000, 2049, 0x40000, 17 }) == HL_E_LIMIT && two_arrays_calls == 2); }
 
 	/* a provider thread and a ring: four arguments, a blocking call, a status the provider returns */
 	CHECK(th("th_open", 2, 5u, 0x1000u) == 0);

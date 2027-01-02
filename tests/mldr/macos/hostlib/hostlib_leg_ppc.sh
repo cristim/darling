@@ -4,7 +4,7 @@
 
 # What only a bridge can answer (hostlib_guest.c, hg_bridge_cases): a bad guest pointer is the bridge's TH_E_FAULT (-8) and
 # the provider never runs, so the out value stays as the guest had it; CR0.SO stays set across a call.
-PPC_EXTRAS='rects 17 rc=fffffffc deadbeef 00000000
+PPC_EXTRAS='rects 2049 rc=fffffffc deadbeef 00000000
 fault: unmapped buffer rc=fffffff8 deadbeef 00000000
 fault: window edge rc=fffffff8 deadbeef 00000000
 fault: over-length rc=fffffff8 deadbeef 00000000
@@ -22,8 +22,8 @@ regs: r13 rc=00000000 00000000 00000000
 regs: the others rc=00000000 00000000 00000000
 after the faults rc=00000000 00000003 00000000
 so kept 00000001 rc=00000000 out=0000002a'
-# the guest makes 35 traps and system calls (two of them mmap and mprotect), one write and one exit
-PPC_SYSCALLS=37
+# the guest makes 36 traps and system calls (two of them mmap and mprotect), one write and one exit
+PPC_SYSCALLS=38
 
 # why a host ended: the last line of what it wrote to stderr (a die() says its reason last), at most 300 bytes
 errwhy() { tail -n 1 "$1" | head -c 300; }
@@ -209,7 +209,7 @@ leg_ppc() {
 		DARLING_PPC_CORE=$core bound "$H" $dl "$o/guest" > "$o/out.$core" 2> "$o/err.$core" || st=$?
 		if [ "$st" = 0 ] && cmp -s "$o/out.$core" "$o/want.txt"; then ok "ppc $core: output equals the native golden and the bridge-only cases"
 		else bad "ppc $core: status $st; $(errwhy "$o/err.$core"); diff against the wanted output: $(diff "$o/want.txt" "$o/out.$core" | head -6 | tr '\n' '|')"; fi
-		grep -q "guest_syscalls=$PPC_SYSCALLS\$" "$o/err.$core" && ok "ppc $core: guest_syscalls=$PPC_SYSCALLS (35 traps and calls, a write and the exit)" \
+		grep -q "guest_syscalls=$PPC_SYSCALLS\$" "$o/err.$core" && ok "ppc $core: guest_syscalls=$PPC_SYSCALLS (36 traps and calls, a write and the exit)" \
 			|| bad "ppc $core: guest_syscalls is not $PPC_SYSCALLS: $(grep guest_syscalls "$o/err.$core")"
 	done
 

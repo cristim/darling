@@ -6,7 +6,7 @@
 #define HL_FLAT_H
 #include "hl_host.h"
 
-#define HL_E_LIMIT (-4) /* DH_E_LIMIT: more array elements than the copy buffer holds */
+#define HL_E_LIMIT (-4) /* DH_E_LIMIT: an array over HL_ARRAY_MAX bytes, or a second one over HL_COPY_MAX */
 #define HL_E_TOO_BIG (-5) /* DH_E_TOO_BIG: a string longer than HL_STR_MAX - 1 */
 #define HL_E_FAULT (-8) /* DH_E_FAULT: a guest pointer the bridge refused; the CPU flags are never touched */
 #define HL_MAX_ARGS 8
@@ -14,6 +14,7 @@
 #define HL_X64_REGS 6
 #define HL_COPY_BUFS 4 /* stack copies of ONE and REC values per call, and the bytes of each */
 #define HL_COPY_MAX 256
+#define HL_ARRAY_MAX 32768 /* one counted array per call may be larger than HL_COPY_MAX: on the stack too, in a frame of its own */
 
 enum hl_pkind { HL_P_INT_S, HL_P_INT_U, HL_P_BUF, HL_P_STR, HL_P_ONE, HL_P_REC, HL_P_RECS /* a counted array of REC elements, IN only */ };
 

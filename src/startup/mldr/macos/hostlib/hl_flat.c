@@ -223,7 +223,8 @@ __attribute__((noinline)) static int32_t call8(void *fn, const uintptr_t *v)
 	return ((hl_fn8)fn)(v[0], v[1], v[2], v[3], v[4], v[5], v[6], v[7]);
 }
 
-int32_t hl_call(const struct hl_bound *b, void *fn, const uint64_t *a)
+/* big: HL_ARRAY_MAX bytes for the one array that does not fit in a small buffer, or NULL */
+static int32_t call_copied(const struct hl_bound *b, void *fn, const uint64_t *a, uint8_t *big)
 {
 	uintptr_t v[HL_MAX_ARGS] = { 0 };
 	char str[HL_STR_MAX]; /* the one string argument, copied */
@@ -244,18 +245,23 @@ int32_t hl_call(const struct hl_bound *b, void *fn, const uint64_t *a)
 			h = a[i] ? str : NULL;
 			break;
 		}
-		case HL_P_RECS: { /* n elements, IN only; the limit is the copy buffer, not a number of the header's */
+		case HL_P_RECS: { /* n elements, IN only; the limits are those of the copy buffers, not a number of the header's */
 			const uint32_t n = (uint32_t)a[p->len_arg];
 			if (!a[i]) { v[i] = 0; continue; } /* NULL goes to the provider whatever the count: it answers first */
-			if (n > HL_COPY_MAX / p->size) return HL_E_LIMIT;
+			uint8_t *to = sb[ns];
+			if (n > HL_COPY_MAX / p->size) {
+				if (!big || n > HL_ARRAY_MAX / p->size) return HL_E_LIMIT;
+				to = big;
+				big = NULL;
+			}
 			if (!n) { v[i] = 0; continue; } /* no guest memory is read for nothing */
 			h = hl_g2h(a[i], (uint64_t)n * p->size, HL_ACC_R);
 			if (!h) return HL_E_FAULT;
-			memcpy(sb[ns], h, (size_t)n * p->size);
+			memcpy(to, h, (size_t)n * p->size);
 			if (b->abi == EMU_HL_ABI_PPC32)
-				for (uint32_t e = 0; e < n; e++) swap_param(b, i, sb[ns] + e * p->size);
-			si[ns] = (uint8_t)i; /* read-only: the write-back skips it */
-			v[i] = (uintptr_t)sb[ns++];
+				for (uint32_t e = 0; e < n; e++) swap_param(b, i, to + e * p->size);
+			v[i] = (uintptr_t)to;
+			if (to == sb[ns]) si[ns++] = (uint8_t)i; /* read-only: the write-back skips it */
 			continue;
 		}
 		default:
@@ -284,6 +290,23 @@ int32_t hl_call(const struct hl_bound *b, void *fn, const uint64_t *a)
 		memcpy(g, sb[k], b->p[si[k]].size);
 	}
 	return rc;
+}
+
+/* Out of line, so that only a call with a large array pays for the large frame. */
+__attribute__((noinline)) static int32_t call_big(const struct hl_bound *b, void *fn, const uint64_t *a)
+{
+	_Alignas(16) uint8_t big[HL_ARRAY_MAX];
+	return call_copied(b, fn, a, big);
+}
+
+int32_t hl_call(const struct hl_bound *b, void *fn, const uint64_t *a)
+{
+	for (unsigned i = 0; i < b->nargs; i++) {
+		if (b->p[i].kind != HL_P_RECS || !a[i]) continue;
+		const uint32_t n = (uint32_t)a[b->p[i].len_arg];
+		if (n > HL_COPY_MAX / b->p[i].size && n <= HL_ARRAY_MAX / b->p[i].size) return call_big(b, fn, a);
+	}
+	return call_copied(b, fn, a, NULL);
 }
 
 int32_t hl_i386_call(const struct hl_bound *b, void *fn, uint32_t esp)
