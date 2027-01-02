@@ -11,7 +11,8 @@
 // Wire id blocks, 200 ids per kind: requests at N..N+99, replies at the request id + 100 (Mach convention).
 //   connection (incl. ping, test driver)  1000-1099 / 1100-1199      window  1200-1299 / 1300-1399
 //   audio                                 1400-1499 / 1500-1599      vdec    1600-1699 / 1700-1799
-//   venc (reserved)                       1800-1899 / 1900-1999      2000 and up: reserved, in 200-id blocks, on request
+//   venc (reserved)                       1800-1899 / 1900-1999      gl      2000-2099 / 2100-2199
+//   metal (reserved)                      2200-2299 / 2300-2399      2400 and up: reserved, in 200-id blocks, on request
 //   9400-9999: the channel tests' own kinds (tests/test_kind.h), never in a shipped provider
 #define DH_ID_CONN_FIRST 1000
 #define DH_ID_CONN_LAST 1199
@@ -23,7 +24,11 @@
 #define DH_ID_VDEC_LAST 1799
 #define DH_ID_VENC_FIRST 1800 /* reserved */
 #define DH_ID_VENC_LAST 1999
-#define DH_ID_RESERVED_FIRST 2000
+#define DH_ID_GL_FIRST 2000
+#define DH_ID_GL_LAST 2199
+#define DH_ID_METAL_FIRST 2200 /* reserved */
+#define DH_ID_METAL_LAST 2399
+#define DH_ID_RESERVED_FIRST 2400
 #define DH_MSG_CONNECT 1000        /* to the service port; carries the client's send right */
 #define DH_MSG_DISCONNECT 1001     /* to the connection port */
 #define DH_MSG_TEST_DRIVER 1002    /* launcher to provider, once, only with --test */
