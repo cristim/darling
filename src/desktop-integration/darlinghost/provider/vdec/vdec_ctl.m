@@ -423,7 +423,15 @@ static int vdec_stats(char *buf, size_t n)
 }
 
 const dh_channel_ops vdec_channel_ops = {
-	"vdec", DH_ID_VDEC_FIRST, DH_ID_VDEC_LAST, DH_MSG_VDEC_CREATE, DH_MSG_VDEC_DESTROY,
-	vdec_schema, sizeof vdec_schema / sizeof vdec_schema[0],
-	vdec_open, vdec_control, vdec_close, vdec_stats,
+	.name = "vdec",
+	.first_id = DH_ID_VDEC_FIRST,
+	.last_id = DH_ID_VDEC_LAST,
+	.open_id = DH_MSG_VDEC_CREATE,
+	.destroy_id = DH_MSG_VDEC_DESTROY,
+	.schema = vdec_schema,
+	.n_schema = sizeof vdec_schema / sizeof vdec_schema[0],
+	.open = vdec_open,
+	.control = vdec_control,
+	.close = vdec_close,
+	.stats = vdec_stats,
 };
