@@ -17,8 +17,43 @@
  along with Darling.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-#include <Foundation/Foundation.h>
+#ifndef AVFAUDIO_AVAUDIOCOMPRESSEDBUFFER_H
+#define AVFAUDIO_AVAUDIOCOMPRESSEDBUFFER_H
 
-@interface AVAudioCompressedBuffer : NSObject
+#import <Foundation/Foundation.h>
+#import <AVFAudio/AVAudioBuffer.h>
+#import <AVFAudio/AVAudioTypes.h>
+
+NS_ASSUME_NONNULL_BEGIN
+
+// An audio buffer for compressed (non-PCM) formats.
+@interface AVAudioCompressedBuffer : AVAudioBuffer <NSCopying>
+{
+@private
+	AVAudioPacketCount _packetCapacity;
+	AVAudioPacketCount _packetCount;
+	NSInteger _maximumPacketSize;
+	uint32_t _byteCapacity;
+	uint32_t _byteLength;
+	AudioStreamPacketDescription *_packetDescriptions;
+}
+
+- (nullable instancetype)initWithFormat:(AVAudioFormat *)format
+	packetCapacity:(AVAudioPacketCount)packetCapacity
+	maximumPacketSize:(NSInteger)maximumPacketSize;
+- (nullable instancetype)initWithFormat:(AVAudioFormat *)format
+	packetCapacity:(AVAudioPacketCount)packetCapacity;
+
+@property (nonatomic, readonly) AVAudioPacketCount packetCapacity;
+@property (nonatomic) AVAudioPacketCount packetCount;
+@property (nonatomic, readonly) NSInteger maximumPacketSize;
+@property (nonatomic, readonly) void *data;
+@property (nonatomic, readonly) uint32_t byteCapacity;
+@property (nonatomic) uint32_t byteLength;
+@property (nonatomic, readonly, nullable) AudioStreamPacketDescription *packetDescriptions;
 
 @end
+
+NS_ASSUME_NONNULL_END
+
+#endif
