@@ -51,6 +51,8 @@ static const struct { const char *name, *shape; } want[] = {
 	{ "dh_audio_read_offscreen", "i i B>4 i O" }, { "dh_audio_close", "i i" }, { "dh_audio_get_device", "i R>20" }, { "dh_vdec_create", "i R<28 B<4 i O" },
 	{ "dh_vdec_submit", "i i R<44 B<5 i i" }, { "dh_vdec_next", "i i R>116 i" }, { "dh_vdec_copy_frame", "i i i B>5 i R<28" },
 	{ "dh_vdec_release", "i i i" }, { "dh_vdec_flush", "i i i i i" }, { "dh_vdec_destroy", "i i" },
+	{ "dh_gl_create", "i R<40 O" }, { "dh_gl_resize", "i i i i" }, { "dh_gl_submit", "i i B<4 i B>6 i O" },
+	{ "dh_gl_swap", "i i B>4 i O O" }, { "dh_gl_destroy", "i i" },
 	{ "dh_map", "i i i i O O O" }, { "dh_sync", "i i i i i i" }, { "dh_unmap", "i i i" },
 };
 
@@ -173,6 +175,40 @@ int32_t dh_audio_open(uint32_t conn, dh_audio_desc *d, uint32_t *ch)
 	seen.calls++;
 	memcpy(seen.ad, d, sizeof seen.ad);
 	d->latency_us = 555; d->ring_frames = 4096; d->rate_hz = 48000; *ch = 9;
+	return 0;
+}
+int32_t dh_gl_create(uint32_t conn, const dh_gl_desc *d, uint32_t *ctx)
+{
+	seen.calls++; seen.d = d; seen.v[0] = conn;
+	memcpy(seen.dv, d, sizeof seen.dv);
+	if (ctx) *ctx = 77;
+	return 0;
+}
+int32_t dh_gl_resize(uint32_t conn, uint32_t ctx, uint32_t w, uint32_t h)
+{
+	seen.calls++; seen.v[0] = conn; seen.v[1] = ctx; seen.v[2] = w; seen.v[3] = h;
+	return 0;
+}
+int32_t dh_gl_submit(uint32_t conn, uint32_t ctx, const void *cmds, uint32_t cmd_bytes, void *reply, uint32_t reply_bytes, uint32_t *reply_len)
+{
+	seen.calls++; seen.pixels = cmds; seen.dst = reply;
+	seen.v[0] = conn; seen.v[1] = ctx; seen.v[2] = cmd_bytes; seen.v[3] = reply_bytes;
+	if (reply && reply_bytes >= 4) *(uint32_t *)reply = 0x12345678u;
+	if (reply_len) *reply_len = 4;
+	return 0;
+}
+int32_t dh_gl_swap(uint32_t conn, uint32_t ctx, void *pixels, uint32_t buf_bytes, uint32_t *out_w, uint32_t *out_h)
+{
+	seen.calls++; seen.pixels = pixels; seen.v[0] = conn; seen.v[1] = ctx; seen.v[2] = buf_bytes;
+	if (out_w) *out_w = 320;
+	if (out_h) *out_h = 240;
+	if (buf_bytes < 320u * 240u * 4u) return DH_E_TOO_BIG;
+	*(uint8_t *)pixels = 0x5a;
+	return 0;
+}
+int32_t dh_gl_destroy(uint32_t conn, uint32_t ctx)
+{
+	seen.calls++; seen.v[0] = conn; seen.v[1] = ctx;
 	return 0;
 }
 int32_t dh_readback(uint32_t conn, uint32_t w, void *out, uint32_t buf_bytes, uint32_t stride, uint32_t *ow, uint32_t *oh, uint32_t *pc)
@@ -361,6 +397,34 @@ static void menu_and_quit(int abi)
 	CHECK(call(abi, "dh_quit_answer", (void *)dh_quit_answer, qa) == 0 && seen.calls == 1 && seen.v[0] == 7 && seen.v[1] == 0);
 }
 
+static void gl_calls(int abi)
+{
+	const uint32_t GD = 0x6c00u, GC = 0x6c40u, CMD = 0x6c80u, REP = 0x6cc0u, RL = 0x6d00u, OW = 0x6d04u, OH = 0x6d08u, PX = 0x20000u;
+	static const uint32_t want_d[10] = { 256, 256, 1, 32, 24, 8, 0, 5, 65536, 0 };
+	for (unsigned k = 0; k < 10; k++) put(abi, GD + 4 * k, want_d[k]);
+	put(abi, GC, 0); seen.calls = 0;
+	uint32_t ca[8] = { 7, GD, GC, 0, 0, 0, 0, 0 };
+	CHECK(call(abi, "dh_gl_create", (void *)dh_gl_create, ca) == 0 && seen.calls == 1 && seen.d != m + GD && get(abi, GC) == 77);
+	CHECK(memcmp(seen.dv, want_d, sizeof want_d) == 0);
+	uint32_t ra[8] = { 7, 77, 320, 240, 0, 0, 0, 0 };
+	seen.calls = 0;
+	CHECK(call(abi, "dh_gl_resize", (void *)dh_gl_resize, ra) == 0 && seen.calls == 1 && seen.v[2] == 320 && seen.v[3] == 240);
+	memcpy(m + CMD, "glcb", 4); put(abi, RL, 0);
+	uint32_t sa[8] = { 7, 77, CMD, 16, REP, 16, RL, 0 };
+	seen.calls = 0;
+	CHECK(call(abi, "dh_gl_submit", (void *)dh_gl_submit, sa) == 0 && seen.calls == 1 && seen.pixels == m + CMD && seen.dst == m + REP && get(abi, RL) == 4);
+	/* undersized swap returns DH_E_TOO_BIG and still writes *out_w and *out_h */
+	put(abi, OW, 0); put(abi, OH, 0);
+	uint32_t sw[8] = { 7, 77, PX, 16, OW, OH, 0, 0 };
+	seen.calls = 0;
+	CHECK(call(abi, "dh_gl_swap", (void *)dh_gl_swap, sw) == DH_E_TOO_BIG && seen.calls == 1 && get(abi, OW) == 320 && get(abi, OH) == 240);
+	sw[3] = 320u * 240u * 4u; m[PX] = 0; seen.calls = 0;
+	CHECK(call(abi, "dh_gl_swap", (void *)dh_gl_swap, sw) == 0 && seen.calls == 1 && m[PX] == 0x5a);
+	uint32_t da[8] = { 7, 77, 0, 0, 0, 0, 0, 0 };
+	seen.calls = 0;
+	CHECK(call(abi, "dh_gl_destroy", (void *)dh_gl_destroy, da) == 0 && seen.calls == 1 && seen.v[1] == 77);
+}
+
 int main(void)
 {
 	setvbuf(stdout, NULL, _IONBF, 0); /* a check that failed is seen even if the test crashes after it */
@@ -371,7 +435,7 @@ int main(void)
 		&& !hl_register_engine(EMU_HL_ABI_PPC32, &hl_abi_ppc32));
 	binds();
 	for (int abi = 0; abi < 3; abi++) {
-		present(abi); window_set(abi); menu_and_quit(abi); vdec_next(abi); copy_frame(abi); audio_open(abi); readback(abi); stack_edge(abi);
+		present(abi); window_set(abi); menu_and_quit(abi); vdec_next(abi); copy_frame(abi); audio_open(abi); readback(abi); gl_calls(abi); stack_edge(abi);
 	}
 	printf("hl_dh_bind_test: %d checks, %d failed\n", checks, bad);
 	return bad != 0;
