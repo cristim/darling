@@ -79,6 +79,7 @@
 #define SYS_pwrite 154
 #define SYS_ftruncate 201
 #define SYS_issetugid 327
+#define SYS_thread_selfusage 482
 #define SYS_openat 463
 #define TRAP_swtch_pri (-59) /* sched_yield Mach trap; other Mach traps dispatch through ppc_mach_trap() */
 #define SYS_getdirentries64 344
@@ -359,6 +360,10 @@ static enum emu_ppc_next on_syscall(struct emu_ppc_cpu *cpu, uint32_t inst)
 	}
 	case SYS_issetugid:
 		return succeed(cpu, (uint32_t)issetugid());
+	case SYS_thread_selfusage:
+		/* Synthetic zero usage avoids leaking host CPU/energy counters. */
+		cpu->gpr[4] = 0;
+		return succeed(cpu, 0);
 	case SYS_getdirentries64: { /* fd, buf, nbytes, 64-bit BE off_t *basep */
 		if ((fd = host_fd(a0, 0)) < 0 || shares_stdio(a0)) return fail(cpu, EBADF);
 		if (a2 == 0) return fail(cpu, EINVAL);

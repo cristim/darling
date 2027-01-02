@@ -243,6 +243,10 @@ static void row_checks(void) {
 	r = sys6(SYS_bsdthread_create, (u64)nothing, 0, b + STACK, 0x10, 0x01000000, 0, &err);
 	CHECK(err && r == 14, 53); /* the port slot is not writable */
 	SYS(SYS_bsdthread_ctl, 0x100, 0, 0);
+	r = sys6(SYS_bsdthread_ctl, 0x1000, 1, 0, 0, 0, 0, &err);
+	CHECK(!err && r == 0, 55);
+	r = sys6(SYS_bsdthread_ctl, 0x1000, 1, 1, 0, 0, 0, &err);
+	CHECK(err && r == 22, 56);
 	/* and the slot of that failed create is free again */
 	for (int i = 0; i < 70; i++) {
 		sys6(SYS_bsdthread_create, (u64)nothing, 0, b + STACK, 0x10, 0x01000000, 0, &err);

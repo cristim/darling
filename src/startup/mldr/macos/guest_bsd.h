@@ -106,6 +106,7 @@ static inline const struct guest_bsd_ctl *guest_bsd_ctls(unsigned *n)
 		{ "hw.cpusubtype", 0, 0, GB_U32, 0, 3 },
 		{ "hw.cpu64bit_capable", 0, 0, GB_U32, 0, 1 },
 		{ "hw.pagesize", 6, 7, GB_U64, 0, GUEST_BSD_PAGE },
+		{ "hw.vectorunit", 6, 13, GB_U32, 0, 0 },
 		{ "hw.cachelinesize", 6, 16, GB_U64, 0, 64 },
 		{ "hw.ncpu", 6, 3, GB_HOST32, "hw.ncpu", 0 },
 		{ "hw.availcpu", 6, 25, GB_HOST32, "hw.activecpu", 0 },

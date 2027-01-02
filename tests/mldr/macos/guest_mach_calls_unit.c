@@ -390,6 +390,12 @@ static void kernel_rows(struct gmc *g)
 	struct mach_port_limits lim = { 0 };
 	n = MACH_PORT_LIMITS_INFO_COUNT;
 	CHECK(mach_port_get_attributes(task, p, MACH_PORT_LIMITS_INFO, (mach_port_info_t)&lim, &n) == KERN_SUCCESS && lim.mpl_qlimit == 11);
+	CHECK(mig(g, buf, task, 3402 /* task_threads */, NULL, 0) == MACH_MSG_SUCCESS);
+	CHECK((get(g, buf, 4) & MACH_MSGH_BITS_COMPLEX) && get(g, buf + 20, 4) == 3502 && get(g, buf + 24, 4) == 1);
+	const uint32_t ds = g->abi == GM_ABI_X86_64 ? 16 : 12;
+	CHECK(get(g, buf + 28 + 11, 1) == MACH_MSG_OOL_PORTS_DESCRIPTOR);
+	CHECK(get(g, buf + 28 + (g->abi == GM_ABI_X86_64 ? 12 : 4), 4) == 0);
+	CHECK(get(g, buf + 28 + ds + 8, 4) == 0);
 }
 
 /* an id the module does not know ends the guest */
@@ -399,7 +405,7 @@ static void unknown_rows(struct gmc *g)
 	const pid_t child = fork();
 	if (child == 0) {
 		struct gmc *mine = guest_mach_new(&gs, g->abi);
-		mig(mine, buf, mach_task_self(), 3402 /* task_threads */, NULL, 0);
+		mig(mine, buf, mach_task_self(), 3499 /* unserved */, NULL, 0);
 		_exit(0);
 	}
 	int status = 0;

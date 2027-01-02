@@ -24,6 +24,7 @@ struct rep {
 	uint32_t len;
 	mach_port_name_t port; /* to travel as a descriptor, MOVE_SEND */
 	bool has_port;
+	bool empty_ool_ports; /* task_threads: reply with count=0 OOL ports descriptor */
 };
 
 static uint64_t field(struct gmc *g, struct req *q, unsigned bytes)
@@ -107,6 +108,9 @@ static kern_return_t serve(struct gmc *g, enum gmc_kind to, uint32_t id, struct 
 		return kr;
 	}
 	if (to == GMC_TASK) switch (id) {
+	case 3402: /* task_threads: empty OOL ports list so objc4 proceeds */
+		r->empty_ool_ports = true;
+		return KERN_SUCCESS;
 	case 3418: { /* semaphore_create: policy, value */
 		const int policy = (int)field(g, q, 4);
 		semaphore_t s = MACH_PORT_NULL;
@@ -191,7 +195,8 @@ kern_return_t gmc_kernel_call(struct gmc *g, enum gmc_kind to, const uint8_t *ms
 	uint8_t out[600] = { 0 };
 	uint32_t n = HDR;
 	const bool port = !rc && body.has_port;
-	gmc_store(g, out, MACH_MSGH_BITS(0, MACH_MSG_TYPE_MOVE_SEND_ONCE) | (port ? MACH_MSGH_BITS_COMPLEX : 0), 4);
+	const bool ool0 = !rc && body.empty_ool_ports;
+	gmc_store(g, out, MACH_MSGH_BITS(0, MACH_MSG_TYPE_MOVE_SEND_ONCE) | ((port || ool0) ? MACH_MSGH_BITS_COMPLEX : 0), 4);
 	gmc_store(g, out + 12, local, 4);
 	gmc_store(g, out + 20, id + 100, 4);
 	if (port) {
@@ -199,6 +204,23 @@ kern_return_t gmc_kernel_call(struct gmc *g, enum gmc_kind to, const uint8_t *ms
 		gmc_store(g, out + n + 4, body.port, 4);
 		out[n + 4 + 10] = MACH_MSG_TYPE_MOVE_SEND;
 		n += 16;
+	} else if (ool0) {
+		gmc_store(g, out + n, 1, 4);
+		n += 4;
+		if (g->abi == GM_ABI_X86_64) {
+			out[n + 9] = MACH_MSG_VIRTUAL_COPY;
+			out[n + 10] = MACH_MSG_TYPE_PORT_SEND;
+			out[n + 11] = MACH_MSG_OOL_PORTS_DESCRIPTOR;
+			n += 16;
+		} else {
+			out[n + 9] = MACH_MSG_VIRTUAL_COPY;
+			out[n + 10] = MACH_MSG_TYPE_PORT_SEND;
+			out[n + 11] = MACH_MSG_OOL_PORTS_DESCRIPTOR;
+			n += 12;
+		}
+		out[n + 4] = g->abi == GM_ABI_PPC ? 0 : 1; /* NDR int_rep */
+		gmc_store(g, out + n + 8, 0, 4); /* act_listCnt = 0 */
+		n += 12;
 	} else {
 		out[n + 4] = g->abi == GM_ABI_PPC ? 0 : 1; /* NDR int_rep: big or little endian */
 		gmc_store(g, out + n + 8, (uint32_t)rc, 4);
