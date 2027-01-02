@@ -10,12 +10,18 @@
 #ifdef DH_TEST_KIND
 extern const dh_channel_ops dh_test_kind, dh_test_kind2, dh_region_kind;
 #endif
+#ifdef DH_KIND_GL
+extern const dh_channel_ops gl_channel_ops;
+#endif
 static const dh_channel_ops *const kinds[] = {
 #ifdef DH_TEST_KIND
 	&dh_test_kind, &dh_test_kind2, &dh_region_kind,
 #endif
 #ifdef DH_ONSCREEN
 	&dh_window_ops,
+#endif
+#ifdef DH_KIND_GL
+	&gl_channel_ops,
 #endif
 	NULL
 };
