@@ -106,9 +106,10 @@ void iigs_alert_begin(struct iigs_session *session)
 static void show(struct iigs_session *session, const struct iigs_end_text *text)
 {
 	const char *x11 = getenv("DISPLAY"), *wayland = getenv("WAYLAND_DISPLAY");
+	const char *host = getenv("DH_PROVIDER_PIDVERSION");
 	EventRecord event;
 	int status;
-	if ((!x11 || !*x11) && (!wayland || !*wayland))
+	if (!session->screen && (!x11 || !*x11) && (!wayland || !*wayland) && (!host || !*host))
 		return;
 	/* The program is over, and with it the question whether to end it. */
 	take_away();
