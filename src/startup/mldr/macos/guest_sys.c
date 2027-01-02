@@ -12,6 +12,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/event.h>
 #include <sys/filio.h>
 #include <sys/ioctl.h>
 #include <sys/mman.h>
@@ -363,6 +364,13 @@ int guest_sys_pipe(struct guest_sys *gs, uint64_t *r0, uint64_t *r1)
 	const int r = pipe_locked(gs, r0, r1);
 	fd_unlock();
 	return r;
+}
+
+int guest_sys_kqueue(struct guest_sys *gs, uint64_t *ret)
+{
+	int fd = kqueue();
+	if (fd < 0) return errno;
+	return guest_sys_own_fd(gs, fd, ret);
 }
 
 int guest_sys_kill(const struct guest_sys *gs, int32_t pid, int32_t sig, uint64_t posix, const char *pc_name, uint64_t pc)

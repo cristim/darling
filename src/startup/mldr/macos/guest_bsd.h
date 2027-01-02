@@ -352,6 +352,9 @@ static inline bool guest_bsd_call(struct guest_bsd *b, uint64_t nr, const uint64
 	case 333: /* pthread_canceled: nothing is pending */
 		*err = EINVAL;
 		break;
+	case 286: /* gettid (pthread_getugid_np): no per-thread identity override */
+		*err = ESRCH;
+		break;
 	case 75: /* madvise: advice only; no host page is shared with another guest range */
 		if ((a[0] & (GUEST_BSD_PAGE - 1)) || a[2] > 11)
 			*err = EINVAL;

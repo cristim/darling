@@ -68,6 +68,7 @@ int guest_sys_close(struct guest_sys *gs, uint64_t fd_arg);
 int guest_sys_dup(struct guest_sys *gs, uint64_t fd_arg, uint64_t *ret);
 int guest_sys_dup2(struct guest_sys *gs, uint64_t old_arg, uint64_t new_arg, uint64_t *ret);
 int guest_sys_pipe(struct guest_sys *gs, uint64_t *r0, uint64_t *r1);
+int guest_sys_kqueue(struct guest_sys *gs, uint64_t *ret);
 int guest_sys_kill(const struct guest_sys *gs, int32_t pid, int32_t sig, uint64_t posix, const char *pc_name, uint64_t pc);
 int guest_sys_fcntl_check(struct guest_sys *gs, uint64_t fd_arg, int cmd, uint64_t arg, const char *pc_name, uint64_t pc, int *out_fd, uint64_t *out_ret);
 int guest_sys_ioctl_check(const struct guest_sys *gs, uint64_t fd_arg, uint32_t cmd, const char *pc_name, uint64_t pc, int *out_fd);

@@ -133,6 +133,15 @@ static void port_rows(struct gmc *g)
 	CHECK(mach_port_type(task, r50, &type) == KERN_SUCCESS && type == (MACH_PORT_TYPE_RECEIVE | MACH_PORT_TYPE_SEND));
 	CHECK((g->abi == GM_ABI_X86_64 ? T(g, 25, task, r50, (uint64_t)-1, 0) : T(g, 25, task, r50, (uint64_t)-1, 0, 0)) == KERN_SUCCESS);
 	CHECK(gmc_kind_of(g, r50) == GMC_NONE && mach_port_type(task, r50, &type) == KERN_INVALID_NAME);
+	/* guest_mach_owns_port: true only for guest GMC_PORT names */
+	CHECK(guest_mach_owns_port(g, p));
+	CHECK(!guest_mach_owns_port(g, mine));
+	CHECK(!guest_mach_owns_port(g, task));
+	CHECK(!guest_mach_owns_port(g, (mach_port_name_t)T(g, 29)));
+	CHECK(!guest_mach_owns_port(g, (mach_port_name_t)T(g, 27)));
+	CHECK(!guest_mach_owns_port(g, MACH_PORT_NULL));
+	CHECK(!guest_mach_owns_port(g, MACH_PORT_DEAD));
+	CHECK(!guest_mach_owns_port(NULL, p));
 	mach_port_mod_refs(task, mine, MACH_PORT_RIGHT_RECEIVE, -1);
 }
 

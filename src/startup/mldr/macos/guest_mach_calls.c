@@ -102,6 +102,11 @@ bool gmc_has(struct gmc *g, mach_port_name_t name)
 	return name == MACH_PORT_NULL || name == MACH_PORT_DEAD || gmc_kind_of(g, name) != GMC_NONE;
 }
 
+bool guest_mach_owns_port(struct gmc *g, mach_port_name_t name)
+{
+	return g && gmc_kind_of(g, name) == GMC_PORT;
+}
+
 void gmc_give(struct gmc *g, mach_port_name_t name, enum gmc_kind kind)
 {
 	if (name == MACH_PORT_NULL || name == MACH_PORT_DEAD) return;

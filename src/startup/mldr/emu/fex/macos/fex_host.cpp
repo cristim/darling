@@ -35,7 +35,9 @@
 #include <mach/clock.h>
 #include <mach/mach.h>
 #include <mach/mach_time.h>
+#include <mach/message.h>
 #include <pthread.h>
+#include <sys/event.h>
 #include <sys/filio.h>
 #include <sys/ioctl.h>
 #include <sys/mman.h>
@@ -99,7 +101,8 @@ constexpr uint64_t kSysUnlink = 10, kSysChdir = 12, kSysGetuid = 24, kSysGeteuid
                    kSysDup2 = 90, kSysFcntl = 92, kSysGettimeofday = 116, kSysGetrusage = 117, kSysReadv = 120, kSysWritev = 121,
                    kSysRename = 128, kSysMkdir = 136, kSysRmdir = 137, kSysUtimes = 138, kSysFutimes = 139,
                    kSysPread = 153, kSysPwrite = 154, kSysGetrlimit = 194, kSysFtruncate = 201, kSysIssetugid = 327,
-                   kSysStat = 338, kSysFstat = 339, kSysLstat = 340, kSysGetdirentries64 = 344, kSysOpenat = 463, kSysGetentropy = 500;
+                   kSysStat = 338, kSysFstat = 339, kSysLstat = 340, kSysGetdirentries64 = 344,
+                   kSysKqueue = 362, kSysKevent = 363, kSysKevent64 = 369, kSysKeventQos = 374, kSysOpenat = 463, kSysGetentropy = 500;
 constexpr uint64_t kBsdClass = 2ull << 24;
 constexpr uint64_t kTrapSwtchPri = (1ull << 24) | 59; // the one Mach trap forwarded (sched_yield); x86_64 class 1, i386 -59
 
@@ -396,8 +399,68 @@ int put_stat(uint64_t g, const struct stat& st) {
   return write_guest_mem(g, b, sizeof b) ? 0 : EFAULT;
 }
 
+struct guest_kevent_qos_s {
+  uint64_t ident;
+  int16_t filter;
+  uint16_t flags;
+  int32_t qos;
+  uint64_t udata;
+  uint32_t fflags;
+  uint32_t xflags;
+  int64_t data;
+  uint64_t ext[4];
+};
+static_assert(sizeof(guest_kevent_qos_s) == 72 &&
+              offsetof(guest_kevent_qos_s, ident) == 0 && offsetof(guest_kevent_qos_s, filter) == 8 &&
+              offsetof(guest_kevent_qos_s, flags) == 10 && offsetof(guest_kevent_qos_s, qos) == 12 &&
+              offsetof(guest_kevent_qos_s, udata) == 16 && offsetof(guest_kevent_qos_s, fflags) == 24 &&
+              offsetof(guest_kevent_qos_s, xflags) == 28 && offsetof(guest_kevent_qos_s, data) == 32 &&
+              offsetof(guest_kevent_qos_s, ext) == 40,
+              "host kevent_qos_s layout mismatch");
+extern "C" int kevent_qos(int fd, const struct guest_kevent_qos_s* changelist, int nchanges,
+                          struct guest_kevent_qos_s* eventlist, int nevents,
+                          void* data_out, size_t* data_available, unsigned int flags);
+
+static_assert(sizeof(struct kevent) == 32 && sizeof(struct kevent64_s) == 48 && sizeof(struct timespec) == 16,
+              "host kevent/timespec layout mismatch");
+
+constexpr unsigned int kKeventFlagsOk = KEVENT_FLAG_IMMEDIATE | KEVENT_FLAG_ERROR_EVENTS;
+
+struct gmc* g_mach = nullptr;
+
+int kevent_filter_ok(int16_t filter, uint64_t ident, uint32_t fflags, uint32_t xflags,
+                     uint64_t ext0, uint64_t ext1, uint64_t ext2, uint64_t ext3, uint64_t pc) {
+  switch (filter) {
+  case EVFILT_READ:
+  case EVFILT_EXCEPT:
+    return host_fd(fdarg(ident), 1) >= 0 ? 0 : EBADF;
+  case EVFILT_WRITE:
+    return host_fd(fdarg(ident), 6) >= 0 ? 0 : EBADF;
+  case EVFILT_VNODE:
+    return host_fd(fdarg(ident), 0) >= 0 && !guest_sys_shares_stdio(&g_sys, fdarg(ident)) ? 0 : EBADF;
+  case EVFILT_PROC:
+    return static_cast<pid_t>(ident) == getpid() ? 0 : EPERM;
+  case EVFILT_TIMER:
+    if (fflags & NOTE_MACHTIME)
+      die("unsupported EVFILT_TIMER NOTE_MACHTIME at rip 0x%llx", (unsigned long long)pc);
+    return 0;
+  case EVFILT_SIGNAL:
+  case EVFILT_USER:
+    return 0;
+  case EVFILT_MACHPORT:
+    if (!guest_mach_owns_port(__atomic_load_n(&g_mach, __ATOMIC_ACQUIRE), static_cast<mach_port_name_t>(ident)))
+      return EINVAL;
+    if (fflags || xflags || ext0 || ext1 || ext2 || ext3)
+      die("unsupported EVFILT_MACHPORT fflags=0x%x xflags=0x%x ext0=0x%llx at rip 0x%llx",
+          fflags, xflags, (unsigned long long)ext0, (unsigned long long)pc);
+    return 0;
+  default:
+    die("unsupported guest kevent filter %d at rip 0x%llx", static_cast<int>(filter), (unsigned long long)pc);
+  }
+}
+
 // One Darwin BSD call, arguments already in x86_64 register order; `pc` is for the unsupported-call message.
-SysResult bsd_call(uint64_t nr, const uint64_t* a, uint64_t pc) {
+SysResult bsd_call(uint64_t nr, const uint64_t* a, uint64_t pc, uint64_t rsp = 0) {
   const uint64_t a0 = a[0], a1 = a[1], a2 = a[2], a3 = a[3], a4 = a[4], a5 = a[5];
   uint64_t ret = 0, ret2 = 0;
   int err = 0;
@@ -548,6 +611,176 @@ SysResult bsd_call(uint64_t nr, const uint64_t* a, uint64_t pc) {
   case kSysPipe:
     err = guest_sys_pipe(&g_sys, &ret, &ret2);
     break;
+  case kSysKqueue:
+    err = guest_sys_kqueue(&g_sys, &ret);
+    break;
+  case kSysKevent:
+  case kSysKevent64: {
+    const bool is64 = nr == kSysKevent64;
+    if (g_is32) die("unsupported 32-bit kevent syscall %llu at eip 0x%llx", (unsigned long long)nr, (unsigned long long)pc);
+    if ((fd = host_fd(fdarg(a0), 0)) < 0) {
+      err = EBADF;
+      break;
+    }
+    const int nchanges = static_cast<int>(a2), nevents = static_cast<int>(a4);
+    if (nchanges < 0 || nevents < 0 || nchanges > 4096 || nevents > 4096) {
+      err = EINVAL;
+      break;
+    }
+    std::vector<struct kevent> ch32, ev32;
+    std::vector<struct kevent64_s> ch64, ev64;
+    if (nchanges > 0) {
+      const size_t bytes = static_cast<size_t>(nchanges) * (is64 ? sizeof(struct kevent64_s) : sizeof(struct kevent));
+      if (!a1 || !in_window(a1, bytes) || !guest_ok(a1, bytes, GMEM_PROT_READ)) {
+        err = EFAULT;
+        break;
+      }
+      if (is64) {
+        ch64.resize(static_cast<size_t>(nchanges));
+        if (!read_guest_mem(a1, ch64.data(), bytes)) { err = EFAULT; break; }
+        for (const auto& k : ch64)
+          if ((err = kevent_filter_ok(k.filter, k.ident, k.fflags, 0, k.ext[0], k.ext[1], 0, 0, pc))) break;
+      } else {
+        ch32.resize(static_cast<size_t>(nchanges));
+        if (!read_guest_mem(a1, ch32.data(), bytes)) { err = EFAULT; break; }
+        for (const auto& k : ch32)
+          if ((err = kevent_filter_ok(k.filter, k.ident, k.fflags, 0, 0, 0, 0, 0, pc))) break;
+      }
+      if (err) break;
+    }
+    const size_t ev_bytes = static_cast<size_t>(nevents) * (is64 ? sizeof(struct kevent64_s) : sizeof(struct kevent));
+    if (nevents > 0) {
+      if (!a3 || !in_window(a3, ev_bytes) || !guest_ok(a3, ev_bytes, GMEM_PROT_WRITE)) {
+        err = EFAULT;
+        break;
+      }
+      if (is64) ev64.resize(static_cast<size_t>(nevents));
+      else ev32.resize(static_cast<size_t>(nevents));
+    }
+    uint64_t timeout_g = a5;
+    if (is64) {
+      if (rsp > UINT64_MAX - 8 || !in_window(rsp + 8, 8) || !guest_ok(rsp + 8, 8, GMEM_PROT_READ) ||
+          !read_guest_mem(rsp + 8, &timeout_g, 8)) {
+        err = EFAULT;
+        break;
+      }
+    }
+    struct timespec ts {};
+    const struct timespec* tsp = nullptr;
+    if (timeout_g) {
+      if (!in_window(timeout_g, sizeof ts) || !guest_ok(timeout_g, sizeof ts, GMEM_PROT_READ) ||
+          !read_guest_mem(timeout_g, &ts, sizeof ts)) {
+        err = EFAULT;
+        break;
+      }
+      tsp = &ts;
+    }
+    if (is64 && (static_cast<unsigned int>(a5) & ~kKeventFlagsOk))
+      die("unsupported kevent64 flags 0x%x at rip 0x%llx", static_cast<unsigned int>(a5), (unsigned long long)pc);
+    // No guest pages are pinned across the blocking host kevent call.
+    const int res = is64
+        ? kevent64(fd, nchanges ? ch64.data() : nullptr, nchanges, nevents ? ev64.data() : nullptr, nevents,
+                   static_cast<unsigned int>(a5), tsp)
+        : kevent(fd, nchanges ? ch32.data() : nullptr, nchanges, nevents ? ev32.data() : nullptr, nevents, tsp);
+    if (res < 0) {
+      err = errno;
+    } else if (res > 0) {
+      const size_t out_bytes = static_cast<size_t>(res) * (is64 ? sizeof(struct kevent64_s) : sizeof(struct kevent));
+      const void* out_ptr = is64 ? static_cast<const void*>(ev64.data()) : static_cast<const void*>(ev32.data());
+      if (!write_guest_mem(a3, out_ptr, out_bytes)) err = EFAULT;
+      else ret = static_cast<uint64_t>(res);
+    } else {
+      ret = 0;
+    }
+    break;
+  }
+  case kSysKeventQos: {
+    if (g_is32) die("unsupported 32-bit kevent_qos syscall at eip 0x%llx", (unsigned long long)pc);
+    if ((fd = host_fd(fdarg(a0), 0)) < 0) {
+      err = EBADF;
+      break;
+    }
+    const int nchanges = static_cast<int>(a2), nevents = static_cast<int>(a4);
+    if (nchanges < 0 || nevents < 0 || nchanges > 4096 || nevents > 4096) {
+      err = EINVAL;
+      break;
+    }
+    uint64_t stack_args[2] = {};
+    if (rsp > UINT64_MAX - 24 || !in_window(rsp + 8, 16) || !guest_ok(rsp + 8, 16, GMEM_PROT_READ) ||
+        !read_guest_mem(rsp + 8, stack_args, 16)) {
+      err = EFAULT;
+      break;
+    }
+    const uint64_t data_avail_g = stack_args[0];
+    const unsigned int qflags = static_cast<unsigned int>(stack_args[1]);
+    if (qflags & ~kKeventFlagsOk)
+      die("unsupported kevent_qos flags 0x%x at rip 0x%llx", qflags, (unsigned long long)pc);
+    std::vector<guest_kevent_qos_s> chq, evq;
+    if (nchanges > 0) {
+      const size_t bytes = static_cast<size_t>(nchanges) * sizeof(guest_kevent_qos_s);
+      if (!a1 || !in_window(a1, bytes) || !guest_ok(a1, bytes, GMEM_PROT_READ)) {
+        err = EFAULT;
+        break;
+      }
+      chq.resize(static_cast<size_t>(nchanges));
+      if (!read_guest_mem(a1, chq.data(), bytes)) { err = EFAULT; break; }
+      for (const auto& k : chq)
+        if ((err = kevent_filter_ok(k.filter, k.ident, k.fflags, k.xflags, k.ext[0], k.ext[1], k.ext[2], k.ext[3], pc))) break;
+      if (err) break;
+    }
+    const size_t ev_bytes = static_cast<size_t>(nevents) * sizeof(guest_kevent_qos_s);
+    if (nevents > 0) {
+      if (!a3 || !in_window(a3, ev_bytes) || !guest_ok(a3, ev_bytes, GMEM_PROT_WRITE)) {
+        err = EFAULT;
+        break;
+      }
+      evq.resize(static_cast<size_t>(nevents));
+    }
+    if ((a5 != 0) != (data_avail_g != 0)) {
+      err = EINVAL;
+      break;
+    }
+    size_t avail_in = 0, avail_io = 0;
+    if (data_avail_g) {
+      if (!in_window(data_avail_g, 8) || !guest_ok(data_avail_g, 8, GMEM_PROT_READ | GMEM_PROT_WRITE) ||
+          !read_guest_mem(data_avail_g, &avail_in, 8)) {
+        err = EFAULT;
+        break;
+      }
+      if (avail_in > (1u << 20)) {
+        err = EINVAL;
+        break;
+      }
+    }
+    std::vector<uint8_t> data_buf;
+    if (avail_in > 0) {
+      avail_io = avail_in;
+      if (!in_window(a5, avail_io) || !guest_ok(a5, avail_io, GMEM_PROT_WRITE)) {
+        err = EFAULT;
+        break;
+      }
+      data_buf.resize(avail_io);
+    }
+    // No guest pages are pinned across the blocking host kevent_qos call.
+    const int res = kevent_qos(fd, nchanges ? chq.data() : nullptr, nchanges, nevents ? evq.data() : nullptr, nevents,
+                               data_buf.empty() ? nullptr : data_buf.data(), data_avail_g ? &avail_io : nullptr, qflags);
+    if (res < 0) {
+      err = errno;
+    } else {
+      if (!data_buf.empty() && avail_io != data_buf.size())
+        die("unsupported kevent_qos data_out payload (size=%zu avail_io=%zu) at rip 0x%llx",
+            data_buf.size(), avail_io, (unsigned long long)pc);
+      if (data_avail_g) {
+        if (!write_guest_mem(data_avail_g, &avail_io, 8)) { err = EFAULT; break; }
+      }
+      if (res > 0 && !write_guest_mem(a3, evq.data(), static_cast<size_t>(res) * sizeof(guest_kevent_qos_s))) {
+        err = EFAULT;
+        break;
+      }
+      ret = static_cast<uint64_t>(res);
+    }
+    break;
+  }
   case kSysPread: case kSysPwrite: {
     const bool rd = nr == kSysPread;
     if ((fd = host_fd(fdarg(a0), rd ? 1 : 6)) < 0) {
@@ -1285,8 +1518,13 @@ uint64_t handle_mach_trap32(int32_t trap_no, const uint32_t* args, uint64_t pc) 
 uint64_t mach_trap64(unsigned nr, const uint64_t* a, uint64_t rsp) {
   // mach_absolute_time as a trap: the same clock that the timebase and the commpage give the guest
   if (nr == 3 && g_comm_rw) return guest_commpage_ns(&g_clock, ha_clock_ticks());
-  static struct gmc* mach = guest_mach_new(&g_sys, GM_ABI_X86_64); // once, also with several guest threads
-  if (!mach) die("no memory for the guest's Mach state");
+  static std::once_flag mach_once;
+  std::call_once(mach_once, [] {
+    struct gmc* m = guest_mach_new(&g_sys, GM_ABI_X86_64);
+    if (!m) die("no memory for the guest's Mach state");
+    __atomic_store_n(&g_mach, m, __ATOMIC_RELEASE);
+  });
+  struct gmc* mach = __atomic_load_n(&g_mach, __ATOMIC_ACQUIRE);
   static std::once_flag clock_once;
   if (g_comm_rw) { // the guest's mach_absolute_time counts the commpage's nanoseconds; retry until publish_commpage() runs
     std::call_once(clock_once, [&] {
@@ -1473,7 +1711,7 @@ public:
       return false;
     }
     if ((nr >> 24) != 2 && nr != kTrapSwtchPri) die("unsupported guest syscall 0x%llx at rip 0x%llx", (unsigned long long)nr, (unsigned long long)s.rip);
-    const SysResult r = bsd_call(nr == kTrapSwtchPri ? nr : nr & 0xffffff, a, s.rip);
+    const SysResult r = bsd_call(nr == kTrapSwtchPri ? nr : nr & 0xffffff, a, s.rip, s.gregs[FEXCore::X86State::REG_RSP]);
     set_carry(Frame->Thread, r.err != 0);
     s.gregs[FEXCore::X86State::REG_RAX] = r.err ? static_cast<uint64_t>(r.err) : r.ret;
     if (!r.err && nr == (kBsdClass | kSysPipe)) s.gregs[FEXCore::X86State::REG_RDX] = r.ret2;

@@ -265,6 +265,13 @@ int main(int argc, char **argv)
 	assert(guest_sys_kill(&gs, 1, 1, 1, "pc", 0x1000) == EPERM);
 	assert(guest_sys_kill(&gs, getpid(), 99, 1, "pc", 0x1000) == EINVAL);
 
+	/* guest_sys_kqueue: creates a guest-owned fd (never stdio) and releases cleanly */
+	uint64_t kq = 0;
+	assert(guest_sys_kqueue(&gs, &kq) == 0);
+	assert(kq >= 3 && kq < 256 && gs.fds[kq]);
+	assert(guest_sys_host_fd(&gs, kq, 0) == (int)kq);
+	assert(guest_sys_close(&gs, kq) == 0 && !gs.fds[kq]);
+
 	assert(gmem_fini() == 0);
 	return 0;
 }
