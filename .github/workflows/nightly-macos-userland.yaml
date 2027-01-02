@@ -18,7 +18,7 @@ on:
       macos_arm64_runner:
         description: Hosted arm64 macOS runner label for arm64 host engines
         type: string
-        default: macos-26
+        default: macos-15
       strict:
         description: Fail assembly unless all 4 guest arches and both host engines are built
         type: boolean
@@ -35,10 +35,10 @@ on:
       macos_arm64_runner:
         description: Hosted arm64 macOS runner label
         type: choice
-        default: macos-26
+        default: macos-15
         options:
-        - macos-26
         - macos-15
+        - macos-26
       strict:
         description: Fail assembly unless all 6 components are built
         type: boolean
@@ -90,7 +90,7 @@ jobs:
 
   host-engines:
     name: engine-${{ matrix.host_arch }}
-    runs-on: ${{ matrix.host_arch == 'arm64' && (inputs.macos_arm64_runner || 'macos-26') || (inputs.macos_intel_runner || 'macos-15-intel') }}
+    runs-on: ${{ matrix.host_arch == 'arm64' && (inputs.macos_arm64_runner || 'macos-15') || (inputs.macos_intel_runner || 'macos-15-intel') }}
     timeout-minutes: 120
     strategy:
       fail-fast: false
