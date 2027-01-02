@@ -886,3 +886,4 @@ The double-precision libm (acos asin atan atan2 sin cos tan exp exp2 log log10 p
 `opendir`, `readdir` and `closedir` are `glue/dirent.c` of the x86_64/i386 libSystem, verbatim (macos/x86_64-libc, 6793113ae8; `rewinddir` and `dirfd` come with it and stay unexported), over getdirentries64
 (BSD syscall 344); `readlink` is the BSD syscall 58. `sscanf` is musl's (`vfscanf.c`, `vsscanf.c`, `sscanf.c`, `mbsinit.c`, MIT). `time` (gettimeofday), `setlocale`
 ("C" and "POSIX" only) and `memset_pattern16` (the documented 16-byte repeat) are our own text in `glue/misc.c`. `libsystem_libcfn.sh` compares all of them with the host libSystem.
+| `native_libs/` | written for this fork; the libraries it downloads and builds, with versions and licences, are in its README.md | GPL-3.0-only |
