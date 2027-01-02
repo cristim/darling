@@ -48,7 +48,7 @@ struct OpaqueCollection
 	std::vector<Item> items;
 	SInt32 defaultAttributes = kCollectionDefaultAttributes;
 	ItemCount retainCount = 1;
-#if !__LP64__
+#if !__LP64__ || defined(DARLING_CLASSIC_LP64)
 	CollectionExceptionUPP exceptionProc = nullptr;
 #endif
 };
@@ -143,7 +143,7 @@ OSErr writeData(Item& item, SInt32 itemSize, const void* itemData)
 
 static OSErr collectionResult(Collection c, std::unique_lock<std::mutex>& guard, OSErr result)
 {
-#if !__LP64__
+#if !__LP64__ || defined(DARLING_CLASSIC_LP64)
 	CollectionExceptionUPP proc = c->exceptionProc;
 	if (result != noErr && proc)
 	{
@@ -472,7 +472,7 @@ void EmptyCollection(Collection c)
 	c->items.erase(std::remove_if(c->items.begin(), c->items.end(), [](const Item& i) { return !locked(i); }), c->items.end());
 }
 
-#if !__LP64__
+#if !__LP64__ || defined(DARLING_CLASSIC_LP64)
 CollectionFlattenUPP NewCollectionFlattenUPP(CollectionFlattenProcPtr userRoutine) { return userRoutine; }
 CollectionExceptionUPP NewCollectionExceptionUPP(CollectionExceptionProcPtr userRoutine) { return userRoutine; }
 void DisposeCollectionFlattenUPP(CollectionFlattenUPP userUPP) { (void) userUPP; }

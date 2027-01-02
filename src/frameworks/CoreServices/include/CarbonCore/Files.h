@@ -276,7 +276,7 @@ OSErr FSReadFork(FSIORefNum forkRefNum, UInt16 positionMode, SInt64 positionOffs
 OSErr FSWriteFork(FSIORefNum forkRefNum, UInt16 positionMode, SInt64 positionOffset, ByteCount requestCount, const void* buffer, ByteCount* actualCount);
 OSErr FSSetForkSize(FSIORefNum forkRefNum, UInt16 positionMode, SInt64 positionOffset);
 OSErr FSAllocateFork(FSIORefNum forkRefNum, FSAllocationFlags flags, UInt16 positionMode, SInt64 positionOffset, UInt64 requestCount, UInt64* actualCount);
-#if !__LP64__
+#if !__LP64__ || defined(DARLING_CLASSIC_LP64)
 OSErr SetFPos(FSIORefNum refNum, SInt16 posMode, SInt32 posOff);
 #endif
 
@@ -384,7 +384,7 @@ OSStatus FSFileOperationCopyStatus(FSFileOperationRef fileOp, FSRef *currentItem
 OSStatus FSPathFileOperationCopyStatus(FSFileOperationRef fileOp, char **currentItem, FSFileOperationStage *stage, OSStatus *error, CFDictionaryRef *statusDictionary, void **info);
 
 
-#if !__LP64__
+#if !__LP64__ || defined(DARLING_CLASSIC_LP64)
 typedef struct FSPermissionInfo FSPermissionInfo;
 
 CFTypeID FSFileSecurityGetTypeID(void);
@@ -486,7 +486,7 @@ struct HIOParam {
 typedef struct HIOParam HIOParam;
 typedef HIOParam* HIOParamPtr;
 
-#if __LP64__
+#if __LP64__ && !defined(DARLING_CLASSIC_LP64)
 // Only the I/O member is declared; the other blocks do not exist in the 64-bit interfaces. The padding
 // keeps the size at least as large as theirs.
 #pragma pack(push, 2)
@@ -531,7 +531,7 @@ OSStatus FSMakeFSRefUnicode(const FSRef* parentRef, UniCharCount nameLength, con
 CFStringRef FSCreateStringFromHFSUniStr(CFAllocatorRef alloc, const HFSUniStr255* uniStr);
 OSStatus FSGetHFSUniStrFromString(CFStringRef theString, HFSUniStr255* theOutString);
 
-#if !__LP64__
+#if !__LP64__ || defined(DARLING_CLASSIC_LP64)
 // The Finder information of a file
 #pragma pack(push, 2)
 struct FInfo {
@@ -981,9 +981,10 @@ union HParamBlockRec {
 	FIDParam fidParam;
 	CSParam csParam;
 	ForeignPrivParam foreignPrivParam;
+#ifdef __LP64__
+	char reserved[256];
+#endif
 };
-typedef union HParamBlockRec HParamBlockRec;
-typedef HParamBlockRec* HParmBlkPtr;
 #pragma pack(pop)
 
 
@@ -1204,7 +1205,7 @@ OSErr PBExchangeObjectsSync(FSRefParam* paramBlock);
 OSErr PBRenameUnicodeSync(FSRefParam* paramBlock);
 OSErr PBSetCatalogInfoSync(FSRefParam* paramBlock);
 
-#if !__LP64__
+#if !__LP64__ || defined(DARLING_CLASSIC_LP64)
 #pragma pack(push, 2)
 typedef struct FSRefForkIOParam {
 	QElemPtr qLink;
@@ -1307,7 +1308,7 @@ OSErr PBCreateForkSync(FSForkIOParam* paramBlock);
 OSErr PBDeleteForkSync(FSForkIOParam* paramBlock);
 OSErr PBCompareFSRefsSync(FSRefParam* paramBlock);
 Boolean FSIsFSRefValid(const FSRef* ref);
-#if !__LP64__
+#if !__LP64__ || defined(DARLING_CLASSIC_LP64)
 OSStatus FSCreateFileAndOpenForkUnicode(const FSRef *parentRef, UniCharCount nameLength, const UniChar *name, FSCatalogInfoBitmap whichInfo, const FSCatalogInfo *catalogInfo, UniCharCount forkNameLength, const UniChar *forkName, SInt8 permissions, SInt16 *forkRefNum, FSRef *newRef);
 #endif
 void PBMakeFSRefUnicodeAsync(FSRefParam* paramBlock);
@@ -1322,7 +1323,7 @@ void PBGetCatalogInfoAsync(FSRefParam* paramBlock);
 void PBSetCatalogInfoAsync(FSRefParam* paramBlock);
 void PBCreateForkAsync(FSForkIOParam* paramBlock);
 void PBDeleteForkAsync(FSForkIOParam* paramBlock);
-#if !__LP64__
+#if !__LP64__ || defined(DARLING_CLASSIC_LP64)
 void PBMakeFSRefAsync(FSRefParam* paramBlock);
 #endif
 

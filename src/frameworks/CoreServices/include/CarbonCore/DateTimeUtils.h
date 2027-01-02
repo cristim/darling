@@ -47,7 +47,7 @@ OSErr UCConvertCFAbsoluteTimeToLongDateTime(CFAbsoluteTime in, LongDateTime* out
 void GetDateTime(unsigned long* secs);
 UInt32 LMGetTime(void);
 
-#if !__LP64__ || defined(CARBONCORE_IMPLEMENTATION)
+#if !__LP64__ || defined(CARBONCORE_IMPLEMENTATION) || defined(DARLING_CLASSIC_LP64)
 // A date and time broken into fields; dayOfWeek is 1 for Sunday to 7 for Saturday.
 struct DateTimeRec {
 	short year;
@@ -62,7 +62,7 @@ typedef struct DateTimeRec DateTimeRec;
 
 OSErr ReadDateTime(unsigned long* time);
 void GetTime(DateTimeRec* d);
-#if !__LP64__
+#if !__LP64__ || defined(DARLING_CLASSIC_LP64)
 OSErr SetDateTime(unsigned long time);
 void SetTime(const DateTimeRec* d);
 #endif
@@ -92,7 +92,7 @@ union LongDateRec {
 	short list[14];
 };
 typedef union LongDateRec LongDateRec;
-#if !__LP64__
+#if !__LP64__ || defined(DARLING_CLASSIC_LP64)
 enum {
 	smallDateBit = 31, validDateFields = -1, maxDateField = 10,
 	eraMask = 1, yearMask = 2, monthMask = 4, dayMask = 8, hourMask = 16, minuteMask = 32,

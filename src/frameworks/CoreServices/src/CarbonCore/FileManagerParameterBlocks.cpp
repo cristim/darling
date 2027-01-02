@@ -18,6 +18,7 @@ along with Darling.  If not, see <http://www.gnu.org/licenses/>.
 #include <CarbonCore/Devices.h>
 #include <CarbonCore/DriverServices.h>
 #include "FileManagerWork.h"
+#include <stdint.h>
 #include <chrono>
 #include <cstring>
 #include <unistd.h>
@@ -62,7 +63,7 @@ static OSErr queueParameterBlock(Block* block, volatile OSErr& result, Callback 
 	return submitted;
 }
 
-#if !__LP64__
+#if !__LP64__ || defined(DARLING_CLASSIC_LP64)
 IOCompletionUPP NewIOCompletionUPP(IOCompletionProcPtr userRoutine)
 {
 	return reinterpret_cast<IOCompletionUPP>(userRoutine);
@@ -181,7 +182,7 @@ OSErr PBDeleteForkSync(FSForkIOParam* paramBlock)
 			queueParameterBlock(paramBlock, paramBlock->ioResult, paramBlock->ioCompletion, name##Sync); \
 	}
 
-#if !__LP64__
+#if !__LP64__ || defined(DARLING_CLASSIC_LP64)
 FS_ASYNC(PBMakeFSRef, FSRefParam)
 FS_ASYNC(PBCreateFileAndOpenForkUnicode, FSRefForkIOParam)
 FS_ASYNC(PBGetForkCBInfo, FSForkCBInfoParam)
@@ -207,7 +208,7 @@ Boolean FSIsFSRefValid(const FSRef* ref)
 	return ref && FSCompareFSRefs(ref, ref) == noErr;
 }
 
-#if !__LP64__
+#if !__LP64__ || defined(DARLING_CLASSIC_LP64)
 OSStatus FSCreateFileAndOpenForkUnicode(const FSRef* parentRef, UniCharCount nameLength, const UniChar* name,
 	FSCatalogInfoBitmap whichInfo, const FSCatalogInfo* catalogInfo, UniCharCount forkNameLength,
 	const UniChar* forkName, SInt8 permissions, SInt16* forkRefNum, FSRef* newRef)
@@ -220,19 +221,27 @@ OSStatus FSCreateFileAndOpenForkUnicode(const FSRef* parentRef, UniCharCount nam
 	if (result != noErr)
 		return result;
 
-	result = FSOpenFork(&ref, forkNameLength, forkName, permissions, forkRefNum);
+	FSIORefNum openedRef = 0;
+	result = FSOpenFork(&ref, forkNameLength, forkName, permissions, &openedRef);
 	if (result != noErr)
 	{
 		FSDeleteObject(&ref);
 		return result;
 	}
+	if (openedRef < INT16_MIN || openedRef > INT16_MAX)
+	{
+		FSCloseFork(openedRef);
+		FSDeleteObject(&ref);
+		return paramErr;
+	}
+	*forkRefNum = (SInt16)openedRef;
 	if (newRef)
 		*newRef = ref;
 	return noErr;
 }
 #endif
 
-#if !__LP64__
+#if !__LP64__ || defined(DARLING_CLASSIC_LP64)
 OSStatus PBCreateFileAndOpenForkUnicodeSync(FSRefForkIOParamPtr pb)
 {
 	if (!pb)
@@ -245,8 +254,16 @@ OSErr PBGetForkCBInfoSync(FSForkCBInfoParam* pb)
 {
 	if (!pb)
 		return paramErr;
-	return pb->ioResult = FSGetForkCBInfo(pb->desiredRefNum, pb->volumeRefNum, &pb->iterator, &pb->actualRefNum,
+	FSIORefNum actualRef = 0;
+	OSErr err = FSGetForkCBInfo(pb->desiredRefNum, pb->volumeRefNum, &pb->iterator, &actualRef,
 		pb->forkInfo, pb->ref, pb->forkName);
+	if (err == noErr)
+	{
+		if (actualRef < INT16_MIN || actualRef > INT16_MAX)
+			return pb->ioResult = paramErr;
+		pb->actualRefNum = (SInt16)actualRef;
+	}
+	return pb->ioResult = err;
 }
 
 OSStatus PBXLockRangeSync(FSRangeLockParamPtr pb)

@@ -48,7 +48,7 @@ struct HFSUniStr255
 };
 typedef struct HFSUniStr255 HFSUniStr255;
 
-#if !__LP64__
+#if !__LP64__ || defined(DARLING_CLASSIC_LP64)
 #pragma pack(push, 2)
 struct FSSpec {
 	SInt16 vRefNum;

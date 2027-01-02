@@ -45,6 +45,9 @@ add_framework(HIServices
         QD
         ImageIO
 )
+if (DARLING_CLASSIC_LP64)
+	target_compile_definitions(HIServices PRIVATE DARLING_CLASSIC_LP64)
+endif ()
 
 if (DARLING_PPC)
 	set(hiservices_ppc_sources "")

@@ -43,7 +43,7 @@ UInt8 LMGetTmpResLoad(void);
 void LMSetTmpResLoad(UInt8 value);
 SInt16 LMGetSysFontSize(void);
 
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 void LMSetBootDrive(SInt16 value);
 SInt16 LMGetSysMap(void);
 void LMSetSysMap(SInt16 value);

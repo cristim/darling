@@ -23,7 +23,7 @@
 // An icon is rendered into a 32-bit offscreen world of the size of the destination rectangle (scaling by nearest
 // neighbour, like CopyBits) and copied into the port through the region of the icon's mask, so the port's clip and
 // pixel format are QuickDraw's business.
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 
 #include <HIServices/Icons.h>
 #include <CoreServices/CoreServices.h>

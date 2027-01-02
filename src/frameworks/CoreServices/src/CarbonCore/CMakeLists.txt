@@ -90,6 +90,9 @@ add_framework(CarbonCore
 )
 # the attributes of a mounted floppy image (floppy_tracks.h)
 target_include_directories(CarbonCore PRIVATE ${CMAKE_SOURCE_DIR}/src/external/darling-dmg/include)
+if (DARLING_CLASSIC_LP64)
+	target_compile_definitions(CarbonCore PRIVATE DARLING_CLASSIC_LP64)
+endif ()
 
 if (ENABLE_TESTS AND "i386" IN_LIST DARLING_ARCHS)
 	add_darling_executable(carboncore_classic_alias_test ARCHS i386 SOURCES

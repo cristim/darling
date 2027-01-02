@@ -436,7 +436,7 @@ OSStatus FSGetCatalogInfo(const FSRef* ref, uint32_t infoBits, FSCatalogInfo* in
 			infoOut->accessDate = Darling::time_tToUTC(st.st_atime);
 	}
 
-#if !__LP64__
+#if !__LP64__ || defined(DARLING_CLASSIC_LP64)
 	if (fsspec)
 		return fsSpecForPath(path, fsspec);
 #endif
@@ -1291,7 +1291,7 @@ static ForkPositionResult resolveForkPosition(SInt64 mark, SInt64 size, UInt16 p
 	return kForkPosOK;
 }
 
-#if !__LP64__
+#if !__LP64__ || defined(DARLING_CLASSIC_LP64)
 static OSStatus lockForkRange(SInt16 ref, UInt16 mode, SInt64 offset, UInt64 length, UInt64* rangeStart, bool lock)
 {
 	std::lock_guard<std::mutex> guard(g_openForksLock);
@@ -1398,7 +1398,7 @@ OSErr FSSetForkPosition(FSIORefNum forkRefNum, UInt16 positionMode, SInt64 posit
 	}
 }
 
-#if !__LP64__
+#if !__LP64__ || defined(DARLING_CLASSIC_LP64)
 // SetFPos moves the same fork mark as FSSetForkPosition, with the same positioning rules and
 // QUIRKs. Inside Macintosh: Files, p. 2-95.
 // Test: tests/src/file_manager_setfpos.c
@@ -2099,7 +2099,7 @@ OSErr FSGetVolumeInfo(FSVolumeRefNum volume, ItemCount volumeIndex, FSVolumeRefN
 	return noErr;
 }
 
-#if !__LP64__
+#if !__LP64__ || defined(DARLING_CLASSIC_LP64)
 OSErr FSSetVolumeInfo(FSVolumeRefNum volume, FSVolumeInfoBitmap whichInfo, const FSVolumeInfo* info)
 {
 	if (whichInfo & ~kFSVolInfoSettableInfo)
@@ -2880,7 +2880,7 @@ extern "C" OSErr FSCreateFileUnicode(const FSRef* parentRef, UniCharCount nameLe
 	if (newSpec)
 	{
 		memset(newSpec, 0, sizeof(*newSpec));
-#if !__LP64__
+#if !__LP64__ || defined(DARLING_CLASSIC_LP64)
 		fsSpecForPath(path, newSpec);
 #endif
 	}
@@ -3041,7 +3041,7 @@ extern "C" OSStatus FSMoveObjectToTrashSync(const FSRef* source, FSRef* target, 
 	return status;
 }
 
-#if !__LP64__
+#if !__LP64__ || defined(DARLING_CLASSIC_LP64)
 // FSSpec: the 32-bit File Manager's name for an item, the volume, the ID of the parent directory
 // and the name of the item. The name is the item's name in the file system, not an HFS name.
 

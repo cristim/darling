@@ -149,7 +149,7 @@ std::string utf8ToHFSName(const std::string& name);
 // It drops a leading byte order mark, which is part of a name.
 bool isUTF8(const unsigned char* bytes, size_t length);
 
-#if !__LP64__
+#if !__LP64__ || defined(DARLING_CLASSIC_LP64)
 std::string fsSpecDirectory(SInt16 vRefNum, SInt32 dirID, bool* ok);
 
 bool fsSpecIsRootName(ConstStr255Param name, FSVolume* volume);

@@ -105,7 +105,7 @@ unsigned char macRomanLower(unsigned char c)
 	return g_lowerTable[c];
 }
 
-#if !__LP64__
+#if !__LP64__ || defined(DARLING_CLASSIC_LP64)
 // The 'STR ' resource with the ID (nil if there is none)
 StringHandle GetString(short stringID)
 {
@@ -170,7 +170,7 @@ static bool textIsMacRoman(ScriptCode script)
 	return script == 0 || script == -1; // smRoman, smSystemScript
 }
 
-#if !__LP64__
+#if !__LP64__ || defined(DARLING_CLASSIC_LP64)
 void UppercaseText(char* textPtr, short len, ScriptCode script)
 {
 	if (!textPtr)
@@ -214,7 +214,7 @@ short IdenticalText(const void* aPtr, const void* bPtr, short aLen, short bLen, 
 	return 0;
 }
 
-#if !__LP64__
+#if !__LP64__ || defined(DARLING_CLASSIC_LP64)
 // IUMagIDString: IdenticalText with the current international resources (0 when the strings are identical, 1 when not)
 short IUMagIDString(const void* aPtr, const void* bPtr, short aLen, short bLen)
 {
@@ -250,7 +250,7 @@ static bool wordBoundary(const unsigned char* text, long len, long offset, bool 
 	return before == kWordOther;
 }
 
-#if !__LP64__
+#if !__LP64__ || defined(DARLING_CLASSIC_LP64)
 // The word around a character: the one at offset (leadingEdge), else the one before it. A custom break table is not read: the
 // default rules of the Roman script system serve every table (GUESS).
 void FindWordBreaks(Ptr textPtr, short textLength, short offset, Boolean leadingEdge, BreakTablePtr breaks, OffsetTable offsets,
@@ -344,7 +344,7 @@ long Munger(Handle h, long offset, const void* ptr1, long len1, const void* ptr2
 	return start + len2;
 }
 
-#if !__LP64__
+#if !__LP64__ || defined(DARLING_CLASSIC_LP64)
 // FindWord is the older name of FindWordBreaks, for the system script
 void FindWord(Ptr textPtr, short textLength, short offset, Boolean leadingEdge, BreakTablePtr breaks, OffsetTable offsets)
 {
@@ -352,7 +352,7 @@ void FindWord(Ptr textPtr, short textLength, short offset, Boolean leadingEdge, 
 }
 #endif
 
-#if !__LP64__
+#if !__LP64__ || defined(DARLING_CLASSIC_LP64)
 extern "C" short MacReplaceText(Handle baseText, Handle substitutionText, Str15 key)
 {
 	return ReplaceText(baseText, substitutionText, key);

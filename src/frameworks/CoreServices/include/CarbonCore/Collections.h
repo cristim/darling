@@ -57,7 +57,7 @@ enum {
 typedef struct OpaqueCollection* Collection __attribute__((swift_name("CollectionRef")));
 typedef FourCharCode CollectionTag;
 
-#if !__LP64__
+#if !__LP64__ || defined(DARLING_CLASSIC_LP64)
 typedef OSErr (*CollectionFlattenProcPtr)(SInt32 size, void* data, void* refCon);
 typedef OSErr (*CollectionExceptionProcPtr)(Collection c, OSErr status);
 typedef CollectionFlattenProcPtr CollectionFlattenUPP;

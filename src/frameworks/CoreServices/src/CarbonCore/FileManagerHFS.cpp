@@ -764,7 +764,7 @@ OSStatus FSFlushVolume(FSVolumeRefNum vRefNum)
 	return noErr;
 }
 
-#if !__LP64__
+#if !__LP64__ || defined(DARLING_CLASSIC_LP64)
 
 // ---- Finder information and catalog information -------------------------------------------------
 
@@ -2505,7 +2505,7 @@ OSErr FSCreateDirectoryUnicode(const FSRef* parentRef, UniCharCount nameLength, 
 		return osErrFromErrno(errno);
 	if (newRef)
 		fsRefOfItem((const uint8_t*) path.c_str(), newRef, nullptr);
-#if !__LP64__
+#if !__LP64__ || defined(DARLING_CLASSIC_LP64)
 	if (newSpec)
 		fsSpecForPath(path, newSpec);
 #endif
@@ -2941,7 +2941,7 @@ void InvokeFNSubscriptionUPP(FNMessage message, OptionBits flags, void* refcon, 
 	_MixedModeCallableProc(userUPP)(message, flags, refcon, subscription);
 }
 
-#if !__LP64__
+#if !__LP64__ || defined(DARLING_CLASSIC_LP64)
 
 // ---- The file control block table and the volume control block ------------------------------------------------
 //

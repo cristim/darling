@@ -780,7 +780,7 @@ OSStatus FSMatchAliasBulk(const FSRef* fromFile, unsigned long rulesMask, AliasH
 	return noErr;
 }
 
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 #include <CarbonCore/Aliases.h>
 
 AliasFilterUPP NewAliasFilterUPP(AliasFilterProcPtr userRoutine) { return userRoutine; }

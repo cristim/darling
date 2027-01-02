@@ -2086,7 +2086,7 @@ void LMSetResLoad(Boolean value)
 static SInt16 g_sysMap = kSystemResFile;
 
 SInt16 LMGetSysMap(void) { return g_sysMap; }
-#if !__LP64__
+#if !__LP64__ || defined(DARLING_CLASSIC_LP64)
 void LMSetSysMap(SInt16 value) { g_sysMap = value; }
 #endif
 

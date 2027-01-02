@@ -127,7 +127,7 @@ UInt32 LMGetTime(void)
 	return (UInt32) secs;
 }
 
-#if !__LP64__
+#if !__LP64__ || defined(DARLING_CLASSIC_LP64)
 // The calendar of the seconds-since-1904 calls: the proleptic Gregorian calendar, with no time zone.
 // The days are counted from 1 January 1904, which was a Friday.
 static int64_t daysBeforeMonth(int64_t year, int month)
@@ -385,7 +385,7 @@ OSStatus SetLocalDateTime(const LocalDateTime* localDateTime, OptionBits options
 	return SetUTCDateTime(&utc, options);
 }
 
-#if !__LP64__
+#if !__LP64__ || defined(DARLING_CLASSIC_LP64)
 short ValidDate(const LongDateRec* vDate, long flags, LongDateTime* newSecs)
 {
 	if (!vDate || !newSecs)

@@ -33,7 +33,7 @@
 // gets the mouse-down on it (kNavCBEvent), as if it had been made in the control. The panel has no preview, so preview
 // procedures are not called.
 
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 
 #import <Foundation/Foundation.h>
 #include <NavigationServices/Navigation.h>

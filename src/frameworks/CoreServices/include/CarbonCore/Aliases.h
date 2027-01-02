@@ -116,7 +116,7 @@ OSStatus FSMatchAliasBulk(const FSRef* fromFile, unsigned long rulesMask, AliasH
 	FSRef* aliasList, Boolean* needsUpdate, FSAliasFilterProcPtr aliasFilter, void* yourDataPtr);
 
 
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 OSErr UpdateAlias(const FSSpec* fromFile, const FSSpec* target, AliasHandle alias, Boolean* wasChanged);
 OSErr NewAlias( const FSSpec* fromFile, const FSSpec* target, AliasHandle* result);
 OSErr NewAliasMinimal(const FSSpec* target, AliasHandle* alias);

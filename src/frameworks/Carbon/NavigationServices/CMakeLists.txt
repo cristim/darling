@@ -29,6 +29,9 @@ add_framework(NavigationServices
 		HIToolbox
 		QD
 )
+if (DARLING_CLASSIC_LP64)
+	target_compile_definitions(NavigationServices PRIVATE DARLING_CLASSIC_LP64)
+endif ()
 
 # The ppc slice (opt-in, see cmake/darling_ppc.cmake)
 if (DARLING_PPC)

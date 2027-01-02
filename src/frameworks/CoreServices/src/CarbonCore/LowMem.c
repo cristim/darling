@@ -28,7 +28,7 @@ __attribute__((visibility("default"))) unsigned char lowMem[4096];
 
 #include <CarbonCore/LowMem.h>
 
-#if !__LP64__
+#if !__LP64__ || defined(DARLING_CLASSIC_LP64)
 #include <CoreFoundation/CoreFoundation.h>
 #include <pthread.h>
 #include <stdlib.h>
@@ -52,7 +52,7 @@ void LMSetSysFontSize(SInt16 value) { (void) value; }
 SInt16 LMGetBootDrive(void) { return g_bootDrive; }
 Ptr LMGetIntlSpec(void) { return g_intlSpecPtr; }
 
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 static Str31 g_curApName;
 // There is no classic System file in Darling.
 static Str15 g_sysResName;
@@ -236,7 +236,7 @@ static UInt8 g_lmTmpResLoad = 0;
 UInt8 LMGetTmpResLoad(void) { return g_lmTmpResLoad; }
 void LMSetTmpResLoad(UInt8 value) { g_lmTmpResLoad = value; }
 
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 static Ptr g_lmDiskFormatingHFSDefaults = NULL;
 Ptr LMGetDiskFormatingHFSDefaults(void) { return g_lmDiskFormatingHFSDefaults; }
 void LMSetDiskFormatingHFSDefaults(Ptr value) { g_lmDiskFormatingHFSDefaults = value; }
@@ -245,6 +245,6 @@ void LMSetDiskFormatingHFSDefaults(Ptr value) { g_lmDiskFormatingHFSDefaults = v
 static SInt16 g_lmSysFontSize = 0;
 SInt16 LMGetSysFontSize(void) { return g_lmSysFontSize; }
 
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 SInt16 LMGetSysFontFam(void) { return g_sysFontFam; }
 #endif
