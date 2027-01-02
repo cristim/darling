@@ -155,7 +155,12 @@ void _HIClassicSetControlLook(SInt32 look);
 // loaded the 'WDEF' resource of ID procID / 16 from the resource chain (Inside Macintosh volume I and Macintosh Toolbox
 // Essentials, Window Manager, "Window Definition IDs" and "Defining Your Own Windows"). A definition function is called as
 // the classic Window Manager calls one: the variation code (procID % 16), the window, the message and its parameter.
-typedef SInt32 (*HIClassicWindowDefProc)(SInt16 varCode, WindowRef window, SInt16 message, SInt32 param);
+#ifdef __LP64__
+typedef long HIClassicWindowDefParam;
+#else
+typedef SInt32 HIClassicWindowDefParam;
+#endif
+typedef HIClassicWindowDefParam (*HIClassicWindowDefProc)(SInt16 varCode, WindowRef window, SInt16 message, HIClassicWindowDefParam param);
 // The messages (Inside Macintosh volume I, Window Manager, "Defining Your Own Windows")
 enum {
 	kHIClassicWindowMsgDraw = 0, kHIClassicWindowMsgHit = 1, kHIClassicWindowMsgCalcRgns = 2, kHIClassicWindowMsgNew = 3,

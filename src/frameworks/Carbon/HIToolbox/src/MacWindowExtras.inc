@@ -32,7 +32,7 @@ static OSStatus sendWindowDefinitionEvent(WindowRef window, EventRef event)
 	return status;
 }
 
-static SInt32 eventWindowDefinition(SInt16 variation, WindowRef window, SInt16 message, SInt32 data)
+static HIClassicWindowDefParam eventWindowDefinition(SInt16 variation, WindowRef window, SInt16 message, HIClassicWindowDefParam data)
 {
 	UInt32 kind;
 	switch (message)
@@ -761,7 +761,7 @@ OSStatus GetWindowFeatures(WindowRef window, UInt32* features)
 	{
 		UInt32 custom = 0;
 		// kWindowMsgGetFeatures: the parameter points to the bits, which the definition fills in
-		if (window->defProc(window->defVariation, window, 7, (SInt32) &custom) != 0)
+		if (window->defProc(window->defVariation, window, 7, (HIClassicWindowDefParam)(intptr_t) &custom) != 0)
 			value |= custom;
 	}
 	*features = (value | window->featuresSet) & ~window->featuresCleared;

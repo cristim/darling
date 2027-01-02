@@ -68,7 +68,7 @@
 #include <string.h>
 #include <sys/param.h>
 
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 // The QuickDraw SPI for the ports of the windows (QDPorts.c)
 extern void QDPortSetGlobalOrigin(CGrafPtr port, short h, short v);
 extern OSStatus _QDResizePort(CGrafPtr port, short width, short height);
@@ -76,6 +76,9 @@ extern void _QDPortClearRectToWhite(CGrafPtr port, const Rect* part);
 extern OSStatus _QDPortInitInStorage(void* storage, size_t size, const Rect* bounds, CGrafPtr* port);
 extern void _QDPortFinishInStorage(CGrafPtr port);
 extern size_t _QDPortStorageSize(void);
+#ifdef __LP64__
+extern size_t _QDPortWindowFieldsOffset(void);
+#endif
 extern PixMapHandle _QDPortPixMap(CGrafPtr port);
 extern QDErr _QDNewSystemGWorld(GWorldPtr* offscreenGWorld, short PixelDepth, const Rect* boundsRect);
 extern Ptr _QDPortOriginPixels(CGrafPtr port);
@@ -88,7 +91,11 @@ extern void _QDWindowPortsTakeScreenWrites(void);
 
 // The room that the window's record has for its port (the port record is what QuickDraw says it needs, which
 // _QDPortInitInStorage checks), and where the WindowRecord fields are in it
+#ifdef __LP64__
+enum { kWindowPortStorage = 1024 };
+#else
 enum { kWindowPortStorage = 720, kClassicWindowFieldsAt = 108, kClassicDialogFieldsAt = 156 };
+#endif
 
 // The fields of a WindowRecord that follow its GrafPort (Inside Macintosh: Macintosh Toolbox Essentials, "Window Manager",
 // "Window Records"), 2-byte aligned as the record is
@@ -110,10 +117,16 @@ struct ClassicWindowFields
 	Handle controlList;
 	void* nextWindow;
 	Handle windowPic;
+#ifdef __LP64__
+	long refCon;
+#else
 	SInt32 refCon;
+#endif
 };
 #pragma pack(pop)
+#ifndef __LP64__
 _Static_assert(sizeof(struct ClassicWindowFields) == 48, "a CWindowRecord has 48 bytes after its CGrafPort");
+#endif
 #define windowsShownChanged() _QDWindowPortsShownChanged()
 // Before what the windows show changes: what the program has written into the screen's memory belongs to the windows that are
 // there now, never to one that comes in front of them, on the classic screen as with windows of the window system.
@@ -154,11 +167,11 @@ struct WindowProxy
 
 struct OpaqueWindowPtr
 {
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 	// The window's port record, the start of the window's record (see the top of this file)
 	uint8_t portStorage[kWindowPortStorage] __attribute__((aligned(8)));
 #endif
-#if !__LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 	WindowDefPartCode widgetHilite;
 	WindowActivationScope activationScope;
 	HIWindowAvailability availability;
@@ -316,7 +329,7 @@ static WindowRef sheetOf(WindowRef window);
 static void layoutAttached(WindowRef window);
 static void detachAttached(WindowRef window);
 static void freeProxy(WindowRef window);
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 static bool classicWindowOfProc(short procID, WindowClass* cls, WindowAttributes* attributes);
 #endif
 static WindowRef g_displayCover;    // see _HIWindowSetCoversDisplays, NULL for none
@@ -457,7 +470,7 @@ static bool isFloating(WindowRef window)
 
 static Rect structureOf(WindowRef window);
 static Rect hostStructureOf(WindowRef window);
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 static void calcDefinitionRegions(WindowRef window);
 static void showDefinitionFrame(WindowRef window, CGrafPtr port);
 static void paintDefinitionFrame(WindowRef window);
@@ -481,19 +494,27 @@ static Rect hostMarginsOf(WindowRef window)
 static struct HIClassicFrame classicFrameOf(WindowRef window);
 
 // Takes the window out of the list (lock held)
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 static void (*g_windowListObserver)(WindowRef front);
 
 // The bytes after the WindowRecord fields that a DialogRecord has (items, textH, editField, editOpen, aDefItem; 14 bytes of
 // the 16 the port keeps for them), for the Dialog Manager to fill: a program that uses a DialogPtr as a record reads them
 void* _HIWindowDialogFields(WindowRef window)
 {
+#ifdef __LP64__
+	return window ? (char*) window + _QDPortWindowFieldsOffset() + sizeof(struct ClassicWindowFields) : NULL;
+#else
 	return window ? (char*) window + kClassicDialogFieldsAt : NULL;
+#endif
 }
 
 static struct ClassicWindowFields* classicFields(WindowRef window)
 {
+#ifdef __LP64__
+	return (struct ClassicWindowFields*) ((char*) window + _QDPortWindowFieldsOffset());
+#else
 	return (struct ClassicWindowFields*) ((char*) window + kClassicWindowFieldsAt);
+#endif
 }
 
 // Brings the WindowRecord fields of the window up to date with it. They are what a program that uses a WindowPtr as the
@@ -527,7 +548,11 @@ static void syncRecord(WindowRef window)
 	if (fields->contRgn)
 		RectRgn(fields->contRgn, &window->content);
 	fields->updateRgn = window->updateRegion;
+#ifdef __LP64__
+	fields->refCon = window->refCon;
+#else
 	fields->refCon = (SInt32) window->refCon;
+#endif
 	calcDefinitionRegions(window);
 }
 
@@ -634,7 +659,7 @@ static void unlinkWindow(WindowRef window)
 		}
 	}
 	window->next = NULL;
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 	if (window->port)
 		classicFields(window)->nextWindow = NULL;
 #endif
@@ -797,7 +822,7 @@ static void performOnMainRunLoop(void (*function)(void* context), void* context)
 #endif
 
 // Asks for the window's content to be drawn: one kEventWindowUpdate is queued however many parts are invalidated
-#if !__LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 static void erasePortPattern(WindowRef window, const Rect* rect)
 {
 	CGrafPtr saved;
@@ -810,7 +835,7 @@ static void erasePortPattern(WindowRef window, const Rect* rect)
 #endif
 
 static void renderCompositing(WindowRef window);
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 static void eraseUpdateRegion(WindowRef window);
 static void invalidateContent(WindowRef window, RgnHandle region);
 static Point portOrigin(WindowRef window);
@@ -829,7 +854,7 @@ static void drawUntrackedUpdate(void* context)
 		renderCompositing(window);
 		return;
 	}
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 	eraseUpdateRegion(window);
 	DrawControls(window);
 	SetEmptyRgn(window->updateRegion);
@@ -858,7 +883,7 @@ static void repaintFrameOnScreen(WindowRef window)
 		return;
 	if (!window->screen)
 	{
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 		paintDefinitionFrame(window);
 #endif
 		return;
@@ -869,7 +894,7 @@ static void repaintFrameOnScreen(WindowRef window)
 	_HIClassicScreenInvalidate(&structure);
 }
 
-#if !__LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 static OSStatus paintWindowContent(WindowRef window);
 static void disposeWindowExtras(WindowRef window);
 static void applyWindowGroupLevel(WindowRef window);
@@ -880,7 +905,7 @@ static void moveGroupWindows(WindowRef window, const Rect* previous);
 static bool bringGroupWindowsToFront(WindowRef window);
 static WindowGroupRef windowGroupWithAttribute(WindowRef window, WindowGroupAttributes attribute);
 static const WindowDefSpec* registeredWindowDefinitionSpec(SInt16 id);
-static SInt32 eventWindowDefinition(SInt16 variation, WindowRef window, SInt16 message, SInt32 data);
+static HIClassicWindowDefParam eventWindowDefinition(SInt16 variation, WindowRef window, SInt16 message, HIClassicWindowDefParam data);
 #endif
 
 static void setActive(WindowRef window, bool active)
@@ -892,7 +917,7 @@ static void setActive(WindowRef window, bool active)
 	syncRecord(window);
 	repaintFrameOnScreen(window);
 	_HIControlsWindowActivationChanged(window);
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 	_HIDropPendingActivation(window);
 	if (window->classic)
 	{
@@ -914,7 +939,7 @@ static void setActive(WindowRef window, bool active)
 	// has not been observed (no login session on the Mac that could run it).
 	// Test: test_quirk_activation_events in tests/src/carbon_windows.c
 	sendWindowEvent(window, active ? kEventWindowActivated : kEventWindowDeactivated);
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 	// QUIRK: in the 32-bit API the event is sent only to a window that has the standard handler
 	// (kWindowStandardHandlerAttribute). Not documented. Evidence: black-box observation on Mojave 10.14.4
 	// i386 (tier 2, mj2.c: with and without the standard handler and the compositing attribute).
@@ -936,7 +961,7 @@ static void mainWindowChosen(WindowRef window)
 
 static bool canActivate(WindowRef window)
 {
-#if !__LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 	if (window->activationScope == kWindowActivationScopeNone)
 		return false;
 #endif
@@ -953,7 +978,7 @@ static WindowRef frontActivatable(void)
 	for (struct OpaqueWindowPtr* w = g_windows; w; w = w->next)
 	{
 		if (w->visible && !w->collapsed && canActivate(w)
-#if !__LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 			&& !w->groupHidden
 #endif
 		)
@@ -976,7 +1001,7 @@ static void activateWindow(WindowRef window)
 	g_activeWindow = window;
 	if (previous && previous != window)
 		setActive(previous, false);
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 	// The colors of its palette are on the screen when the window that became the frontmost gets to draw (Inside Macintosh:
 	// Advanced Color Imaging, "Palette Manager", "How the Palette Manager Allocates Colors for Display": ActivatePalette is
 	// called automatically when a window becomes the frontmost window)
@@ -984,7 +1009,7 @@ static void activateWindow(WindowRef window)
 		ActivatePalette(window);
 #endif
 	setActive(window, true);
-#if !__LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 	updateGroupActivation(previous, window);
 #endif
 	mainWindowChosen(window);
@@ -1012,7 +1037,7 @@ static void paintContentBackground(WindowRef window, CGRect area)
 {
 	if (!window->visible || window->screen || window->windowClass == kOverlayWindowClass)
 		return;
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 	if (window->hasContentPattern)
 	{
 		Rect rect = { CGRectGetMinY(area), CGRectGetMinX(area), CGRectGetMaxY(area), CGRectGetMaxX(area) };
@@ -1038,7 +1063,7 @@ static void paintContentBackground(WindowRef window, CGRect area)
 	CGColorRelease(color);
 }
 
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 // The part of the port's rectangle that has pixels (in the port's coordinates): all of it for a port with pixels of its own, the part
 // that is on the display for a window port that has the display's memory laid out for it (see the QD ports). Empty for none.
 static Rect portPixelsRect(CGrafPtr port)
@@ -1117,7 +1142,7 @@ static void windowBoundsChanged(WindowRef window, const Rect* now, UInt32 flags)
 	struct ScreenVisibility* before = !window->screen && sharesScreen(window) ? screenVisibility() : NULL;
 
 	window->content = *now;
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 	syncRecord(window);
 	if (window->port)
 	{
@@ -1149,14 +1174,14 @@ static void windowBoundsChanged(WindowRef window, const Rect* now, UInt32 flags)
 	if (now->left != previous.left || now->top != previous.top)
 		flags |= kWindowBoundsChangeOriginChanged;
 
-#ifdef __LP64__
+#if defined(__LP64__) && !defined(DARLING_CLASSIC_LP64)
 	// the backing of the new size starts out empty
 	if (flags & kWindowBoundsChangeSizeChanged)
 		paintContentBackground(window, (CGRect) { CGPointZero, contentSize(window) });
 #endif
 	if (flags & kWindowBoundsChangeSizeChanged)
 		_HIControlsWindowResized(window, now->right - now->left, now->bottom - now->top);
-#if !__LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 	layoutWindowToolbar(window);
 #endif
 	Rect newBounds = *now;
@@ -1179,7 +1204,7 @@ static void windowBoundsChanged(WindowRef window, const Rect* now, UInt32 flags)
 		sendWindowEventRef(window, event);
 	}
 	layoutAttached(window);
-#if !__LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 	if (previous.top != newBounds.top || previous.left != newBounds.left)
 		moveGroupWindows(window, &previous);
 #endif
@@ -1338,7 +1363,7 @@ void _HIWindowsObserveWindowSystem(void)
 
 #pragma mark Ports
 
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 static CFStringRef kQDFlushName = CFSTR("com.darlinghq.QD.PortFlushed");
 extern void _QDPaletteWindowDisposed(WindowRef window);
 extern void _QDPortClearToWhite(CGrafPtr port);
@@ -1730,7 +1755,7 @@ static WindowAttributes automaticAttributesOfClass(WindowClass cls)
 // Test: test_quirk_window_attributes_for_class in tests/src/carbon_windows.c
 static OSStatus checkAttributesOfClass(WindowClass cls, WindowAttributes attributes)
 {
-#ifdef __LP64__
+#if defined(__LP64__) && !defined(DARLING_CLASSIC_LP64)
 	if (!(attributes & kWindowCompositingAttribute))
 		return errUnsupportedWindowAttributesForClass;
 #endif
@@ -1926,7 +1951,7 @@ OSStatus CreateNewWindow(WindowClass cls, WindowAttributes attr, const Rect* rec
 	window->clamped = !onScreen && !CGSizeEqualToSize(hostFrame.size, frame.size);
 	window->hostShift = window->clamped ? hostShift : CGPointZero;
 	atomic_init(&window->retainCount, 1);
-#if !__LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 	// as on 10.14: document windows and sheets have the scope All, floating and utility windows Independent
 	window->activationScope = cls == kDocumentWindowClass || cls == kSheetWindowClass ? kWindowActivationScopeAll : kWindowActivationScopeIndependent;
 #endif
@@ -1955,7 +1980,7 @@ OSStatus CreateNewWindow(WindowClass cls, WindowAttributes attr, const Rect* rec
 		CGSSetWindowLevel(connection(), wid, levelOfClass(cls));
 	}
 
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 	// The window's port holds its pixels: transparent for an overlay, white otherwise
 	short portHeight = (short) frame.size.height, portWidth = (short) frame.size.width;
 
@@ -2001,7 +2026,7 @@ static void placeForeignContent(WindowRef window, const Rect* content)
 	window->stripHeight = 0;
 	if (CGSGetWindowBounds(connection(), window->cgsWindow, &host) == kCGErrorSuccess && host.size.height > height)
 		window->stripHeight = (int) (host.size.height - height);
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 	if (window->port)
 	{
 		_QDResizePort(window->port, width, height);
@@ -2022,7 +2047,7 @@ WindowRef _HIWindowCreateForeign(CGSWindowID wid, const Rect* content)
 	window->magic = kWindowMagic;
 	window->foreign = true;
 	atomic_init(&window->retainCount, 1);
-#if !__LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 	// a document window: the scope All (10.14)
 	window->activationScope = kWindowActivationScopeAll;
 #endif
@@ -2034,7 +2059,7 @@ WindowRef _HIWindowCreateForeign(CGSWindowID wid, const Rect* content)
 	window->alpha = 1;
 	window->userContent = *content;
 	window->appContent = *content;
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 	if (_QDPortInitInStorage(window->portStorage, kWindowPortStorage,
 			&(Rect) { 0, 0, content->bottom - content->top, content->right - content->left }, &window->port) != noErr)
 		window->port = NULL;
@@ -2087,7 +2112,7 @@ void _HIWindowDisposeForeign(WindowRef window)
 		ReleaseWindowGroup(window->group);
 	if (window->updateRegion)
 		DisposeRgn(window->updateRegion);
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 	if (window->port)
 		_QDPortFinishInStorage(window->port);
 #endif
@@ -2128,7 +2153,7 @@ static void cancelWindowUpdate(WindowRef window)
 	_HIFlushEventsMatching(GetMainEventQueue(), updateEventIsForWindow, window, NULL);
 }
 
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 // A window with a picture of its own (SetWindowPic) is drawn by the Window Manager: the update region is erased and the picture
 // drawn into it, and no update event is generated for the program (Inside Macintosh: Toolbox Essentials, Window Manager)
 static void drawWindowPicture(WindowRef window)
@@ -2170,7 +2195,7 @@ Boolean _HIWindowHasPicture(WindowRef window)
 }
 #endif
 
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 // The picture of the window (SetWindowPic) goes with it, as data; a picture that is a resource stays with the program, which releases
 // it (Inside Macintosh: Toolbox Essentials, Window Manager, SetWindowPic)
 static void releaseWindowPic(struct ClassicWindowFields* fields)
@@ -2190,11 +2215,11 @@ static void destroyWindow(WindowRef window)
 	// The definition function frees what it keeps for the window (wDispose), while the window is still whole
 	if (window->defProc)
 		window->defProc(window->defVariation, window, kHIClassicWindowMsgDispose, 0);
-#if !__LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 	disposeWindowExtras(window);
 #endif
 	_HIControlsWindowDisposing(window);
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 	_HIForgetMouseRegions(window);
 	_HIHelpForget(window);
 #endif
@@ -2245,7 +2270,7 @@ static void destroyWindow(WindowRef window)
 	clearGroupOwners(window);
 	if (window->group)
 		ReleaseWindowGroup(window->group);
-#if !__LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 	// Windows that were hidden with this one as their group's owner come back
 	updateGroupVisibility(&g_rootGroup);
 #endif
@@ -2255,7 +2280,7 @@ static void destroyWindow(WindowRef window)
 		DisposeRgn(window->updateSavedVisible);
 	if (window->backing)
 		CGContextRelease(window->backing);
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 	_QDPaletteWindowDisposed(window);
 	if (window->port)
 	{
@@ -2358,7 +2383,7 @@ struct ScreenVisibility
 	} windows[];
 };
 
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 // (QDDrawing.c) whether the window ports of the program have the screen's memory as their portBits with windows of the window system
 extern Boolean _QDWindowPortsShareScreen(void);
 extern Boolean _QDWindowPortsComposeOnScreen(void);
@@ -2372,7 +2397,7 @@ extern Boolean _QDIsClassicEnvironment(void);
 // Window Manager, CalcVis and "How a Window Is Drawn").
 static bool sharesScreen(WindowRef window)
 {
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 	return window->screen || _QDWindowPortsShareScreen();
 #else
 	return window->screen;
@@ -2384,7 +2409,7 @@ static struct ScreenVisibility* screenVisibilityLocked(void)
 {
 	ItemCount count = 0;
 
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 	if (!_HIClassicScreenOn() && !_QDWindowPortsShareScreen())
 		return NULL;
 #else
@@ -2399,7 +2424,7 @@ static struct ScreenVisibility* screenVisibilityLocked(void)
 
 	// A window is seen only on the desktop, the gray region: the screen less the menu bar (Macintosh Toolbox Essentials, Window
 	// Manager, "Windows on the Desktop")
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 	if (gray)
 		CopyRgn(GetGrayRgn(), gray);
 #else
@@ -2434,7 +2459,7 @@ static struct ScreenVisibility* screenVisibilityLocked(void)
 			break;
 		RectRgn(visible, &w->content);
 		DiffRgn(visible, above, visible);
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 		if (w->screen)
 		{
 			struct HIClassicFrame frame = classicFrameOf(w);
@@ -2481,7 +2506,7 @@ static void freeScreenVisibility(struct ScreenVisibility* v)
 // the port is clipped to it. A window that is not in the list (hidden) gets an empty one.
 static void setScreenVisRgns(const struct ScreenVisibility* v)
 {
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 	if (!v)
 		return;
 	pthread_mutex_lock(&g_lock);
@@ -2519,7 +2544,7 @@ static void setScreenVisRgns(const struct ScreenVisibility* v)
 // What the program writes there next replaces it, whatever value it writes.
 static void composeOnScreen(void)
 {
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 	_QDWindowPortsComposeOnScreen();
 #endif
 }
@@ -2547,7 +2572,7 @@ static void screenUncovered(struct ScreenVisibility* before)
 			if (uncovered)
 			{
 				DiffRgn(after->windows[i].visible, before->windows[j].visible, uncovered);
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 				if (!EmptyRgn(uncovered) && IsValidWindowPtr(after->windows[i].window))
 					invalidateContent(after->windows[i].window, uncovered);
 #endif
@@ -2817,7 +2842,7 @@ void _HIWindowSetCoversDisplays(WindowRef window)
 static void orderWindowSystem(WindowRef window, CGSWindowOrderingMode mode)
 {
 	WindowRef before = NULL;
-#if !__LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 	if (window->groupHidden && mode != kCGSOrderOut)
 		return;
 #endif
@@ -2867,7 +2892,7 @@ static WindowRef onScreenWindowInFront(WindowRef window)
 static void orderOnScreen(WindowRef window)
 {
 	WindowRef front;
-#if !__LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 	if (window->groupHidden)
 		return;
 #endif
@@ -2890,7 +2915,7 @@ static void orderOnScreen(WindowRef window)
 		ownWaitingFloatingWindows(window);
 }
 
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 // A window that the classic Window Manager shows gets its regions from its port's rectangle, and only then: "Calculating Regions" in Inside
 // Macintosh: Macintosh Toolbox Essentials (Window Manager, "Handling Requests to a Window Definition Function") says that the structure and
 // content regions are based on the rectangle of the port and that they are asked for only if the window is visible. A program may
@@ -2944,7 +2969,7 @@ void ShowWindow(WindowRef window)
 		return;
 
 	sendWindowEvent(window, kEventWindowShowing);
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 	takePortSize(window);
 #endif
 
@@ -2964,7 +2989,7 @@ void ShowWindow(WindowRef window)
 	// behind it, as CalcVisBehind does). A window that NewWindow puts behind the others is placed while it is still hidden, which
 	// gives it an empty visible region until it is shown.
 	screenUncovered(before);
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 	paintDefinitionFrame(window);
 #endif
 	paintContentBackground(window, (CGRect) { CGPointZero, contentSize(window) });
@@ -2976,7 +3001,7 @@ void ShowWindow(WindowRef window)
 	RectRgn(rect, &all);
 	UnionRgn(window->updateRegion, rect, window->updateRegion);
 	DisposeRgn(rect);
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 	// QUIRK: a window that is shown in the 32-bit API is asked to paint with kEventWindowPaint, which the
 	// default handling answers with kEventWindowDrawContent; no kEventWindowUpdate comes (that is for the
 	// invalidation of a shown window). Not documented. Evidence: black-box observation on Mojave 10.14.4 i386
@@ -3139,7 +3164,7 @@ void BringToFront(WindowRef window)
 {
 	if (!IsValidWindowPtr(window))
 		return;
-#if !__LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 	if (bringGroupWindowsToFront(window))
 		return;
 #endif
@@ -3397,7 +3422,7 @@ OSStatus RunAppModalLoopForWindow(WindowRef inWindow)
 
 Boolean IsWindowActive(WindowRef window)
 {
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 	// QUIRK: a shown overlay window is active in the 32-bit API, without being the window that is active for the
 	// application. Not documented. Evidence: black-box observation on Mojave 10.14.4 i386 (tier 2, mj2.c).
 	// Test: test_quirk_overlay_window_active in tests/src/carbon_windows.c
@@ -3446,7 +3471,7 @@ OSStatus CollapseWindow(WindowRef window, Boolean collapse)
 	struct ScreenVisibility* before = sharesScreen(window) ? screenVisibility() : NULL;
 
 	window->collapsed = collapse;
-#if !__LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 	updateGroupVisibility(&g_rootGroup);
 #endif
 	if (window->visible && !window->appHidden)
@@ -3580,7 +3605,7 @@ static void moveForZoom(WindowRef window, const Rect* bounds, bool standard)
 	if (EqualRect(&before, &window->content))
 		return;
 	sendWindowEvent(window, kEventWindowZoomed);
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 	// The whole content is drawn again, also when its size is the same
 	RgnHandle all = NewRgn();
 
@@ -4030,7 +4055,7 @@ OSStatus SetWindowProperty(WindowRef window, OSType propertyCreator, OSType prop
 			memcpy(property->data, propertyBuffer, propertySize);
 		else
 		{
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 			// QUIRK: in the 32-bit API the property has no data, and its size is 0, when the buffer is NULL.
 			// Not documented. Evidence: black-box observation on Mojave 10.14.4 i386 (tier 2, mj2.c).
 			// Test: test_quirk_window_property_edges in tests/src/carbon_windows.c
@@ -4169,7 +4194,7 @@ static Rect hostStructureOf(WindowRef window)
 	return structure;
 }
 
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 // ---- The application's own window definition ----
 //
 // A window made with a definition function of the application ('WDEF', _HISetClassicWindowDefinitions) has no
@@ -4247,7 +4272,7 @@ static Rect standardStructureOf(WindowRef window)
 // wHit: the part of the window the global point is in (wNoHit and wInContent to wInZoomOut are 0 to 6)
 static WindowPartCode definitionHit(WindowRef window, Point where)
 {
-	SInt32 result = window->defProc(window->defVariation, window, kHIClassicWindowMsgHit,
+	HIClassicWindowDefParam result = window->defProc(window->defVariation, window, kHIClassicWindowMsgHit,
 		(SInt32) (((UInt32) (UInt16) where.v << 16) | (UInt16) where.h));
 
 	switch (result & 0xFFFF)
@@ -4609,7 +4634,7 @@ OSStatus GetWindowBounds(WindowRef window, WindowRegionCode regionCode, Rect* gl
 		case kWindowTitleBarRgn:
 			if (!hasTitleBar(window))
 			{
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 				// QUIRK: the title bar region of an alert or modal dialog window, which has no title bar, is an
 				// empty rectangle in the 32-bit API, not an error; the other classes without a title bar give
 				// errWindowRegionCodeInvalid (so does the 64-bit API of macOS 26.7.3). Not documented. Evidence:
@@ -4878,7 +4903,7 @@ CGRect _HIWindowGetContentRect(WindowRef window)
 // The depth of the window's port in bits per pixel (0 for a window without one)
 SInt16 _HIWindowPortDepth(WindowRef window)
 {
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 	PixMapHandle pixMap = window->port ? _QDPortPixMap(window->port) : NULL;
 
 	if (pixMap && *pixMap)
@@ -4911,13 +4936,13 @@ ControlRef _HIWindowGetRootControl(WindowRef window)
 void _HIWindowSetRootControl(WindowRef window, ControlRef root)
 {
 	window->rootControl = root;
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 	if (!root)
 		_HIWindowSetControlList(window, NULL);
 #endif
 }
 
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 void _HIWindowSetControlList(WindowRef window, ControlRef first)
 {
 	if (window->port)
@@ -5011,7 +5036,7 @@ CGContextRef _HIWindowBeginDrawing(WindowRef window)
 	CGSize size = contentSize(window);
 	CGContextRef context = NULL;
 
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 	if (!window->port || QDBeginCGContext(window->port, &context) != noErr)
 		return NULL;
 #else
@@ -5052,7 +5077,7 @@ CGContextRef _HIWindowBeginDrawing(WindowRef window)
 void _HIWindowEndDrawing(WindowRef window, CGContextRef context, CGRect drawn)
 {
 	CGContextRestoreGState(context);
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 	QDEndCGContext(window->port, &context);
 #else
 	CGContextFlush(context);
@@ -5126,7 +5151,7 @@ static void renderCompositing(WindowRef window)
 		return;
 	GetRegionBounds(window->updateRegion, &box);
 	SetEmptyRgn(window->updateRegion);
-#if !__LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 	if (window->hasContentPattern)
 		erasePortPattern(window, &box);
 #endif
@@ -5137,7 +5162,7 @@ static void renderCompositing(WindowRef window)
 
 	CGRect dirty = CGRectMake(box.left, box.top, box.right - box.left, box.bottom - box.top);
 	CGColorRef color = _HIWindowCopyBackgroundColor(window);
-#if !__LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 	if (window->hasContentPattern)
 	{
 		if (color)
@@ -5172,7 +5197,7 @@ void _HIWindowRenderNow(WindowRef window)
 			renderCompositing(window);
 		return;
 	}
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 	if (window->controlsDirtyCount == 0 || !window->rootControl)
 		return;
 
@@ -5208,7 +5233,7 @@ void _HIWindowRenderNow(WindowRef window)
 #endif
 }
 
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 // A window with a background brush has its update region erased to it before the application draws
 static void eraseUpdateRegion(WindowRef window)
 {
@@ -5256,7 +5281,7 @@ OSStatus SetThemeWindowBackground(WindowRef window, ThemeBrush brush, Boolean up
 }
 #endif
 
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 // The window whose paint or update event WaitNextEvent() offers to the handlers (the main thread's)
 static WindowRef g_eventManagerUpdate;
 #endif
@@ -5287,11 +5312,11 @@ static OSStatus windowDefaultHandler(EventHandlerCallRef call, EventRef event, v
 		case kEventWindowPaint:
 		case kEventWindowUpdate:
 			window->updatePending = false;
-#if !__LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 			if (window->contentPaint)
 				return paintWindowContent(window);
 #endif
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 			if (window == g_eventManagerUpdate)
 			{
 				// The program gets the update event unless a handler takes it (_HIWindowOfferUpdate). The paint event
@@ -5309,7 +5334,7 @@ static OSStatus windowDefaultHandler(EventHandlerCallRef call, EventRef event, v
 				renderCompositing(window);
 				return noErr;
 			}
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 			if (_HIWindowHasPicture(window))
 			{
 				// The Window Manager draws the window's own picture instead of asking the program (SetWindowPic)
@@ -5321,13 +5346,13 @@ static OSStatus windowDefaultHandler(EventHandlerCallRef call, EventRef event, v
 #endif
 			// The drawing is asked of the handlers
 			sendWindowEvent(window, kEventWindowDrawContent);
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 			EndUpdate(window);
 #endif
 			return noErr;
 		case kEventWindowDrawContent:
 			// What the handlers left to the standard handler: the controls of the window
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 			if (window == g_eventManagerUpdate)
 				return eventNotHandledErr;
 			DrawControls(window);
@@ -5360,7 +5385,7 @@ static OSStatus windowDefaultHandler(EventHandlerCallRef call, EventRef event, v
 
 #pragma mark Invalidation (32-bit)
 
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 // The local coordinates of the window's port at its top left corner, which SetOrigin() chooses. The update region is kept in the
 // coordinates of the content, with (0, 0) there; the callers of the Window Manager give and get the port's local coordinates.
 // QUIRK: the areas of InvalWindowRect() and the like are in the port's coordinates at the time of the call, and stay at their place in
@@ -5464,7 +5489,7 @@ Boolean CheckUpdate(EventRecord* event)
 
 		memset(event, 0, sizeof(*event));
 		event->what = updateEvt;
-		event->message = (UInt32) window;
+		event->message = (unsigned long)(uintptr_t) window;
 		event->when = TickCount();
 		GetGlobalMouse(&event->where);
 		event->modifiers = (EventModifiers) GetCurrentKeyModifiers();
@@ -5717,7 +5742,7 @@ OSStatus _HIStandardWindowEventHandler(EventHandlerCallRef call, EventRef event,
 			return eventNotHandledErr;
 
 		OSStatus result = eventNotHandledErr;
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 		ControlRef control = NULL;
 		if (GetKeyboardFocus(focus, &control) == noErr && control)
 			result = SendEventToEventTargetWithOptions(event, GetControlEventTarget(control), kEventTargetDontPropagate);
@@ -5725,7 +5750,7 @@ OSStatus _HIStandardWindowEventHandler(EventHandlerCallRef call, EventRef event,
 		if (result == eventNotHandledErr && IsValidWindowPtr(focus))
 			result = SendEventToEventTargetWithOptions(event, focus->target, kEventTargetDontPropagate);
 
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 		// A key that nothing took: the default and cancel buttons of the window
 		if (result == eventNotHandledErr && eventClass == kEventClassKeyboard && kind == kEventRawKeyDown)
 		{
@@ -5751,7 +5776,7 @@ OSStatus _HIStandardWindowEventHandler(EventHandlerCallRef call, EventRef event,
 	CGPoint location = CGEventGetLocation(cgEvent);
 	CFRelease(cgEvent);
 
-#if !__LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 	_HITrackMouseRegions(window, location, GetEventTime(event));
 	_HIUpdateViewTrackingAreas(window, location, GetEventTime(event));
 	if (window && !IsValidWindowPtr(window))
@@ -5979,7 +6004,7 @@ void _HIWindowSetProgramDefinition(WindowRef window, Boolean own, HIClassicWindo
 	bool changed = window->programDefinition != (bool) own;
 
 	window->programDefinition = own;
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 	if (!window->definitionObject && (window->defStored || (own && proc)))
 		useStoredDefinition(window, own ? proc : NULL, variation);
 #endif
@@ -6186,7 +6211,7 @@ static Rect availableOfDisplay(CGRect display)
 	return area;
 }
 
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 // The part of the screen of a device (the main one for NULL) that windows can be put in: below the menu bar and a line
 // under it (there is no Dock here to leave room for). Observed on Mojave 10.14.4 i386: NULL answers as the main device.
 OSStatus GetAvailableWindowPositioningBounds(GDHandle device, Rect* availableRect)
@@ -6215,7 +6240,7 @@ OSStatus GetWindowGreatestAreaDevice(WindowRef window, WindowRegionCode region, 
 
 	if (outDeviceRect)
 		*outDeviceRect = device;
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 	if (outDevice)
 	{
 		GDHandle found = GetMainDevice();
@@ -6439,7 +6464,7 @@ OSStatus SetWindowProxyCreatorAndType(WindowRef window, OSType creator, OSType t
 	return noErr;
 }
 
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 OSStatus SetWindowProxyFSSpec(WindowRef window, const FSSpec* file)
 {
 	if (!IsValidWindowPtr(window))
@@ -6509,7 +6534,7 @@ static OSStatus fileProxyOf(WindowRef window, struct WindowProxy** outProxy)
 	return noErr;
 }
 
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 OSStatus GetWindowProxyFSSpec(WindowRef window, FSSpec* outFile)
 {
 	struct WindowProxy* proxy;
@@ -6533,7 +6558,7 @@ OSStatus GetWindowProxyFSSpec(WindowRef window, FSSpec* outFile)
 }
 #endif
 
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 OSStatus TrackWindowProxyDrag(WindowRef window, Point startPt)
 {
 	RgnHandle outline = NewRgn();
@@ -6556,7 +6581,7 @@ OSStatus TrackWindowProxyDrag(WindowRef window, Point startPt)
 
 #endif
 
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 // A Command-click in the title of a window asks for its path menu (Window Manager Reference,
 // IsWindowPathSelectClick and WindowPathSelect)
 Boolean IsWindowPathSelectClick(WindowRef window, const EventRecord* event)
@@ -6673,7 +6698,7 @@ OSStatus HIWindowGetProxyFSRef(WindowRef window, FSRef* outRef)
 		return paramErr;
 	switch (proxy->kind)
 	{
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 		case kProxyFSSpec:
 			return FSpMakeFSRef(&proxy->spec, outRef);
 #endif
@@ -6697,7 +6722,7 @@ OSStatus GetWindowProxyAlias(WindowRef window, AliasHandle* outAlias)
 		return paramErr;
 	switch (proxy->kind)
 	{
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 		case kProxyFSSpec:
 			return NewAlias(NULL, &proxy->spec, outAlias);
 #endif
@@ -7153,7 +7178,7 @@ OSStatus CreateCustomWindow(const WindowDefSpec* def, WindowClass cls, WindowAtt
 	{
 		case kWindowDefProcID:
 		{
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 			WindowClass procClass;
 			WindowAttributes procAttributes;
 
@@ -7185,7 +7210,7 @@ OSStatus CreateCustomWindow(const WindowDefSpec* def, WindowClass cls, WindowAtt
 		case kWindowDefObjectClass:
 		case kWindowDefHIView:
 		{
-#if !__LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 			HIObjectRef definition = NULL;
 			OSStatus status;
 			if (def->defType == kWindowDefObjectClass)
@@ -7332,7 +7357,7 @@ OSStatus SetWindowGroup(WindowRef window, WindowGroupRef group)
 	if (window->group)
 		ReleaseWindowGroup(window->group);
 	window->group = group;
-#if !__LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 	applyWindowGroupLevel(window);
 	updateGroupVisibility(group);
 #else
@@ -7353,7 +7378,7 @@ OSStatus SetWindowGroupLevel(WindowGroupRef group, SInt32 level)
 
 		if (of == group)
 		{
-#if !__LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 			applyWindowGroupLevel(w);
 #else
 			CGSSetWindowLevel(connection(), w->cgsWindow, level);
@@ -7527,7 +7552,7 @@ void _HIWindowPositionByWord(WindowRef window, WindowRef parent, UInt16 position
 	}
 }
 
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 
 SInt16 GetWindowKind(WindowRef window)
 {
@@ -7827,7 +7852,7 @@ extern void _CGDisplaySetBlankFramebufferShown(CGDirectDisplayID display, boolea
 void _HISetClassicWindowDefinitions(HIClassicWindowDefResolver resolver)
 {
 	g_classicDefinitions = resolver;
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 	// A classic program that is not on the classic screen shares the screen with others (its windows are windows of the window system): the
 	// white screen of a 1-bit display is not put over the desktop
 	if (resolver && !_HIClassicScreenOn())
@@ -7957,7 +7982,7 @@ extern void _QDPortUseGrafPortLayout(CGrafPtr port);
 
 static WindowRef withGrafPort(WindowRef window)
 {
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 	if (window && g_classicDefinitions)
 		_QDPortUseGrafPortLayout(GetWindowPort(window));
 #endif
@@ -8213,7 +8238,7 @@ static WindowPartCode findWindowOfClass(Point thePoint, WindowClass cls, WindowR
 	for (struct OpaqueWindowPtr* w = g_windows; w; w = w->next)
 	{
 		if (!w->visible || w->collapsed || w->appHidden ||
-#if !__LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 			w->groupHidden ||
 #endif
 			(cls != kAllWindowClasses && w->windowClass != cls))
@@ -8301,7 +8326,7 @@ static WindowPartCode findWindowOfClass(Point thePoint, WindowClass cls, WindowR
 	}
 	pthread_mutex_unlock(&g_lock);
 
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 	if (askDefinition)
 	{
 		part = definitionHit(found, thePoint);
@@ -8583,7 +8608,7 @@ static Boolean trackBox(WindowRef window, Point start, int left)
 		if (inRect(&box, start))
 			return true;
 	}
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 	if (usesDefinition(window))
 		return left == kCollapseBoxLeft ? false : trackBoxWithDefinition(window, start, left == kCloseBoxLeft ? inGoAway : inZoomOut);
 #endif
@@ -8604,12 +8629,12 @@ static Boolean trackWindowWidget(WindowRef window, Point point, WindowPartCode p
 {
 	if (!IsValidWindowPtr(window))
 		return false;
-#if !__LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 	RetainWindow(window);
 	window->widgetHilite = part + (part == inCollapseBox ? wInCollapseBox - inCollapseBox : wInGoAway - inGoAway);
 #endif
 	Boolean hit = trackBox(window, point, left);
-#if !__LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 	window->widgetHilite = wNoHit;
 	ReleaseWindow(window);
 #endif
@@ -8895,7 +8920,7 @@ void DrawGrowIcon(WindowRef window)
 {
 	if (IsValidWindowPtr(window) && window->screen && window->port)
 	{
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 		if (window->defProc && window->defReady)
 			drawGrowIconWithDefinition(window);
 		else
@@ -9159,7 +9184,7 @@ long PinRect(const Rect* theRect, Point thePt)
 
 #endif
 
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 
 #pragma mark The low-level routines of the classic Window Manager
 
@@ -9204,7 +9229,7 @@ void _HIWindowCalcVis(WindowRef window)
 // system are stacked by it in the order of this list). QuickDraw asks for it to decide which window a pixel that the program wrote into
 // the screen's memory belongs to (_QDSetPortShownRegionProc). In the port's coordinates, the top left of the content at (0, 0); a new
 // region, which the caller disposes of; empty for a window that is not shown, NULL for a port that is not a window's.
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 extern void _QDSetPortShownRegionProc(RgnHandle (*proc)(CGrafPtr port));
 
 static RgnHandle windowShownRegion(CGrafPtr port)
@@ -9414,7 +9439,7 @@ static struct { Ptr base; short rowBytes; short depth; } g_wmgrPixels;
 // port takes them again then.
 static void bindWMgrPortToScreen(void)
 {
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 	GDHandle device;
 	PixMapHandle pixels;
 
@@ -9591,7 +9616,7 @@ void _HIWindowDrawNew(WindowRef window, Boolean update)
 
 #endif
 
-#if !__LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 WindowDefUPP NewWindowDefUPP(WindowDefProcPtr userRoutine)
 {
 	return userRoutine;
@@ -10317,7 +10342,7 @@ Boolean IsWindowLatentVisible(WindowRef inWindow, WindowLatentVisibility* outLat
 			reasons |= kWindowLatentVisibleFullScreen;
 		if (inWindow->ownerWindow && inWindow->ownerWindow->collapsed)
 			reasons |= kWindowLatentVisibleCollapsedOwner;
-#if !__LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 		if (inWindow->groupHidden)
 			reasons |= kWindowLatentVisibleCollapsedGroup;
 #endif
@@ -10384,6 +10409,6 @@ WindowRef GetPreviousWindow(WindowRef inWindow)
 }
 #endif
 
-#if !__LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 #include "MacWindowExtras.inc"
 #endif
