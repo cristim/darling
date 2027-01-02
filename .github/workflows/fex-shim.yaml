@@ -107,7 +107,18 @@ env:
   FEX_BUILD_DIR: ${{ github.workspace }}/fex-build
 
 jobs:
+  # Same gate as actions.yaml: pull requests wait for a maintainer's approval in the
+  # ci-approval environment; every other run goes without it.
+  approval:
+    if: ${{ github.event_name == 'pull_request' }}
+    runs-on: ubuntu-latest
+    environment: ci-approval
+    steps:
+    - run: echo "Approved"
+
   fex-shim:
+    needs: approval
+    if: ${{ !cancelled() && (needs.approval.result == 'success' || needs.approval.result == 'skipped') }}
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 60
     steps:
@@ -115,6 +126,10 @@ jobs:
       uses: actions/checkout@v4
       with:
         submodules: false
+
+    # mldr's commpage.c includes xnu's darling/commpage_caps.h
+    - name: Checkout xnu
+      run: git submodule update --init --depth 1 src/external/xnu
 
     - name: Read the pinned FEX commit
       id: pin

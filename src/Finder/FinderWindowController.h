@@ -53,6 +53,12 @@ typedef NS_ENUM(NSInteger, FinderViewStyle) {
 // Go > Enclosing Folder (Command-Up): the folder's enclosing folder, with the folder selected in it
 - (IBAction)goToEnclosingFolder:(id)sender;
 
+// Go > Go to Folder (Shift-Command-G): asks for a path and goes there
+- (IBAction)goToFolder:(id)sender;
+// Goes to the path, which may start with ~ and may be relative to the folder shown: a folder is shown in the window,
+// anything else is selected in its enclosing folder. NO if nothing is there.
+- (BOOL)goToPath:(NSString *)path;
+
 // File > Open (Command-O) and Go > Selected Item (Command-Down): each selected item, as if double-clicked
 - (IBAction)openSelection:(id)sender;
 
@@ -76,11 +82,16 @@ typedef NS_ENUM(NSInteger, FinderViewStyle) {
 // View > Show/Hide Sidebar (Control-Command-S); a window whose folder's style hides the sidebar opens without it
 - (IBAction)toggleSidebar:(id)sender;
 
+// View > Show/Hide Path Bar (Option-Command-P), shared by all Finder windows.
+- (IBAction)togglePathBar:(id)sender;
+
 // File > Eject (Command-E): ejects the volume the window's folder is on; enabled when it can be ejected
 - (IBAction)eject:(id)sender;
 
 // Edit > Copy (Command-C): the selected items' file URLs onto the general pasteboard
 - (IBAction)copy:(id)sender;
+// The selection in display order, or the window's folder when nothing is selected.
+- (NSArray<NSURL *> *)itemsForCopyAsPathname;
 // Edit > Paste (Command-V): copies the pasteboard's items (those that still exist) into the window's folder
 - (IBAction)paste:(id)sender;
 // Edit > Move Item Here (Option-Command-V): moves them there

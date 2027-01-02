@@ -96,6 +96,7 @@
         "src/lib",
         "src/libcache",
         "src/libdarlingdbus",
+        "src/libdarlinginference",
         "src/libelfloader",
         "src/libgcc",
         "src/libm",
@@ -185,6 +186,7 @@
         "src/lib",
         "src/libcache",
         "src/libdarlingdbus",
+        "src/libdarlinginference",
         "src/libelfloader",
         "src/libgcc",
         "src/libm",
@@ -211,7 +213,11 @@
       ]
     },
     "DSTools": {
-      "dir": "src/external/DSTools"
+      "dir": "src/external/DSTools",
+      "extra_paths": [
+        "src/opendirectory_internal",
+        "src/external/OpenDirectory"
+      ]
     },
     "DirectoryService": {
       "dir": "src/external/DirectoryService",
@@ -866,6 +872,34 @@
         "i386"
       ]
     },
+    "pfw-ToolKit": {
+      "dir": "src/private-frameworks/ToolKit",
+      "group": "fw",
+      "arches": [
+        "x86_64",
+        "arm64",
+        "i386"
+      ],
+      "build_paths": [
+        "swift-overlay-modules/ToolKit"
+      ]
+    },
+    "fw-Accessibility": {
+      "dir": "src/frameworks/Accessibility",
+      "extra_paths": [
+        "src/external/swift"
+      ],
+      "group": "fw",
+      "arches": [
+        "x86_64",
+        "arm64",
+        "i386"
+      ],
+      "build_paths": [
+        "swift-overlay-modules/x86_64/Accessibility.swiftmodule",
+        "swift-overlay-modules/arm64/Accessibility.swiftmodule"
+      ]
+    },
     "rest": {
       "arches": [
         "x86_64",
@@ -874,6 +908,7 @@
       ],
       "group": "rest",
       "hard": [
+        "fw-Accessibility",
         "sysroot",
         "toolchain"
       ],
@@ -900,7 +935,7 @@
       "ninja_all": true
     }
   },
-  "pack_version": "2",
+  "pack_version": "3",
   "base": ["foundation", "security"],
   "shards": {
     "fw": 4,

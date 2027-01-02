@@ -3,10 +3,13 @@
 # last one closes. See finder.md.
 # Needs DARLING_SKILLS (a darling-skills checkout), DARLING_ROOT (the installed tree), and a display of your own,
 # exported before the Darling container starts (it keeps the environment it started with; run `darling shutdown`
-# first): X11 with DISPLAY (and xdotool), or Wayland with WAYLAND_DISPLAY, XDG_RUNTIME_DIR, SWAYSOCK and
-# DARLING_APPKIT_BACKEND=wayland (and swaymsg, wtype). The test types keys into Finder's windows and drags its items
-# with the pointer: on Wayland, set VIRTUAL_POINTER to a build of src/external/cocotron/tests/wayland-virtual-pointer.c
-# (the drags are skipped without it).
+# first): X11 with DISPLAY (and xdotool), or Wayland with WAYLAND_DISPLAY, XDG_RUNTIME_DIR and
+# DARLING_APPKIT_BACKEND=wayland, on sway (SWAYSOCK; swaymsg, grim, wtype) or KWin (no SWAYSOCK; a private KWin started
+# with --no-lockscreen, KWIN_WAYLAND_NO_PERMISSION_CHECKS=1 and KWIN_SCREENSHOT_NO_PERMISSION_CHECKS=1 on the bus of
+# DBUS_SESSION_BUS_ADDRESS; python3-dbus, dbus-monitor, gdbus). The test types keys into Finder's windows and clicks
+# and drags its items: set VIRTUAL_POINTER (sway) to a build of
+# src/external/cocotron/tests/wayland-virtual-pointer.c, or KWIN_INPUT (KWin) to a build of
+# src/external/cocotron/tests/kwin-keys.c. Without it the cases that need the pointer are skipped.
 # The Option drags need a window manager that leaves Alt drags to the window. xfwm4 takes them by default
 # (easy_click=Alt): the test sets easy_click to none while it runs, through xfconf-query, which needs the session bus
 # that xfwm4 is on (DBUS_SESSION_BUS_ADDRESS). Turn the like off yourself in other window managers. On sway the test
@@ -30,6 +33,8 @@ guest_home=$(sed -n 2p "$work/whoami.out")
 home_name=$(basename "$guest_home")
 quit_finder
 detach_all
+# The path bar, which a run that was stopped can have left shown, takes room in every window
+guest no-path-bar "defaults delete com.apple.finder ShowPathBar; true"
 
 # open folder: a window titled with the folder's name
 guest open-f "open '$gw/F'"
@@ -109,15 +114,15 @@ detach_all
 
 # eject button: the eject button of the volume in the sidebar (Locations' second row, 297 points above the bottom
 # of a new window) ejects it; the window closes, and Finder's other windows stay
-if [ $display = wayland ]; then
-	skip "eject button: a headless sway has no pointer to click with (Command-E covers ejecting on Wayland)"
+if [ $pointer_ok = 0 ]; then
+	skip "eject button: no pointer"
 else
 guest open-f4 "open '$gw/F'"
 window F 30
 guest open-dmg4 "open '$gw/unmount-test.dmg'"
 if window "Unmount Test" 60; then
 	sleep 2
-	click 176 297
+	if [ $display = x11 ]; then click 187 297; else press $(at 187 297); fi
 	if ! window_gone "Unmount Test" 15 || [ "$(mounted)" != 0 ]; then
 		fail "eject button: windows $(windows 'Unmount Test'), mounted $(mounted)"
 	elif sleep 2 && [ "$(windows F)" != 1 ]; then
@@ -341,7 +346,7 @@ quit_finder
 # File operations (see finder.md). Windows are opened at known places; an 800-point window's icons are found by the
 # order of their names.
 if [ $pointer_ok = 0 ]; then
-	skip "file operations by drag: no pointer (set VIRTUAL_POINTER to a built tests/wayland-virtual-pointer.c)"
+	skip "file operations by drag: no pointer (set VIRTUAL_POINTER or KWIN_INPUT, see the header)"
 else
 
 # option-drag copies within a volume: Option-dragging a onto F copies it, a plain drag of b.txt moves it
@@ -422,20 +427,22 @@ guest detach-styled3 "hdiutil detach -quiet '$styled'; true"
 # progress: copying a large file shows a Copy window; its Stop ends the copy and leaves no file. The file (4 GiB,
 # written past the page cache) is read from the disk, so the copy outlasts the window's delay (1 s); where the copy is
 # over before the window could show, the case is skipped
-# The Copy panel is a window of its own on X11. On Wayland it is not a window of the compositor's tree: it is seen on
-# the screen, grey over the white of the folder window placed at (60, 60)
-copy_panel() { # <seconds>: waits for the panel; on X11 its id is in WID
-	if [ $display = x11 ]; then window Copy "$1"; return; fi
+# The Copy panel is a window of its own on X11 and on KWin. On sway it is not a window of the compositor's tree: it is
+# seen on the screen, grey over the white of the folder window placed at (60, 60)
+# (the compositor places it, so it is looked for under the toolbar of the folder window)
+panel_is_window() { [ $display = x11 ] || [ $compositor = kwin ]; }
+copy_panel() { # <seconds>: waits for the panel; where it is a window its id is in WID, else its corner in $panel
+	if panel_is_window; then window Copy "$1"; return; fi
 	local i
 	for ((i = 0; i < $1; i++)); do
 		screen panel
-		near "$(pixel panel 600 300)" "236 236 236" 6 && return 0
+		panel=$(find_copy_panel panel) && return 0
 		sleep 1
 	done
 	return 1
 }
 copy_panel_there() { # 0 if the panel is on the screen
-	if [ $display = x11 ]; then [ "$(windows Copy)" != 0 ]; else screen panel; near "$(pixel panel 600 300)" "236 236 236" 6; fi
+	if panel_is_window; then [ "$(windows Copy)" != 0 ]; else screen panel; find_copy_panel panel >/dev/null; fi
 }
 mkdir -p "$work/Big/T"
 dd if=/dev/zero of="$work/Big/huge" bs=8M count=512 oflag=direct status=none
@@ -447,7 +454,12 @@ if window Big 30; then
 	drag $sx $sy $tx $ty option
 	if copy_panel 3; then
 		# the panel's Stop button
-		if [ $display = x11 ]; then read -r bx by <<<"$(at 385 54)"; else bx=626 by=263; fi
+		if panel_is_window; then
+			read -r bx by <<<"$(at 385 54)"
+		else
+			read -r px py <<<"$panel"
+			bx=$((px + 390)) by=$((py + 78))
+		fi
 		press $bx $by
 		for ((i = 0; i < 15; i++)); do copy_panel_there || break; sleep 1; done
 		sleep 3
@@ -522,7 +534,9 @@ echo b >"$work/C/b.txt"
 python3 -I -c 'import sys, zipfile; z = zipfile.ZipFile(sys.argv[1], "w"); z.writestr("inside.txt", "inside\n"); z.close()' "$work/C/arch.zip"
 quit_finder
 guest open-c "open '$gw/C'"
-if [ "$(rc open-c)" = 0 ] && window C 30; then
+if [ $pointer_ok = 0 ]; then
+	skip "archives, Get Info and context menus: no pointer (set VIRTUAL_POINTER or KWIN_INPUT, see the header)"
+elif [ "$(rc open-c)" = 0 ] && window C 30; then
 	place 100 100
 	cwid=$WID
 	read -r ax ay <<<"$(at "$(item_x 0)" $item_up)"
@@ -558,7 +572,7 @@ if [ "$(rc open-c)" = 0 ] && window C 30; then
 		screen get-info
 		keep get-info
 		if differ before-info get-info; then pass "get info: the window opens"; else fail "get info: nothing opened"; fi
-		wtype -M logo -k w -m logo
+		close_panel
 		sleep 2
 		screen after-info
 		if differ get-info after-info; then pass "get info: the window closes"; else fail "get info: the window stays"; fi
@@ -607,5 +621,130 @@ else
 	fail "context menu: no window C: $(outputs open-c)"
 fi
 quit_finder
+
+# Pathnames. The reader writes exact bytes and checks the item count and flavour for pathname copies.
+finder_sources=()
+for source in "$here/../src/Finder/"*.m; do
+	[ "${source##*/}" = main.m ] || finder_sources+=("$source")
+done
+path_copy() { # <case> <expected text> [pathname or text]
+	local label=$1 mode=${3:-pathname}
+	printf '%s' "$2" >"$work/path-expected"
+	guest read-path "'$gw/finder-path-ui' '$mode'"
+	if [ "$(rc read-path)" = 0 ] && cmp -s "$work/path-expected" "$work/read-path.out"; then
+		pass "$label"
+	else
+		fail "$label: clipboard bytes or types did not match"
+	fi
+}
+sheet_key() { # The sheet already has the keyboard. Leave its parent window alone.
+	if [ $display = x11 ]; then
+		case $1 in
+			cmd+*) xdotool key "super+${1#cmd+}" ;;
+			*) xdotool key "$1" ;;
+		esac
+	elif [ $compositor = kwin ]; then
+		chord "$1"
+	else
+		case $1 in
+			cmd+alt+*) wtype -M logo -M alt -k "${1#cmd+alt+}" -m alt -m logo ;;
+			cmd+*) wtype -M logo -k "${1#cmd+}" -m logo ;;
+			*) wtype -k "$1" ;;
+		esac
+	fi
+	sleep 1
+}
+
+deep=Pathnames
+printf -v component '%078d' 0
+for i in {1..9}; do deep="$deep/level-$i-$component"; done
+mkdir -p "$work/$deep" "$work/Pathnames/A" "$work/Pathnames/B" "$work/Clipboard Paths"
+touch "$work/$deep/sample.txt" "$work/Pathnames/sample.txt"
+names=('A space' 'B "quote"' $'C line\nbreak' $'D Umlaut a\u0308' $'E Umlaut \u00e4')
+expected=()
+for item in "${names[@]}"; do
+	touch "$work/Clipboard Paths/$item"
+	expected+=("$gw/Clipboard Paths/$item")
+done
+
+if build finder-pathnames "$here/src/finder_pathnames.m" "$here/../src/Finder/FinderPathname.m" \
+	-fobjc-arc -framework Foundation -I"$here/../src/Finder"; then
+	guest pathname-unit "'$gw/finder-pathnames'"
+	if [ "$(rc pathname-unit)" = 0 ]; then pass "pathname strings and titles"; else fail "$(outputs pathname-unit)"; fi
+else
+	fail "build the pathname string test"
+fi
+if build finder-path-ui "$here/src/finder_path_ui.m" "${finder_sources[@]}" "$here/../src/Finder/FinderInfoResourceDecoder.c" \
+	-fobjc-arc -framework AppKit -framework Foundation -framework CoreServices -framework ImageIO \
+	-I"$here/../src/Finder" -I"$here/../src/external/xnu/darling/include"; then
+	guest pathname-ui "'$gw/finder-path-ui' '$gw/Pathnames' '$gw/$deep'"
+	if [ "$(rc pathname-ui)" = 0 ]; then pass "pathname menus, path bar and Get Info"; else fail "$(outputs pathname-ui)"; fi
+
+	guest open-paths "open '$gw/Clipboard Paths'"
+	if window "Clipboard Paths" 30; then
+		key cmd+alt+c
+		path_copy "pathname shortcut without a selection" "$gw/Clipboard Paths"
+		key cmd+2
+		for i in "${!names[@]}"; do
+			letter=${names[i]:0:1}
+			key "${letter,,}"
+			key cmd+alt+c
+			path_copy "pathname shortcut preserves filename $((i + 1))" "${expected[i]}"
+		done
+		key cmd+a
+		key cmd+alt+c
+		printf -v paths '%s\n' "${expected[@]}"
+		path_copy "pathname shortcut copies the selected rows in order" "${paths%$'\n'}"
+
+		key a
+		key Return
+		key cmd+a
+		key cmd+c
+		path_copy "Copy in the rename editor" "${names[0]}" text
+		guest clear-path "'$gw/finder-path-ui' clear"
+		key cmd+alt+c
+		path_copy "Copy as Pathname in the rename editor" "${names[0]}" text
+		key Escape
+
+		shot path-bar-before
+		size_before=$(client_size)
+		key cmd+alt+p
+		shot path-bar-after
+		keep path-bar-after
+		if differ path-bar-before path-bar-after && [ "$size_before" = "$(client_size)" ]; then
+			pass "path bar shortcut changes the content without resizing the window"
+		else
+			fail "path bar shortcut did not change the content at the same size"
+		fi
+
+		mkdir "$work/Clipboard Paths/GoHere"
+		key cmd+shift+g
+		sheet_key cmd+c
+		path_copy "Go to Folder starts with the current path selected" "$gw/Clipboard Paths" text
+		guest clear-path "'$gw/finder-path-ui' clear"
+		sheet_key cmd+alt+c
+		path_copy "Go to Folder's editor handles Copy as Pathname" "$gw/Clipboard Paths" text
+		typed GoHere
+		sheet_key Return
+		if window GoHere 15; then
+			pass "Go to Folder replaces its selected path with typed text"
+			mv "$work/Clipboard Paths/GoHere" "$work/Clipboard Paths/GoMoved"
+			if window GoMoved 15; then
+				key cmd+alt+c
+				path_copy "the window follows a folder moved while it is open" "$gw/Clipboard Paths/GoMoved"
+			else
+				fail "the open folder does not follow its move"
+			fi
+			key cmd+alt+p
+		else
+			fail "Go to Folder did not navigate to the replacement path"
+		fi
+	else
+		fail "no pathname test window"
+	fi
+	quit_finder
+else
+	fail "build the pathname menu and clipboard test"
+fi
 
 [ $failures = 0 ]

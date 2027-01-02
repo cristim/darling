@@ -4,6 +4,8 @@
 usage: tests/subrepo-ci.py
 """
 import argparse
+import contextlib
+import io
 import json
 import os
 import re
@@ -154,6 +156,12 @@ class UnitsMatchCmake(unittest.TestCase):
         added = {d for dirs in self.added.values() for d in dirs} - {"src/frameworks", "src/private-frameworks"}
         self.assertEqual([d for d in sorted(added) if not ci.inside(d, keyed)], [])
         self.assertLessEqual({"src/libmis", "tools/macfork"}, set(self.cfg["units"]["rest"]["paths"]))
+
+    def test_the_toolchain_unit_packs_every_prebuilt_tool_that_the_configure_asks_for(self):
+        text = open(os.path.join(self.ROOT, "src", "CMakeLists.txt")).read()
+        asked = re.search(r"foreach\(tool\n(.*?)\)\n\t\t\tif \(NOT EXISTS", text, re.S).group(1)
+        asked = [t.replace("${APPLE_TARGET_TRIPLET_PRIMARY}", "{t}") for t in asked.split()]
+        self.assertEqual(sorted(asked), sorted(ci.HOST_TOOLS))
 
     def test_both_units_of_the_core_have_its_directories_in_their_key(self):
         paths = self.cfg["units"]["sysroot"]["paths"]
@@ -449,7 +457,7 @@ class UnitPack(unittest.TestCase):
 
     def test_a_unit_packs_the_paths_its_targets_write_outside_their_directories(self):
         with tempfile.TemporaryDirectory() as tmp:
-            for f in ("src/d/out.txt", "certs/Bundle/Index.data", "other/x"):
+            for f in ("src/d/out.txt", "certs/Bundle/Index.data", "other/x", "mods/one", "mods/two"):
                 os.makedirs(os.path.dirname(os.path.join(tmp, f)), exist_ok=True)
                 open(os.path.join(tmp, f), "w").write("x")
             os.symlink("missing.crt", os.path.join(tmp, "certs/abc.0"))
@@ -457,6 +465,11 @@ class UnitPack(unittest.TestCase):
             self.assertEqual(sorted(names), ["certs/Bundle/Index.data", "certs/abc.0", "src/d/out.txt", "units/u.cmake"])
             self.assertEqual(sorted(ci.unit_buildtree_names(tmp, "units/u.cmake", ["src/d"], {})),
                              ["src/d/out.txt", "units/u.cmake"])
+            # a single file, without its neighbour, and a path that a slice does not write
+            with contextlib.redirect_stdout(io.StringIO()) as out:
+                names = ci.unit_buildtree_names(tmp, "units/u.cmake", [], {"build_paths": ["mods/one", "none"]})
+            self.assertEqual(sorted(names), ["mods/one", "units/u.cmake"])
+            self.assertEqual(out.getvalue(), "units/u.cmake: no build path none\n")
 
 
 class MakeRoom(unittest.TestCase):

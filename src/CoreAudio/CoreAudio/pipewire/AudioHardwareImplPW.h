@@ -23,6 +23,8 @@ the Free Software Foundation, either version 3 of the License, or
 
 struct darling_pw_volume;
 
+class AudioHardwareStreamPW;
+
 // The HAL objects describe roles (default output, input, system output). Their
 // volume and mute follow the server's default sink or source node (pipe_volume.h);
 // while no server can be reached the values are kept locally.
@@ -95,6 +97,8 @@ private:
 	static OSStatus replyArray(UInt32* ioDataSize, void* outData,
 		const void* values, UInt32 count, UInt32 elementSize);
 	bool hasActiveStreams();
+	// Waits for the callbacks of a stream to end, then takes it out of m_streams, if it is still there.
+	void retire(AudioDeviceIOProcID procID, const std::shared_ptr<AudioHardwareStreamPW>& stream);
 	// Connects to the server's default node for volume and mute, if not yet done.
 	// Returns the connection or nullptr when no server can be reached.
 	std::shared_ptr<darling_pw_volume> volumeClient();
@@ -104,6 +108,7 @@ private:
 	void volumeChanged();
 	bool ownsScope(UInt32 scope) const;
 	// True for the input or output scope that is the device's own.
+	void notifyOwnSection(AudioObjectPropertySelector selector);
 	bool sideOf(UInt32 scope) const;
 
 	bool m_system;

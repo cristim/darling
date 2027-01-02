@@ -23,6 +23,7 @@ along with Darling.  If not, see <http://www.gnu.org/licenses/>.
 #include <sys/sysctl.h>
 #include <mach/machine.h>
 #include <CarbonCore/Gestalt.h>
+#include <CarbonCore/MixedModeCallable.h>
 #include <map>
 #include <mutex>
 
@@ -64,10 +65,15 @@ static int packedSystemVersion(int maj, int min, int patch)
 // (fold: gestaltFindFolderPresent and the folder descriptor bit) answer the same way: observed black-box on macOS 10.14.4 i386 (tier 2).
 // The Carbon version (cbon, gestaltCarbonVersion) is 0x160, noErr, to i386 and x86_64 processes of macOS 10.14.4 and to x86_64
 // processes of macOS 26.7.3 (black-box observation, tier 2); Carbon programs refuse to start when it is not answered.
+// AppleScript (ascr, gestaltAppleScriptAttr: present; ascv, gestaltAppleScriptVersion: a NumVersion like the component's own
+// version) is answered the same way: 1 and 0x01100270 to i386 and x86_64 processes of macOS 10.14.4, 1 and 0x01100280 to an
+// x86_64 process of macOS 26.7.3 (black-box observation, tier 2).
 // Test: tests/src/gestalt_standard_selectors.c
 static const struct { OSType selector; SInt32 value; } kStandardSelectors[] = {
 	{ 'addr', 0x00000007 },
 	{ 'apvr', 0x00000300 },
+	{ 'ascr', 0x00000001 },
+	{ 'ascv', 0x01100270 },
 	{ 'bclk', 0x7fffffff },
 	{ 'cbon', 0x00000160 },
 	{ 'cfrg', 0x00000001 },
@@ -150,6 +156,15 @@ static bool processorSelector(OSType type, SInt32* value)
 // Selectors an application installs or replaces. They are the process's own: nothing is shared with
 // other processes.
 static std::mutex g_gestaltLock;
+
+#if !__LP64__
+SelectorFunctionUPP NewSelectorFunctionUPP(SelectorFunctionProcPtr userRoutine) { return userRoutine; }
+void DisposeSelectorFunctionUPP(SelectorFunctionUPP userUPP) { (void) userUPP; }
+OSErr InvokeSelectorFunctionUPP(OSType selector, long* response, SelectorFunctionUPP userUPP)
+{
+	return _MixedModeCallableProc(userUPP)(selector, response);
+}
+#endif
 static std::map<OSType, SInt32>& gestaltOverrides()
 {
 	static auto* m = new std::map<OSType, SInt32>;
@@ -263,7 +278,7 @@ OSErr Gestalt(OSType type, SInt32* value)
 			function = it->second;
 	}
 	if (function)  // called without the lock: it may call Gestalt itself
-		return function(type, value);
+		return _MixedModeCallableProc(function)(type, value);
 #ifdef __ppc__
 	if (processorSelector(type, value))
 		return noErr;

@@ -61,6 +61,21 @@ static DPSetting *Identity(NSString *key, NSString *title, NSString *help, NSStr
         @[ NSLocalizedString(@"Inside the main window", nil), NSLocalizedString(@"Inside each window", nil), NSLocalizedString(@"On the screen", nil), NSLocalizedString(@"Automatic", nil) ]);
 }
 
+// How AppKit draws the standard controls: for every application, or with one more choice for a single application, which can
+// keep the standard look while the others have the rounded one.
++ (DPSetting *)controlLookSettingForApplication:(BOOL)application
+{
+    NSString *standard = NSLocalizedString(@"Standard (macOS Mojave)", nil), *rounded = NSLocalizedString(@"Rounded (macOS 27)", nil);
+    DPSetting *s = Choice(@"DarlingControlLook", kAppKit, DPScopeUser,
+        NSLocalizedString(@"Look of the controls", nil),
+        NSLocalizedString(@"How buttons, fields, sliders, tabs and the other controls of applications look: as in macOS Mojave, or rounder and flatter, as in macOS 27. Both have a light and a dark version. Applications that draw their own controls are not affected. A change applies to applications started afterwards.", nil),
+        standard,
+        application ? @[ @"standard", @"rounded" ] : @[ @"rounded" ],
+        application ? @[ standard, rounded ] : @[ rounded ]);
+    s.defaultTitle = standard;
+    return s;
+}
+
 + (DPSetting *)terminateSetting
 {
     return Bool(@"TerminateAfterLastWindowClosed", kAppKit, DPScopeUser,
@@ -128,11 +143,66 @@ static DPSetting *Identity(NSString *key, NSString *title, NSString *help, NSStr
     return s;
 }
 
+// The look of the controls of classic programs (classic_screen.h): for every program, or (with a
+// creator code) for the programs of that creator, where "auto" asks for Automatic whatever the
+// setting for every program is.
++ (DPSetting *)classicControlLookSettingForCreator:(NSString *)creator title:(NSString *)title
+{
+    NSArray *looks = @[ @"classic", @"modern" ];
+    NSArray *titles = @[ NSLocalizedString(@"Classic", nil), NSLocalizedString(@"Modern", nil) ];
+    if (creator == nil) {
+        DPSetting *s = Choice(@"ClassicControlLook", kClassic, DPScopeUser,
+            NSLocalizedString(@"Controls of classic programs", nil),
+            NSLocalizedString(@"The buttons, check boxes, radio buttons, pop-up menus and scroll bars of a classic Mac OS program. Classic draws them black and white, as the first Macs did, whatever the colours of the screen. Modern draws them as other applications do, except on a black and white screen, where those cannot be read and they are Classic. Automatic is the same as Modern. The program's own setting below wins over this one.", nil),
+            NSLocalizedString(@"Automatic", nil), looks, titles);
+        s.defaultTitle = NSLocalizedString(@"Automatic", nil);
+        return s;
+    }
+    DPSetting *s = Choice([@"ClassicControlLook." stringByAppendingString:creator], kClassic, DPScopeUser, title, nil,
+        NSLocalizedString(@"as for all programs", nil),
+        [@[ @"auto" ] arrayByAddingObjectsFromArray:looks],
+        [@[ NSLocalizedString(@"Automatic", nil) ] arrayByAddingObjectsFromArray:titles]);
+    s.defaultTitle = NSLocalizedString(@"Same as for all programs", nil);
+    return s;
+}
+
+// The fonts in the list of a classic program (classic_screen.h): for every program, or (with a creator
+// code) for the programs of that creator, which can have all fonts while the others have the classic ones.
++ (DPSetting *)classicFontsSettingForCreator:(NSString *)creator title:(NSString *)title
+{
+    NSString *all = NSLocalizedString(@"All fonts", nil), *classic = NSLocalizedString(@"Only classic fonts", nil);
+    if (creator == nil) {
+        DPSetting *s = Choice(@"ClassicFonts", kClassic, DPScopeUser,
+            NSLocalizedString(@"Fonts of classic programs", nil),
+            NSLocalizedString(@"Some programs cannot cope with hundreds of fonts. A document still gets a font that is not listed.", nil),
+            all, @[ @"classic" ], @[ classic ]);
+        s.defaultTitle = all;
+        return s;
+    }
+    DPSetting *s = Choice([@"ClassicFonts." stringByAppendingString:creator], kClassic, DPScopeUser, title, nil,
+        NSLocalizedString(@"as for all programs", nil), @[ @"all", @"classic" ], @[ all, classic ]);
+    s.defaultTitle = NSLocalizedString(@"Same as for all programs", nil);
+    return s;
+}
+
+// The names of the classic fonts, separated by commas; the Font Manager's own list (QDFonts.c) when it is not set
++ (DPSetting *)classicFontNamesSetting
+{
+    DPSetting *s = [DPSetting settingWithKey:@"ClassicFontNames" domain:kClassic kind:DPKindText scope:DPScopeUser
+        title:NSLocalizedString(@"Classic fonts", nil)
+        help:nil
+        defaultText:NSLocalizedString(@"the fonts of the first Macs", nil)];
+    s.stringLimit = 1024;
+    s.placeholder = NSLocalizedString(@"Chicago, Geneva, Monaco, Times...", nil);
+    return s;
+}
+
 + (NSArray<DPSetting *> *)applicationSettings
 {
     return @[
         [self terminateSetting],
         [self menuBarStyleSetting],
+        [self controlLookSettingForApplication:YES],
         Bool(@"DesktopFileChooser", kAppKit, DPScopeUser, NSLocalizedString(@"Desktop file chooser", nil), nil, NSLocalizedString(@"Off", nil)),
         Bool(@"CAMetalLayerForceOpenGL", @"org.darlinghq.QuartzCore", DPScopeUser, NSLocalizedString(@"Metal layers through OpenGL", nil), nil, NSLocalizedString(@"Off", nil)),
     ];
@@ -186,6 +256,7 @@ static DPSetting *Identity(NSString *key, NSString *title, NSString *help, NSStr
                    NSLocalizedString(@"compositor", nil),
                    @[ @"client" ], @[ NSLocalizedString(@"Drawn by the application", nil) ]),
             scale,
+            [self controlLookSettingForApplication:NO],
             [self menuBarStyleSetting],
         ];
         [list addObject:section];
@@ -351,7 +422,8 @@ static DPSetting *Identity(NSString *key, NSString *title, NSString *help, NSStr
         section.identifier = @"classic";
         section.title = NSLocalizedString(@"Classic", nil);
         section.note = NSLocalizedString(@"Classic Mac OS programs (68K and PowerPC) read these settings when they start: a change applies to programs started afterwards.", nil);
-        section.userSettings = @[ [self classicDepthSettingForCreator:nil title:nil], [self classicSizeSettingForCreator:nil title:nil] ];
+        section.userSettings = @[ [self classicDepthSettingForCreator:nil title:nil], [self classicSizeSettingForCreator:nil title:nil],
+            [self classicControlLookSettingForCreator:nil title:nil], [self classicFontsSettingForCreator:nil title:nil], [self classicFontNamesSetting] ];
         [list addObject:section];
 
         // Application lifecycle (the section's own controls are the global value and the per-application list)

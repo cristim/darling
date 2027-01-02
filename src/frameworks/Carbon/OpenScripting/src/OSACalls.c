@@ -31,6 +31,7 @@
 #include <OpenScripting/OpenScripting.h>
 #include <OSAPrivateSelectors.h>
 #include <alloca.h>
+#include <CarbonCore/MixedModeCallable.h>
 
 // The block is laid out as Inside Macintosh: More Macintosh Toolbox, chapter 6, describes it: paramSize counts the bytes of the
 // arguments, without the instance; on 64-bit machines the instance comes first and the arguments follow in order, on 32-bit ones the
@@ -268,6 +269,19 @@ OSAError ASGetSourceStyleNames(ComponentInstance scriptingComponent, SInt32 mode
 	return REQUEST(scriptingComponent, kASSelectGetSourceStyleNames, L(modeFlags), L(resultingSourceStyleNamesList));
 }
 
+// The headers declare these two for 32-bit programs; elsewhere the component does not know the requests.
+struct STElement;
+
+OSAError ASGetSourceStyles(ComponentInstance scriptingComponent, struct STElement*** resultingSourceStyles)
+{
+	return REQUEST(scriptingComponent, kASSelectGetSourceStyles, L(resultingSourceStyles));
+}
+
+OSAError ASSetSourceStyles(ComponentInstance scriptingComponent, struct STElement** sourceStyles)
+{
+	return REQUEST(scriptingComponent, kASSelectSetSourceStyles, L(sourceStyles));
+}
+
 // ---- properties and handlers (ASDebugging.h) ----
 
 OSAError OSAGetProperty(ComponentInstance scriptingComponent, SInt32 modeFlags, OSAID contextID, const AEDesc* variableName, OSAID* resultingScriptValueID)
@@ -299,6 +313,85 @@ OSAError OSAGetHandlerNames(ComponentInstance scriptingComponent, SInt32 modeFla
 {
 	return REQUEST(scriptingComponent, kDarlingOSASelectGetHandlerNames, L(modeFlags), L(contextID), L(resultingHandlerNames));
 }
+
+OSAError OSAGetSysTerminology(ComponentInstance scriptingComponent, SInt32 modeFlags, short terminologyID, AEDesc* terminologyList)
+{
+	return REQUEST(scriptingComponent, kDarlingOSASelectGetSysTerminology, L(modeFlags), L(terminologyID), L(terminologyList));
+}
+
+#if !__LP64__
+
+OSAError OSAGetAppTerminology(ComponentInstance scriptingComponent, long modeFlags, FSSpec* fileSpec,
+	short terminologyID, Boolean* didLaunch, AEDesc* terminologyList)
+{
+	if (!fileSpec || !terminologyList)
+		return paramErr;
+	if (didLaunch)
+		*didLaunch = false;
+	AEInitializeDesc(terminologyList);
+	return REQUEST(scriptingComponent, kDarlingOSASelectGetAppTerminology, modeFlags, L(fileSpec), L(terminologyID),
+		L(didLaunch), L(terminologyList));
+}
+
+OSAError ASGetAppTerminology(ComponentInstance scriptingComponent, FSSpec* fileSpec, short terminologyID,
+	Boolean* didLaunch, AEDesc* terminologyList)
+{
+	return OSAGetAppTerminology(scriptingComponent, kOSAModeNull, fileSpec, terminologyID, didLaunch, terminologyList);
+}
+
+OSAError ASSetProperty(ComponentInstance scriptingComponent, OSAID contextID, const AEDesc* variableName,
+	OSAID scriptValueID)
+{
+	return OSASetProperty(scriptingComponent, kOSAModeNull, contextID, variableName, scriptValueID);
+}
+
+OSAError ASGetProperty(ComponentInstance scriptingComponent, OSAID contextID, const AEDesc* variableName,
+	OSAID* resultingScriptValueID)
+{
+	return OSAGetProperty(scriptingComponent, kOSAModeNull, contextID, variableName, resultingScriptValueID);
+}
+
+OSAError ASSetHandler(ComponentInstance scriptingComponent, OSAID contextID, const AEDesc* handlerName,
+	OSAID compiledScriptID)
+{
+	return OSASetHandler(scriptingComponent, kOSAModeNull, contextID, handlerName, compiledScriptID);
+}
+
+OSAError ASGetHandler(ComponentInstance scriptingComponent, OSAID contextID, const AEDesc* handlerName,
+	OSAID* resultingCompiledScriptID)
+{
+	return OSAGetHandler(scriptingComponent, kOSAModeNull, contextID, handlerName, resultingCompiledScriptID);
+}
+
+OSACreateAppleEventUPP NewOSACreateAppleEventUPP(OSACreateAppleEventProcPtr userRoutine) { return userRoutine; }
+OSASendUPP NewOSASendUPP(OSASendProcPtr userRoutine) { return userRoutine; }
+OSAActiveUPP NewOSAActiveUPP(OSAActiveProcPtr userRoutine) { return userRoutine; }
+
+void DisposeOSACreateAppleEventUPP(OSACreateAppleEventUPP userUPP) {}
+void DisposeOSASendUPP(OSASendUPP userUPP) {}
+void DisposeOSAActiveUPP(OSAActiveUPP userUPP) {}
+
+OSErr InvokeOSACreateAppleEventUPP(AEEventClass theAEEventClass, AEEventID theAEEventID,
+	const AEAddressDesc* target, short returnID, long transactionID, AppleEvent* result, long refCon,
+	OSACreateAppleEventUPP userUPP)
+{
+	return _MixedModeCallableProc(userUPP)(theAEEventClass, theAEEventID, target, returnID, transactionID, result, refCon);
+}
+
+OSErr InvokeOSASendUPP(const AppleEvent* theAppleEvent, AppleEvent* reply, AESendMode sendMode,
+	AESendPriority sendPriority, long timeOutInTicks, AEIdleUPP idleProc, AEFilterUPP filterProc, long refCon,
+	OSASendUPP userUPP)
+{
+	return _MixedModeCallableProc(userUPP)(theAppleEvent, reply, sendMode, sendPriority, timeOutInTicks,
+		idleProc, filterProc, refCon);
+}
+
+OSErr InvokeOSAActiveUPP(long refCon, OSAActiveUPP userUPP)
+{
+	return _MixedModeCallableProc(userUPP)(refCon);
+}
+
+#endif
 
 // ---- the generic scripting component (OSAGeneric.h) ----
 

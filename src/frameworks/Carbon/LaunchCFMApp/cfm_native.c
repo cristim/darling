@@ -1,6 +1,8 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
+#define _GNU_SOURCE  /* dladdr */
 #include "cfm_native.h"
 
+#include <dlfcn.h>
 #include <limits.h>
 #include <pthread.h>
 #include <stdio.h>
@@ -122,6 +124,15 @@ static uint32_t native_invoke(void *ctx, uint32_t code, const uint32_t args[CFM_
 	(void)ctx;
 	return cfm_native_call((uint32_t (*)(uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t,
 		uint32_t))(uintptr_t)code, args);
+}
+
+/* A function of an image that dyld loaded; the program's own code and the thunks are in memory that dyld does not know */
+static int native_is_native(void *ctx, uint32_t address)
+{
+	Dl_info info;
+
+	(void)ctx;
+	return dladdr((const void *)(uintptr_t)address, &info) != 0;
 }
 
 static cfm_native_fn carbon_routine(const struct cfm_native *n, const char *name)
@@ -356,18 +367,25 @@ const char *cfm_native_set_default_directory(struct cfm_native *n, const char *a
 	memcpy(&directory, info + NODE_ID_AT, sizeof directory);
 	if (((int16_t (*)(const uint8_t *, int16_t, int32_t))set_vol)(NULL, volume, directory) != 0)
 		return "the folder of the application cannot be made the default directory";
+	classic_tb_set_launch_directory(volume, directory);
 	return NULL;
 }
 
 static uint32_t native_finder_name(void *ctx)
 {
-	return ((const struct cfm_native *)ctx)->block_at + BLOCK_FINDER;
+	const struct cfm_native *n = ctx;
+
+	if (n->get_finder_name != NULL)
+		return (uint32_t)(uintptr_t)n->get_finder_name();
+	return n->block_at + BLOCK_FINDER;
 }
 
 static uint32_t native_application_name(void *ctx)
 {
 	const struct cfm_native *n = ctx;
 
+	if (n->get_cur_ap_name != NULL)
+		return (uint32_t)(uintptr_t)n->get_cur_ap_name();
 	return n->has_name ? n->block_at + BLOCK_NAME : 0;
 }
 
@@ -460,8 +478,21 @@ const char *cfm_native_init(struct cfm_native *n, const struct cfm_host *host, c
 	n->system_zone_at = n->block_at + BLOCK_SYSZONE;
 	memcpy(n->block + BLOCK_FINDER, "\006Finder", 7);
 	n->has_name = app_path != NULL;
+	n->get_cur_ap_name = NULL;
+	/* LMSetFinderName is a CarbonCore import, so LMGetFinderName of the bridge reads CarbonCore's string too */
+	n->get_finder_name = (uint8_t *(*)(void))(uintptr_t)find(find_ctx, "LMGetFinderName");
 	if (n->has_name)
+	{
+		void (*set_name)(const uint8_t *) = (void (*)(const uint8_t *))(uintptr_t)find(find_ctx, "LMSetCurApName");
+		uint8_t *(*get_name)(void) = (uint8_t *(*)(void))(uintptr_t)find(find_ctx, "LMGetCurApName");
+
 		set_pascal_name(n->block + BLOCK_NAME, app_path);
+		/* CarbonLib and the classic bridge read the same Pascal string when CarbonCore owns it. */
+		if (set_name != NULL && get_name != NULL) {
+			set_name(n->block + BLOCK_NAME);
+			n->get_cur_ap_name = get_name;
+		}
+	}
 	n->qd = (struct cfm_qd_source){ .ctx = n, .the_port = native_the_port, .pattern = native_pattern,
 		.arrow = native_arrow, .screen_bits = native_screen_bits };
 	n->tb = (struct cfm_toolbox_source){ .ctx = n, .carbon = native_carbon, .scratch = native_scratch,
@@ -469,7 +500,7 @@ const char *cfm_native_init(struct cfm_native *n, const struct cfm_host *host, c
 		.system_zone = native_system_zone, .trap_area = native_trap_area, .vbl_timer = native_vbl_timer };
 	n->env = (struct cfm_bridge_env){ .ctx = n, .guest = native_guest, .qd = &n->qd, .init_cursor = native_init_cursor,
 		.upp = &n->upp, .vectors = &n->vectors, .call = native_invoke, .change_port = native_change_port, .the_port_at = &n->the_port_at,
-		.tb = &n->tb, .host = host, .classic = classic_tb_process() };
+		.tb = &n->tb, .host = host, .classic = classic_tb_process(), .is_native = native_is_native };
 	n->the_port_at = 0;
 	/* the event loop's functions are optional: without them the vertical retrace tasks are installed but never run */
 	n->loop_fn[0] = find(find_ctx, "GetMainEventLoop");

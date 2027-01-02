@@ -26,8 +26,9 @@
 #include <arm/cpu_capabilities.h>
 #else
 #include <i386/cpu_capabilities.h>
-#include <darling/commpage_caps.h>
 #endif
+#include <darling/commpage_caps.h>
+#include "host_address.h"
 
 static const char* SIGNATURE32 = "commpage 32-bit";
 static const char* SIGNATURE64 = "commpage 64-bit";
@@ -70,7 +71,7 @@ uint8_t commpage_cpu_count(long count)
 	return count > UINT8_MAX ? UINT8_MAX : (uint8_t) count;
 }
 
-static uint8_t active_cpu_count(void)
+uint8_t commpage_active_cpu_count(void)
 {
 	cpu_set_t allowed;
 	long count = 0;
@@ -149,7 +150,7 @@ void commpage_setup_arch(bool _64bit, bool emulated_x86)
 	*ncpus = commpage_cpu_count(sysconf(_SC_NPROCESSORS_CONF));
 
 	nactivecpus = (uint8_t*)CGET(_COMM_PAGE_ACTIVE_CPUS);
-	*nactivecpus = active_cpu_count();
+	*nactivecpus = commpage_active_cpu_count();
 
 	// Better imprecise information than no information
 	physcpus = (uint8_t*)CGET(_COMM_PAGE_PHYSICAL_CPUS);
@@ -211,6 +212,27 @@ void commpage_setup_arch(bool _64bit, bool emulated_x86)
 #endif
 	*cpu_caps = (uint32_t) my_caps;
 	*cpu_caps64 = my_caps;
+
+#if defined(__aarch64__)
+	// what Launch Services may open: the programs of other architectures this mldr can run
+	if (_64bit && !emulated_x86)
+	{
+		uint8_t guests = 0;
+#if DARLING_EMU_GUEST_X86_64
+		if (!host_has_address(X86_64_COMM_PAGE_BASE_ADDRESS))
+			guests |= DARLING_COMMPAGE_ARM64_NO_X86_64 | DARLING_COMMPAGE_ARM64_SMALL_ADDRESS_SPACE;
+#else
+		guests |= DARLING_COMMPAGE_ARM64_NO_X86_64;
+#endif
+#if !DARLING_EMU_GUEST_I386
+		guests |= DARLING_COMMPAGE_ARM64_NO_I386;
+#endif
+#if DARLING_EMU_GUEST_PPC
+		guests |= DARLING_COMMPAGE_ARM64_PPC_GUEST;
+#endif
+		commpage[DARLING_COMMPAGE_ARM64_GUESTS_OFFSET] = guests;
+	}
+#endif
 
 	if (sysinfo(&si) == 0)
 	{

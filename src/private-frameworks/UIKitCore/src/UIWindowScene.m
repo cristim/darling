@@ -20,16 +20,26 @@
 #import <UIKit/UITextInput.h>
 #import "UIGestureRecognizerPrivate.h"
 #import "UIInputPrivate.h"
+#import <objc/runtime.h>
 
 /* The content size of a scene's native window when its first window has no
  * size of its own.  UIKit documents no default; this is Darling's choice. */
 static const CGSize defaultSceneSize = { 1024, 768 };
+
+/* Darling's own, not Apple's: says per touch whether a view follows it. Asked when a drag starts, before the touch's
+ * phase and location are updated; the view may not have seen the touch yet and then decides from the touch itself.
+ * Only Mac Catalyst programs are asked: in an iOS program an override of touchesMoved:withEvent: always keeps the drag. */
+@interface UIView (DarlingWindowDrag)
+- (BOOL)_darlingFollowsTouch:(UITouch *)touch;
+@end
 
 @implementation UIWindowScene {
 	NSMutableArray<UIWindow *> *_windows;
 	UIMHHostWindow *_host;
 	__weak UIWindow *_keyWindow;
 	UITouch *_activeTouch;
+	BOOL _touchMayDragWindow;
+	NSHashTable<UIScrollView *> *_scrolledUnderToolbar;
 	BOOL _secondaryTouch;
 }
 
@@ -132,6 +142,7 @@ static const CGSize defaultSceneSize = { 1024, 768 };
 		[root insertSublayer:[window layer] below:[above layer]];
 	else
 		[root addSublayer:[window layer]];
+	[window _setHostTopInset:[host topInset]];
 	[window _hostDidResize:[host contentSize]];
 	if (![host isVisible])
 		[host orderFront];
@@ -168,6 +179,27 @@ static const CGSize defaultSceneSize = { 1024, 768 };
 			[each _hostDidResize:size];
 }
 
+- (void)_scrollView:(UIScrollView *)scrollView isScrolledUnderToolbar:(BOOL)scrolled
+{
+	if (scrolled && _scrolledUnderToolbar == nil)
+		_scrolledUnderToolbar = [NSHashTable weakObjectsHashTable];
+	if (scrolled)
+		[_scrolledUnderToolbar addObject:scrollView];
+	else
+		[_scrolledUnderToolbar removeObject:scrollView];
+	[_host setContentIsScrolledUnderToolbar:[[_scrolledUnderToolbar allObjects] count] > 0];
+}
+
+- (void)hostWindow:(UIMHHostWindow *)window didChangeTopInset:(CGFloat)inset
+{
+	for (UIWindow *each in [_windows copy]) {
+		if ([each isHidden])
+			continue;
+		[each _setHostTopInset:inset];
+		[each layoutIfNeeded];
+	}
+}
+
 - (void)hostWindowDidBecomeKey:(UIMHHostWindow *)window
 {
 	UIWindow *key = _keyWindow ?: [self _frontWindow];
@@ -179,8 +211,88 @@ static const CGSize defaultSceneSize = { 1024, 768 };
 {
 }
 
+/* How far the pointer goes with the button held before the window follows it. A choice of Darling's. */
+static const CGFloat windowDragDistance = 4;
+
+/* Whether a class of the program itself, not of UIKit, follows a touch that moves. */
+static BOOL followsMovingTouch(UIView *view)
+{
+	const char *framework = class_getImageName([UIView class]);
+	for (Class each = object_getClass(view); each != Nil; each = class_getSuperclass(each)) {
+		if (class_getImageName(each) == framework)
+			return NO;
+		unsigned count = 0;
+		Method *methods = class_copyMethodList(each, &count);
+		BOOL moved = NO, answers = NO;
+		for (unsigned i = 0; i < count; i++) {
+			moved |= method_getName(methods[i]) == @selector(touchesMoved:withEvent:);
+			answers |= !_UIKitIsIOS() && method_getName(methods[i]) == @selector(_darlingFollowsTouch:);
+		}
+		free(methods);
+		if (answers) /* It is asked later, for its own override and those above it. */
+			return NO;
+		if (moved)
+			return YES;
+	}
+	return NO;
+}
+
+/* Whether nothing at this place of the content uses a drag: no control, no view that takes text or follows the touch, and
+ * no gesture but a tap or the scrolling of a scroll view. */
+static BOOL leavesDragToWindow(UIView *view)
+{
+	for (; view != nil; view = [view superview]) {
+		if ([view isKindOfClass:[UIControl class]] || [view conformsToProtocol:@protocol(UITextInput)]
+		    || followsMovingTouch(view))
+			return NO;
+		for (UIGestureRecognizer *recognizer in [view gestureRecognizers]) {
+			if (![recognizer isEnabled] || [recognizer isKindOfClass:[UITapGestureRecognizer class]])
+				continue;
+			if ([view isKindOfClass:[UIScrollView class]] && recognizer == [(UIScrollView *)view panGestureRecognizer])
+				continue;
+			return NO;
+		}
+	}
+	return YES;
+}
+
+/* Whether a view that answers for itself wants this touch. */
+static BOOL claimsTouch(UITouch *touch)
+{
+	if (_UIKitIsIOS())
+		return NO;
+	for (UIView *view = [touch view]; view != nil; view = [view superview])
+		if ([view respondsToSelector:@selector(_darlingFollowsTouch:)] && [view _darlingFollowsTouch:touch])
+			return YES;
+	return NO;
+}
+
+/* Moves the window when a press under the toolbar or title bar becomes a drag that the content has no use for. */
+- (BOOL)_dragsWindowWith:(UIMHPointerEvent *)pointer host:(UIMHHostWindow *)host
+{
+	if (!_touchMayDragWindow || _activeTouch == nil || [pointer phase] != UIMHPointerPhaseDragged)
+		return NO;
+	CGPoint start = [_activeTouch _startLocation], now = [pointer location];
+	if (hypot(now.x - start.x, now.y - start.y) < windowDragDistance)
+		return NO;
+	_touchMayDragWindow = NO;
+	if (claimsTouch(_activeTouch))
+		return NO;
+	UITouch *touch = _activeTouch;
+	_activeTouch = nil;
+	[touch _updatePhase:UITouchPhaseCancelled location:now timestamp:[pointer timestamp]];
+	UIEvent *event = [[UIEvent alloc] _initWithType:UIEventTypeTouches timestamp:[pointer timestamp]
+	                                  modifierFlags:(UIKeyModifierFlags)[pointer modifierFlags] buttonMask:0];
+	[event _setTouches:[NSSet setWithObject:touch]];
+	[[UIApplication sharedApplication] sendEvent:event];
+	[host performWindowDrag];
+	return YES;
+}
+
 - (void)hostWindow:(UIMHHostWindow *)host pointerEvent:(UIMHPointerEvent *)pointer
 {
+	if ([self _dragsWindowWith:pointer host:host])
+		return;
 	if ([pointer phase] == UIMHPointerPhaseMoved) {
 		UIWindow *window = [self _frontWindow];
 		CGPoint location = [pointer location];
@@ -193,12 +305,12 @@ static const CGSize defaultSceneSize = { 1024, 768 };
 	/* A secondary click (or Control-click) opens a context menu where one is
 	 * offered; else the secondary button reaches only the recognizers that
 	 * ask for it. */
+	UIView *pressed = nil;
 	if ([pointer phase] == UIMHPointerPhaseDown) {
+		pressed = _UIKitViewForPress([self _frontWindow], [pointer location]);
 		_secondaryTouch = [pointer buttonNumber] == 1;
 		if (_secondaryTouch || ([pointer modifierFlags] & UIMHModifierControl)) {
-			UIWindow *window = [self _frontWindow];
-			UIView *view = [window hitTest:[window convertPoint:[pointer location] fromView:nil] withEvent:nil];
-			if (view != nil && _UIKitPresentContextMenu(view, host, [pointer location])) {
+			if (pressed != nil && _UIKitPresentContextMenu(pressed, host, [pointer location])) {
 				_activeTouch = nil;
 				return;
 			}
@@ -211,10 +323,11 @@ static const CGSize defaultSceneSize = { 1024, 768 };
 		if (window == nil)
 			return;
 		CGPoint location = [pointer location];
-		UIView *view = [window hitTest:[window convertPoint:location fromView:nil] withEvent:nil];
+		UIView *view = pressed;
 		_activeTouch = [[UITouch alloc] _initWithWindow:window view:view location:location
 		                                      timestamp:[pointer timestamp]
 		                                       tapCount:(NSUInteger)MAX([pointer clickCount], 1)];
+		_touchMayDragWindow = !_secondaryTouch && location.y < [host topInset] && leavesDragToWindow(view);
 		phase = UITouchPhaseBegan;
 		break;
 	}

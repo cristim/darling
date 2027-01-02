@@ -40,7 +40,7 @@ FIXED_SLICES = ("host", "native")  # slices of units that do not depend on the s
 TRIPLES = {"x86_64": "x86_64-apple-darwin20", "arm64": "aarch64-apple-darwin20", "i386": "i386-apple-darwin20"}
 # the files of a host-tools-build directory (src/CMakeLists.txt copies them into the build tree)
 HOST_TOOLS = ["ld64/{t}-ld", "ar/{t}-ar", "ar/{t}-ranlib", "misc/lipo", "misc/{t}-install_name_tool",
-              "buildtools/elfdep", "buildtools/getuuid", "buildtools/adhoc-sign", "buildtools/iconset2icns",
+              "buildtools/elfdep", "buildtools/getuuid", "buildtools/adhoc-sign", "buildtools/iconset2icns", "buildtools/macho-interface",
               "wrapgen/wrapgen", "rtsig"]
 FAT_MAGICS = {b"\xca\xfe\xba\xbe", b"\xbe\xba\xfe\xca", b"\xca\xfe\xba\xbf", b"\xbf\xba\xfe\xca"}
 MACHO_MAGICS = {b"\xfe\xed\xfa\xce", b"\xce\xfa\xed\xfe", b"\xfe\xed\xfa\xcf", b"\xcf\xfa\xed\xfe",
@@ -104,8 +104,9 @@ def expand_unit(name, u):
 
 def expand_dirs_unit(name, e):
     """A unit of directories added with darling_add_unit(<name> <dir>): its build tree and its install are packed, so
-    that later units import it instead of building it. e: dirs, and deps (the units that its dirs link against)."""
-    return {"mode": "unit", "cmake_unit": name, "dirs": e["dirs"], "paths": e["dirs"], "group": e.get("group", "fw"),
+    that later units import it instead of building it. e: dirs, deps (the units that its dirs link against), and
+    extra_paths (sources outside dirs that its dirs compile, which its key covers too)."""
+    return {"mode": "unit", "cmake_unit": name, "dirs": e["dirs"], "paths": e["dirs"] + e.get("extra_paths", []), "group": e.get("group", "fw"),
             "arches": e.get("arches", ["x86_64", "arm64", "i386"]),
             "hard": ["sysroot", "toolchain"] + e.get("deps", [])}
 
@@ -724,12 +725,16 @@ PACK_EXCLUDE = ["*.o", "*.d", "*.dSYM", "*.dSYM/*", "*/CMakeFiles/*", "*/cmake_i
 def unit_buildtree_names(build, description, dirs, u):
     """What a unit puts in its pack of the build tree: its description, the files of its directories, and the
     "build_paths" of its definition, which its targets write outside their directories (the certificate bundle
-    of openssl_certificates is made in <build>/certs and installed by the hostcerts directory of `rest`)."""
+    of openssl_certificates is made in <build>/certs and installed by the hostcerts directory of `rest`).
+    A build path is a directory or a single file."""
     names = [description]
     for d in dirs:
         names += buildtree_names(build, PACK_EXCLUDE, [], os.path.join(build, d))
     for p in u.get("build_paths", []):
-        names += buildtree_names(build, [], [], os.path.join(build, p))
+        path = os.path.join(build, p)
+        if not os.path.exists(path):
+            print("%s: no build path %s" % (description, p))
+        names += [p] if os.path.isfile(path) else buildtree_names(build, [], [], path)
     return names
 
 

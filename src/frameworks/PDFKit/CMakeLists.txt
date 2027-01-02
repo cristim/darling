@@ -26,9 +26,12 @@ add_framework(PDFKit
         src/PDFAnnotationFreeText.m
         src/PDFDocumentPrivate.m
         src/PDFDocument.m
+        src/PDFDocumentPermissions.m
         src/PDFDocumentFind.m
         src/PDFDocumentOutline.m
         src/PDFDocumentOutlineItem.m
+        src/PDFDocumentWriting.m
+        src/PDFMarkWriter.m
         src/SelectionRectInfo.m
         src/PDFPageLayerEffectPrivate.m
         src/PDFSelectionLayer.m
@@ -75,10 +78,6 @@ add_framework(PDFKit
         src/PDFAnnotationCircle.m
         src/PDFTileSurface.m
         src/TileRenderRequest.m
-        src/PDFTextCMap.m
-        src/PDFTextEncoding.m
-        src/PDFTextFont.m
-        src/PDFPageText.m
         src/PDFTilePoolPrivate.m
         src/PDFTilePool.m
         src/PDFAnnotationStampPrivateVars.m
@@ -149,6 +148,8 @@ add_framework(PDFKit
         src/PDFPrintView.m
         src/PDFPagePrivate.m
         src/PDFPage.m
+        src/PDFPageAnnotations.m
+        src/PDFTargetReader.m
         src/PDFPasswordLayerControllerPrivate.m
         src/PDFPasswordLayerController.m
         src/PDFPageRangePrivate.m
@@ -156,6 +157,7 @@ add_framework(PDFKit
         src/PDFAnnotationCGPDFObject.m
         src/PDFAnnotationPrivateVars.m
         src/PDFAnnotation.m
+        src/PDFAnnotationAppearance.m
         src/PDFActionResetFormPrivateVars.m
         src/PDFActionResetForm.m
         src/PDFRenderingPropertiesPrivate.m
@@ -204,4 +206,8 @@ add_framework(PDFKit
         CoreGraphics
         AppKit
         Onyx2D
+        CorePDF
 )
+
+# The text of a page is read in CorePDF, which PDFKit is built on.
+target_include_directories(PDFKit PRIVATE ../../private-frameworks/CorePDF/include)

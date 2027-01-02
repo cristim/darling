@@ -39,6 +39,9 @@ struct __CVPlane {
 	size_t height;
 	size_t bytesPerRow;
 	size_t offset; // from the start of the memory (or of the IOSurface) to the plane's first row
+	size_t bytesPerElement; // 0 for a buffer made from an IOSurface, and from the caller's planes when their count is not the format's
+	size_t extendedLeft, extendedRight, extendedTop, extendedBottom; // in elements of this plane
+	uint8_t* address; // CVPixelBufferCreateWithPlanarBytes: the caller's plane, used instead of memory + offset
 };
 
 struct __CVBuffer {
@@ -49,9 +52,12 @@ struct __CVBuffer {
 	size_t planeCount; // 0 for a buffer that is not planar; planes[0] still describes its pixels
 	struct __CVPlane planes[kMaxPlanes];
 	size_t dataSize;
+	size_t extendedLeft, extendedRight, extendedTop, extendedBottom; // the extended pixels, in pixels
 	uint8_t* memory; // the pixels of a buffer that is not backed by an IOSurface
 	Boolean ownsMemory;
 	CVPixelBufferReleaseBytesCallback releaseCallback;
+	CVPixelBufferReleasePlanarBytesCallback planarReleaseCallback; // CVPixelBufferCreateWithPlanarBytes only
+	Boolean externalPlanes; // the planes are the caller's, each at planes[i].address; memory is the caller's dataPtr
 	void* releaseRefCon;
 #if !defined(__ppc__)
 	IOSurfaceRef surface; // the buffer's pixels live in this surface when there is one; retained

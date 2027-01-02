@@ -4,18 +4,23 @@ Finder (`src/Finder`, installed as `/System/Library/CoreServices/Finder.app`) sh
 LaunchServices hands it folders and volumes: it declares Finder's "Folder" (`fold`) and "Volume" (`disk`) document
 types.
 
+Files dropped on the icon or row of an application that opens all of them (`LSCanURLAcceptURL`: those of its
+document declarations, and for a single-file application of the classic system also the documents with its creator
+or of the types it names) are opened with it; a drop on any other file does what it did before.
+
 ## Running the tests
 
 In-process tests, in the guest (`build/tmp/helpers/src-test.sh <mode> <file>`; each makes its own directory):
 - `tests/src/finder_directory.m`: the folder model. Visible items (no names starting with `.`, nothing with
   `NSURLIsHiddenKey`), their order, and the errors for a missing or unreadable folder. It passes unchanged on macOS
   10.14.4 and 26.7.3; the order it checks is the one macOS gives.
-- `tests/src/finder_window.m` (needs a display): a window's title and size, its icon view's items and labels, selecting
-  items, switching to the list view and back (the selection stays), showing another folder (the view stays), the
-  history (back, forward, the enclosing folder with the folder it came from selected), opening the selection, a
-  folder of 2000 items (scrolling to the last one shows it), a window whose folder is removed closing, going to a
-  folder that can't be read (the window stays, with an alert sheet; a history entry whose folder has gone is
-  dropped), and nothing in a window pointing at its controller once that has gone. It passes unchanged on both Macs.
+- `tests/src/finder_window.m` (needs a display): a window's title and size, its icon view's items and labels,
+  selecting items, switching to the list view and back (the selection stays), showing another folder (the view stays),
+  the history (back, forward, the enclosing folder with the folder it came from selected), opening the selection,
+  going to a path (absolute, relative, with ~, a file, one that is not there), a folder of 2000 items (scrolling to
+  the last one shows it), a window whose folder is removed closing, going to a folder that can't be read (the window
+  stays, with an alert sheet; a history entry whose folder has gone is dropped), and nothing in a window pointing at
+  its controller once that has gone. It passes unchanged on both Macs.
 - `tests/src/finder_sidebar_width.m` (needs a display): the sidebar's width. Its divider cannot be dragged (not on the
   divider and not within the points beside it), a window of another size changes the items' width and not the
   sidebar's, and hiding and showing the sidebar (Command-Option-S) still works.
@@ -140,8 +145,9 @@ AppKit fixes these needed, each with a test in `src/external/cocotron/tests` tha
 (`appkit-tableview-drag.m`, `appkit-outlineview-drag.m`); a label passing a press up the responder chain
 (`appkit-textfield-label-mouse-down.m`).
 
-The harness, `tests/finder.sh`, runs Finder through LaunchServices (`open` in the guest) on X11 or Wayland, like
-`tests/disk-image-mounter.sh` (same environment; see the header of the script):
+The harness, `tests/finder.sh`, runs Finder through LaunchServices (`open` in the guest) on X11 or Wayland (sway or
+KWin, the latter through `tests/finder-kwin.py`), like `tests/disk-image-mounter.sh` (same environment; see the header
+of the script):
 
 | case | checks |
 |---|---|
@@ -152,7 +158,7 @@ The harness, `tests/finder.sh`, runs Finder through LaunchServices (`open` in th
 | launch | `open -a Finder` (no documents) gives a window on the home folder |
 | volume | opening a disk image gives a window on its volume (DiskImageMounter, then LaunchServices) |
 | eject | with a window of F open, Command-E in the volume's window ejects the volume; its window closes, F's stays |
-| eject button | the same with the sidebar's eject button (X11 only: a headless sway has no pointer to click with) |
+| eject button | the same with the sidebar's eject button |
 | detached outside | `hdiutil detach` in the guest closes the volume's window |
 | reveal | `open -R F/one.txt` gives a window on F |
 | reveal several | `open -R` of files in F and G gives windows on both |
@@ -172,10 +178,21 @@ The harness, `tests/finder.sh`, runs Finder through LaunchServices (`open` in th
 | new folder and rename | Shift-Command-N, typing `Neu` and Return make the folder `Neu` |
 | trash | Command-A and Command-Delete move an item to `~/.Trash` (the item is in a folder the guest makes on the home folder's volume) |
 
+| pathname clipboard | Option-Command-C copies the current folder with no selection. In list view each file is copied separately, then all five in display order. Fixtures cover a space, double quotes, a newline, and an umlaut stored decomposed and precomposed: each name is copied as the disk has it, since a host program finds the file under no other spelling. The reader requires one item of type `NSPasteboardTypeString` and compares its UTF-8 bytes, including the separators and the absence of a final newline |
+| copy while renaming | Command-C and Option-Command-C copy the selected filename text from the inline editor |
+| path bar shortcut and moved folder | Option-Command-P changes the window's content at the same outer size. After opening a child folder, the test moves it and verifies that the window title and its copied pathname follow |
+| Go to Folder | The field opens with the current path selected for both copy shortcuts. Typing a child name replaces the selection and Return navigates into that folder |
+| pathname menus and preferences | `tests/src/finder_path_ui.m` checks the Edit alternate, singular, plural and folder titles, and the always-visible context entries for one item, several items and the background. It checks View titles and the shortcut, the default hidden bar, application to two open windows and the preference inherited by a new window |
+| path bar components | The in-process check uses the volume root, folder and selected item's tooltips, and exercises Open, double-click and Copy as Pathname. It switches icon to list view, hides the chrome, renames the selected folder and shrinks a deep path to the window minimum to check that middle components give way and the last part survives |
+| selectable Get Info values | The in-process check copies Kind, Size, Where and the dates with Command-C, copies a comment with the alternate, checks the editable fields' Tab order and verifies that the name starts unselected. A path longer than four lines raises the panel height, elides the middle and keeps the full tooltip and Copy value. The icon menu copies the item's own path |
+| pathname strings | `tests/src/finder_pathnames.m` checks the root, a directory URL with a trailing slash, exact characters and line separators, and singular and plural titles. It links only Foundation and can also run on the host |
+
 The drag cases place the windows (`xdotool windowmove`, `swaymsg move position`) and find an 800-point window's icons
 by the order of their names: the first icon row is 452 points up from the window's bottom edge, item *i* 263 + 115·*i*
-points from its left edge (measured up from the bottom, as Wayland windows have the menu bar on top). On Wayland they
-need `VIRTUAL_POINTER` (see the header of the script); Option is held with `wtype -M alt` for the whole drag. On X11
+points from its left edge (measured up from the bottom, as Wayland windows have the menu bar on top). On Wayland every
+case that clicks or drags needs `VIRTUAL_POINTER` (sway) or `KWIN_INPUT` (KWin), see the header of the script, and is
+skipped without it; Option is held for the whole drag. The Copy window on Wayland is placed by the compositor and is
+looked for on the screen. On X11
 Option is Alt, which xfwm4 takes for moving windows by default (`easy_click=Alt`): the script sets `easy_click` to
 `none` with `xfconf-query` while it runs and puts the old value back. On Wayland it tells sway to make the windows
 floating (sway keeps that rule until it is restarted): tiled windows have neither their own size nor a place.

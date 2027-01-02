@@ -36,6 +36,8 @@ enum {
 	kDarlingOSASelectGetHandler = 0x1104,
 	kDarlingOSASelectSetHandler = 0x1105,
 	kDarlingOSASelectGetHandlerNames = 0x1106,
+	kDarlingOSASelectGetAppTerminology = 0x1107,
+	kDarlingOSASelectGetSysTerminology = 0x1108,
 };
 
 #endif

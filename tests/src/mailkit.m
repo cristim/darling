@@ -50,6 +50,239 @@ static int check_reload_handlers(void)
 	return failed || calls != 2;
 }
 
+static int check_email_address_and_recipients(void)
+{
+	int f = 0;
+	NSMutableString *mut = [NSMutableString stringWithString:@"alice@example.com"];
+	MEEmailAddress *a = [[MEEmailAddress alloc] initWithRawString:mut];
+	[mut setString:@"mutated@example.org"];
+	if (!a || ![[a rawString] isEqualToString:@"alice@example.com"] ||
+	    ![[a addressString] isEqualToString:@"alice@example.com"]) { fprintf(stderr, "FAIL email mut\n"); ++f; }
+
+	MEEmailAddress *b = [[MEEmailAddress alloc] initWithRawString:@"alice@example.com"];
+	MEEmailAddress *aCopy = [a copy];
+	if (![a isEqual:b] || [a hash] != [b hash] || ![a isEqual:aCopy] || [a isEqual:nil] ||
+	    [a isEqual:@"alice@example.com"]) { fprintf(stderr, "FAIL email eq/copy\n"); ++f; }
+	NSDictionary *dict = [NSDictionary dictionaryWithObject:@"ok" forKey:a];
+	if (![[dict objectForKey:b] isEqualToString:@"ok"]) { fprintf(stderr, "FAIL email dict key\n"); ++f; }
+	[aCopy release]; [b release]; [a release];
+
+	const struct { NSString *raw; NSString *expected; } cases[] = {
+		{ @"  Alice Smith <alice@example.com>  ", @"alice@example.com" },
+		{ @"\"Quoted <not>\" <q@example.com>", @"q@example.com" },
+		{ @"\"a\\\"b\"@example.com", @"\"a\\\"b\"@example.com" },
+		{ @"\"a\\\\\"@example.com", @"\"a\\\\\"@example.com" },
+		{ @"Name (a (b <x@y>)) <c@example.com>", @"c@example.com" },
+		{ @"Name (a\\) <x@y>) <c@example.com>", @"c@example.com" },
+		{ @"user(a(b))@example.com", @"user@example.com" },
+		{ @"user(a\\)b)@example.com", @"user@example.com" },
+		{ @"user(a\\\\)@example.com", @"user@example.com" },
+		{ @"\"local(lit)\"@example.com", @"\"local(lit)\"@example.com" },
+		{ @"First <one@example.com> <two@example.com>", nil },
+		// A list is not one address: none is taken out of it.
+		{ @"Ann <a@x.org>, Bob <b@x.org>", nil }, { @"a@x.org, Bob <b@x.org>", nil }, { @"Ann <a@x.org>, b@x.org", nil },
+		{ @"\"Example, Ann\" <a@x.org>", @"a@x.org" }, { @"a@x.org", @"a@x.org" },
+		// QUIRK (see EmailAddressing.m): a name with an "@" leaves the address in the brackets.
+		{ @"a@x.org Bob <b@x.org>", @"b@x.org" }, { @"bob@x.org <ann@x.org>", @"ann@x.org" },
+		{ @"[a@x.org] <b@x.org>", nil },
+		{ @"a@x.org\r\nBob <b@x.org>", nil }, { @"a@x.org\uFF0CBob <b@x.org>", nil },
+		{ @"Ann \uFF1Ca@x.org\uFF1E\uFF0CBob <b@x.org>", nil }, { @"Team:a@x.org", nil }, { @"mailto:a@x.org", nil },
+		{ @"Ann\uFF1Ca@x.org\uFF1E", nil }, { @"a@x.org) <b@x.org>", nil }, { @"Ann :) <a@x.org>", nil },
+		{ @"Ann 5\" Doe <a@x.org>", nil }, { @"a@x.org,,", nil },
+		{ @"ann@x.org <ann@x.org>", @"ann@x.org" }, { @"O'Brien <o'brien@x.org>", @"o'brien@x.org" },
+		{ @"John Q. Public <jqp@x.org>", @"jqp@x.org" }, { @"Ann (Work) <a@x.org>", @"a@x.org" },
+		{ @"a@x.org (one (two@y), three:)", @"a@x.org" }, { @"a@x.org,", @"a@x.org" }, { @"Ann <a@x.org>;", @"a@x.org" },
+		{ @"Ann@X.org <ann@x.org>", @"ann@x.org" }, { @"a@X.ORG <a@x.org>", @"a@x.org" },
+		{ @"a@x.org\uFF1B", nil }, { @"Team\uFF1Aa@x.org", nil }, { @"\uFEFFa@x.org", nil },
+		{ @"Ann <a@x\u200B.org>", nil }, { @"a@x.org(c)b", nil },
+		{ @"\U0001F600 <emoji@example.com>", @"emoji@example.com" },
+		{ @"\"\"@example.com", @"\"\"@example.com" },
+		{ @"user@localhost", @"user@localhost" },
+		{ @"user@bad(c)domain.com", nil }, { @"a(c)b@example.com", nil },
+		{ @"user)@example.com", nil }, { @"user(c))@example.com", nil },
+		{ @"a\"b\"c@example.com", nil }, { @"\"a\"b@example.com", nil }, { @"user@\"example.com\"", nil },
+		{ @"user\\@example.com", nil }, { @"a,b@example.com", nil }, { @"a;b@example.com", nil },
+		{ @".@example.com", nil }, { @"a.@example.com", nil }, { @"user@.example.com", nil },
+		{ @"user@a..b.com", nil }, { @"user@example.com.", nil }, { @"a\x01@example.com", nil },
+		{ @"<a<b@example.com>", nil }, { @">a@example.com", nil }, { @"a@example.com\\", nil },
+		{ @"Alice <a@example.com> \"unclosed", nil }, { @"Alice <a@example.com> (unclosed", nil },
+		{ @"not-an-address", nil }, { @"", nil }, { @"   ", nil },
+		{ @"@example.com", nil }, { @"user@", nil }, { @"a@b@example.com", nil },
+		{ @"user@bad domain.com", nil }, { @"<unclosed@example.com", nil },
+		{ @"\"unclosed@example.com", nil }, { @"user(unclosed@example.com", nil }, { @"<>", nil },
+	};
+	for (size_t i = 0; i < sizeof(cases) / sizeof(cases[0]); ++i) {
+		MEEmailAddress *e = [[MEEmailAddress alloc] initWithRawString:cases[i].raw];
+		NSString *got = [e addressString];
+		if (!e || ![[e rawString] isEqualToString:cases[i].raw] ||
+		    (cases[i].expected ? ![got isEqualToString:cases[i].expected] : got != nil)) {
+			fprintf(stderr, "FAIL email case %zu got=%s\n", i, got ? [got UTF8String] : "(nil)"); ++f;
+		}
+		[e release];
+	}
+	MEEmailAddress *bare = [[MEEmailAddress alloc] init];
+	MEEmailAddress *nilAddr = [[MEEmailAddress alloc] initWithRawString:nil];
+	MEEmailAddress *nonStr = [[MEEmailAddress alloc] initWithRawString:(id)[NSNumber numberWithInt:1]];
+	if (!bare || ![[bare rawString] isEqualToString:@""] || [bare addressString] != nil ||
+	    !nilAddr || ![[nilAddr rawString] isEqualToString:@""] || [nilAddr addressString] != nil ||
+	    !nonStr || ![[nonStr rawString] isEqualToString:@""] || [nonStr addressString] != nil) {
+		fprintf(stderr, "FAIL email bare/nil/nonstr\n"); ++f;
+	}
+	[bare release]; [nilAddr release]; [nonStr release];
+
+	MEMessageRecipients *emptyRec = [[MEMessageRecipients alloc] init];
+	if (!emptyRec || [[emptyRec to] count] != 0 || [[emptyRec cc] count] != 0 ||
+	    [[emptyRec bcc] count] != 0 || [[emptyRec replyTo] count] != 0) { fprintf(stderr, "FAIL empty rec\n"); ++f; }
+	[emptyRec release];
+
+	MEEmailAddress *pre = [[[MEEmailAddress alloc] initWithRawString:@"pre@example.com"] autorelease];
+	NSMutableArray *toMut = [NSMutableArray arrayWithObjects:@"To One <to1@example.com>", pre, [NSNumber numberWithInt:7], nil];
+	MEMessageRecipients *rec = [[MEMessageRecipients alloc]
+		initWithStringsTo:toMut cc:[NSArray arrayWithObject:@"cc@example.com"]
+		              bcc:[NSArray arrayWithObject:@"bcc@example.com"]
+		          replyTo:[NSArray arrayWithObject:@"rt@example.com"]];
+	[toMut removeAllObjects];
+	if (!rec || [[rec to] count] != 2 || ![[[[rec to] objectAtIndex:0] addressString] isEqualToString:@"to1@example.com"] ||
+	    ![[[rec to] objectAtIndex:1] isEqual:pre] || [[rec cc] count] != 1 ||
+	    ![[[[rec cc] objectAtIndex:0] addressString] isEqualToString:@"cc@example.com"] ||
+	    [[rec bcc] count] != 1 || ![[[[rec bcc] objectAtIndex:0] addressString] isEqualToString:@"bcc@example.com"] ||
+	    [[rec replyTo] count] != 1 || ![[[[rec replyTo] objectAtIndex:0] addressString] isEqualToString:@"rt@example.com"]) {
+		fprintf(stderr, "FAIL recipients\n"); ++f;
+	}
+	[rec release];
+	return f;
+}
+
+static int check_compose_models(void)
+{
+	int f = 0;
+	MEAppExtensionsController *ctrl1 = [MEAppExtensionsController sharedInstance];
+	MEAppExtensionsController *ctrl2 = [MEAppExtensionsController sharedInstance];
+	MEAppExtensionsController *ctrlAlloc = [[MEAppExtensionsController alloc] init];
+	NSMethodSignature *secSig = [ctrl1 methodSignatureForSelector:@selector(hasSecurityExtensionsEnabled)];
+	const char *secRet = secSig ? [secSig methodReturnType] : "";
+	if (!ctrl1 || ctrl1 != ctrl2 || ![ctrl1 isKindOfClass:[MEAppExtensionsController class]] ||
+	    !ctrlAlloc || ![ctrl1 respondsToSelector:@selector(hasSecurityExtensionsEnabled)] ||
+	    !secSig || [secSig numberOfArguments] != 2 ||
+	    (strcmp(secRet, @encode(BOOL)) != 0) ||
+	    [ctrl1 hasSecurityExtensionsEnabled] || [ctrlAlloc hasSecurityExtensionsEnabled]) {
+		fprintf(stderr, "FAIL MEAppExtensionsController sharedInstance/hasSecurityExtensionsEnabled\n"); ++f;
+	}
+	[ctrlAlloc release];
+
+	MEMessageRecipients *rec = [[[MEMessageRecipients alloc]
+		initWithStringsTo:[NSArray arrayWithObjects:@"to1@example.com", @"to2@example.com", nil]
+		               cc:[NSArray arrayWithObject:@"cc1@example.com"]
+		              bcc:[NSArray arrayWithObject:@"bcc1@example.com"]
+		          replyTo:[NSArray arrayWithObject:@"rt1@example.com"]] autorelease];
+	NSMutableString *subj = [NSMutableString stringWithString:@"Hello"];
+	NSMutableString *fromMut = [NSMutableString stringWithString:@"From <from@example.com>"];
+	NSMutableString *hstr = [NSMutableString stringWithString:@"v1"];
+	NSMutableArray *hvals = [NSMutableArray arrayWithObject:hstr];
+	NSMutableDictionary *hdrs = [NSMutableDictionary dictionaryWithObject:hvals forKey:@"x-test"];
+	NSMutableData *raw = [NSMutableData dataWithBytes:"abc" length:3];
+	NSDate *sent = [NSDate dateWithTimeIntervalSince1970:1000], *rcvd = [NSDate dateWithTimeIntervalSince1970:2000];
+	MEMessageSenderMetadata *meta = [[[MEMessageSenderMetadata alloc] init] autorelease];
+
+	MEMessage *msg = [[MEMessage alloc] initWithState:(NSInteger)0x100000001LL encryptionState:-2
+		signatureState:(NSInteger)0x200000003LL subject:subj recipients:rec from:fromMut
+		dataSent:sent dateReceived:rcvd headers:hdrs rawData:raw senderMetadata:meta];
+	[subj setString:@"Mut"]; [fromMut setString:@"bad@example.org"]; [hstr setString:@"v2"];
+	[hvals removeAllObjects]; [hdrs removeAllObjects]; [raw replaceBytesInRange:NSMakeRange(0, 1) withBytes:"X"];
+	NSArray *all = [msg allRecipientAddresses];
+	if (!msg || [msg state] != (NSInteger)0x100000001LL || [msg encryptionState] != -2 ||
+	    [msg signatureState] != (NSInteger)0x200000003LL || ![[msg subject] isEqualToString:@"Hello"] ||
+	    [msg recipients] != rec || ![[[msg fromAddress] addressString] isEqualToString:@"from@example.com"] ||
+	    [[msg toAddresses] count] != 2 || ![[[[msg toAddresses] objectAtIndex:0] addressString] isEqualToString:@"to1@example.com"] ||
+	    ![[[[msg ccAddresses] objectAtIndex:0] addressString] isEqualToString:@"cc1@example.com"] ||
+	    ![[[[msg bccAddresses] objectAtIndex:0] addressString] isEqualToString:@"bcc1@example.com"] ||
+	    ![[[[msg replyToAddresses] objectAtIndex:0] addressString] isEqualToString:@"rt1@example.com"] ||
+	    [all count] != 4 || ![[[all objectAtIndex:0] addressString] isEqualToString:@"to1@example.com"] ||
+	    ![[[all objectAtIndex:1] addressString] isEqualToString:@"to2@example.com"] ||
+	    ![[[all objectAtIndex:2] addressString] isEqualToString:@"cc1@example.com"] ||
+	    ![[[all objectAtIndex:3] addressString] isEqualToString:@"bcc1@example.com"] ||
+	    ![[msg dateSent] isEqualToDate:sent] || ![[msg dateReceived] isEqualToDate:rcvd] ||
+	    ![[[[msg headers] objectForKey:@"x-test"] objectAtIndex:0] isEqualToString:@"v1"] ||
+	    ![[msg rawData] isEqualToData:[NSData dataWithBytes:"abc" length:3]] || [msg senderMetadata] != meta) {
+		fprintf(stderr, "FAIL MEMessage full\n"); ++f;
+	}
+
+	NSNumber *bad = [NSNumber numberWithInt:1];
+	MEEmailAddress *fromObj = [[[MEEmailAddress alloc] initWithRawString:@"f2@example.com"] autorelease];
+	MEMessage *msg2 = [[MEMessage alloc] initWithState:0 encryptionState:0 signatureState:0
+		subject:(id)bad recipients:(id)bad from:fromObj dataSent:(id)bad dateReceived:(id)bad
+		headers:(id)bad rawData:(id)bad senderMetadata:nil];
+	MEMessage *msgBadFrom = [[MEMessage alloc] initWithState:0 encryptionState:0 signatureState:0
+		subject:nil recipients:nil from:bad dataSent:nil dateReceived:nil headers:nil rawData:nil senderMetadata:nil];
+	MEMessage *bareMsg = [[MEMessage alloc] init];
+	if (!msg2 || [msg2 fromAddress] != fromObj || [msg2 subject] != nil || [msg2 recipients] != nil ||
+	    [msg2 dateSent] != nil || [msg2 dateReceived] != nil || [msg2 headers] != nil || [msg2 rawData] != nil ||
+	    [msg2 senderMetadata] != nil || [[msg2 allRecipientAddresses] count] != 0 ||
+	    !msgBadFrom || [msgBadFrom fromAddress] != nil || !bareMsg || [bareMsg state] != 0 ||
+	    [bareMsg encryptionState] != 0 || [bareMsg signatureState] != 0 || [bareMsg fromAddress] != nil ||
+	    [[bareMsg toAddresses] count] != 0 || [[bareMsg ccAddresses] count] != 0 ||
+	    [[bareMsg bccAddresses] count] != 0 || [[bareMsg replyToAddresses] count] != 0) {
+		fprintf(stderr, "FAIL MEMessage nil/bad/bare\n"); ++f;
+	}
+
+	NSMutableSet *seenCids = [NSMutableSet set];
+	MEComposeContext *ctx1 = nil;
+	for (int bit = 0; bit < 4; ++bit) {
+		NSInteger act = (NSInteger)0x100000001LL + bit;
+		MEComposeContext *c = [[MEComposeContext alloc] initWithAction:act originalMessage:(bit == 0 ? msg : nil)
+			shouldSign:(bit == 0) isSigned:(bit == 1) shouldEncrypt:(bit == 2) isEncrypted:(bit == 3)];
+		NSUUID *cid = [c contextID];
+		if (!c || !cid || cid != [c contextID] || [seenCids containsObject:cid] ||
+		    [c action] != act || [c originalMessage] != (bit == 0 ? msg : nil) ||
+		    [c shouldSign] != (bit == 0) || [c isSigned] != (bit == 1) ||
+		    [c shouldEncrypt] != (bit == 2) || [c isEncrypted] != (bit == 3)) {
+			fprintf(stderr, "FAIL MEComposeContext bit=%d\n", bit); ++f;
+		}
+		if (cid) [seenCids addObject:cid];
+		if (bit == 0) ctx1 = c; else [c release];
+	}
+	MEComposeContext *bareCtx = [[MEComposeContext alloc] init];
+	NSUUID *raceCidsArr[8] = {0};
+	NSUUID **raceCids = raceCidsArr;
+	dispatch_apply(8, dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_DEFAULT, 0), ^(size_t idx) {
+		raceCids[idx] = [bareCtx contextID];
+	});
+	if (!bareCtx || !raceCids[0] || [bareCtx action] != 0 || [bareCtx originalMessage] != nil ||
+	    [bareCtx shouldSign] || [bareCtx isSigned] || [bareCtx shouldEncrypt] || [bareCtx isEncrypted]) {
+		fprintf(stderr, "FAIL bare MEComposeContext\n"); ++f;
+	}
+	for (int i = 1; i < 8; ++i)
+		if (raceCids[i] != raceCids[0]) { fprintf(stderr, "FAIL contextID race\n"); ++f; }
+
+	NSUUID *sid = [NSUUID UUID];
+	MEComposeSession *sess = [[MEComposeSession alloc] initWithSessionID:sid composeContext:ctx1 mailMessage:msg];
+	MEComposeSession *badSess = [[MEComposeSession alloc] initWithSessionID:(id)bad composeContext:nil mailMessage:nil];
+	MEComposeSession *bareSess = [[MEComposeSession alloc] init];
+	if (!sess || ![[sess sessionID] isEqual:sid] || [sess composeContext] != ctx1 || [sess mailMessage] != msg ||
+	    !badSess || [badSess sessionID] != nil || !bareSess || [bareSess sessionID] != nil ||
+	    [bareSess composeContext] != nil || [bareSess mailMessage] != nil) {
+		fprintf(stderr, "FAIL MEComposeSession\n"); ++f;
+	}
+
+	NSObject *reloader = [[[NSObject alloc] init] autorelease];
+	MEComposeExtensionsHelper *helper = [[MEComposeExtensionsHelper alloc]
+		initWithComposeSession:sess extensionsController:ctrl1 iconReloader:reloader];
+	MEComposeExtensionsHelper *bareHelper = [[MEComposeExtensionsHelper alloc] init];
+	MESecureMessageCompositionHandler *sec = [[MESecureMessageCompositionHandler alloc]
+		initWithSMIMEImplementation:reloader extensionsController:ctrl1];
+	MESecureMessageCompositionHandler *bareSec = [[MESecureMessageCompositionHandler alloc] init];
+	if (!helper || [helper composeSession] != sess || [helper extensionsController] != ctrl1 ||
+	    !bareHelper || [bareHelper composeSession] != nil || [bareHelper extensionsController] != nil ||
+	    !sec || [sec extensionsController] != ctrl1 || !bareSec || [bareSec extensionsController] != nil) {
+		fprintf(stderr, "FAIL helper/secure handler\n"); ++f;
+	}
+
+	[bareSec release]; [sec release]; [bareHelper release]; [helper release];
+	[bareSess release]; [badSess release]; [sess release];
+	[bareCtx release]; [ctx1 release]; [bareMsg release]; [msgBadFrom release]; [msg2 release]; [msg release];
+	return f;
+}
+
 static const char *const kInstallName = "/System/Library/Frameworks/MailKit.framework/Versions/A/MailKit";
 static const char *const kTail = "/MailKit.framework/Versions/A/MailKit"; /* also when loaded from another folder */
 static const uint32_t kCompatVer = 0x00010000U, kCurVer = 0x00010000U; /* 1.0.0 / 1.0.0 */
@@ -173,7 +406,7 @@ static int check_macho(const uint8_t *base, size_t sz)
 	const struct mach_header_64 *mh = (const struct mach_header_64 *)base;
 	if (sz < sizeof(*mh) || mh->magic != MH_MAGIC_64 || mh->sizeofcmds > sz - sizeof(*mh)) { fprintf(stderr, "FAIL macho: header\n"); return 1; }
 	uint32_t off = 0, id_n = 0, load_n = 0, extra_n = 0, sym_n = 0, dysym_n = 0, csig_n = 0, csig_ok = 0;
-	uint32_t has_sys = 0, has_objc = 0, has_fnd = 0, has_ext = 0, nextdef = 0;
+	uint32_t has_sys = 0, has_objc = 0, has_fnd = 0, has_ea = 0, has_ext = 0, nextdef = 0;
 	struct symtab_command st = {0};
 	const uint8_t *cmds = base + sizeof(*mh);
 	int f = 0;
@@ -197,6 +430,7 @@ static int check_macho(const uint8_t *base, size_t sz)
 				else if (ends_with(nm, "/libobjc.A.dylib") || strcmp(nm, "libobjc.A.dylib") == 0) ++has_objc;
 				else if (strstr(nm, "/Foundation.framework/") && ends_with(nm, "/Foundation")) ++has_fnd;
 				else if (strstr(nm, "/AppKit.framework/") && ends_with(nm, "/AppKit")) ++has_ext;
+				else if (strstr(nm, "/EmailAddressing.framework/") && ends_with(nm, "/EmailAddressing")) ++has_ea;
 				else { fprintf(stderr, "FAIL macho: unexpected dep %s\n", nm); ++f; }
 			}
 		} else if (lc->cmd == LC_SYMTAB && lc->cmdsize >= sizeof(st)) { ++sym_n; memcpy(&st, lc, sizeof(st)); }
@@ -210,10 +444,10 @@ static int check_macho(const uint8_t *base, size_t sz)
 		}
 		off += lc->cmdsize;
 	}
-	if (off != mh->sizeofcmds || id_n != 1 || extra_n != 0 || load_n != 4 || has_sys != 1 || has_objc != 1 ||
+	if (off != mh->sizeofcmds || id_n != 1 || extra_n != 0 || load_n != 5 || has_ea != 1 || has_sys != 1 || has_objc != 1 ||
 	    has_fnd != 1 || has_ext != 1 || sym_n != 1 || dysym_n != 1 || nextdef != kExpectedCount || csig_n != 1 || csig_ok != 1) {
-		fprintf(stderr, "FAIL macho: id=%u load=%u(%u,%u,%u,%u) extra=%u nextdef=%u csig=%u/%u\n",
-		        id_n, load_n, has_sys, has_objc, has_fnd, has_ext, extra_n, nextdef, csig_ok, csig_n);
+		fprintf(stderr, "FAIL macho: id=%u load=%u(%u,%u,%u,%u,%u) extra=%u nextdef=%u csig=%u/%u\n",
+		        id_n, load_n, has_sys, has_objc, has_fnd, has_ea, has_ext, extra_n, nextdef, csig_ok, csig_n);
 		return f + 1;
 	}
 	if (st.symoff > sz || st.nsyms > (sz - st.symoff) / sizeof(struct nlist_64) ||
@@ -368,6 +602,25 @@ static int check_class(void *h, const void *fbase, const char *name)
 	return f;
 }
 
+static int check_mail_start(void)
+{
+	int f = 0;
+	MEAppExtensionsController *controller = [NSClassFromString(@"MEAppExtensionsController") sharedInstance];
+	if (![controller respondsToSelector:@selector(registerMailAppExtensionsObserver:capabilities:includeDisabled:completion:)]) {
+		fprintf(stderr, "FAIL no registerMailAppExtensionsObserver:\n"); return 1;
+	}
+	dispatch_semaphore_t called = dispatch_semaphore_create(0);
+	__block NSError *failure = nil;
+	void (^completion)(NSError *) = ^(NSError *error) { failure = [error retain]; dispatch_semaphore_signal(called); };
+	if ([controller registerMailAppExtensionsObserver:nil capabilities:0 includeDisabled:NO completion:completion] != nil ||
+	    dispatch_semaphore_wait(called, dispatch_time(DISPATCH_TIME_NOW, 5 * NSEC_PER_SEC)) != 0 ||
+	    dispatch_semaphore_wait(called, dispatch_time(DISPATCH_TIME_NOW, NSEC_PER_SEC / 2)) == 0 || ![failure isKindOfClass:NSError.class]) {
+		fprintf(stderr, "FAIL completion of registerMailAppExtensionsObserver:\n"); ++f;
+	}
+	[failure release];
+	return f;
+}
+
 int main(void)
 {
 	@autoreleasepool {
@@ -404,6 +657,9 @@ int main(void)
 		dlclose(h);
 		if (f != 0) { fprintf(stderr, "FAIL mailkit_test: %d\n", f); return 1; }
 		if (check_reload_handlers()) { fprintf(stderr, "FAIL completion handlers\n"); return 1; }
+		if (check_email_address_and_recipients()) { fprintf(stderr, "FAIL email/recipients\n"); return 1; }
+		if (check_compose_models()) { fprintf(stderr, "FAIL compose models\n"); return 1; }
+		if (check_mail_start()) return 1;
 		printf("PASS: mailkit_test\n");
 		return 0;
 	}

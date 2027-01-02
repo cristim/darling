@@ -21,9 +21,11 @@
 #import <PDFKit/PDFActionGoTo.h>
 #import <PDFKit/PDFActionNamed.h>
 #import <PDFKit/PDFActionURL.h>
+#import <PDFKit/PDFAnnotation.h>
 #import <PDFKit/PDFSelection.h>
 #import <PDFKit/PDFViewLayout.h>
 #import "PDFViewInternal.h"
+#import "PDFPageInternal.h"
 #import <darling-stub-forwarding.h>
 #import <objc/runtime.h>
 #include <math.h>
@@ -78,6 +80,8 @@ static NSRect standardizeCorners(NSPoint a, NSPoint b)
 - (void)_postNotification:(NSNotificationName)name;
 - (PDFPage *)_darlingPageAtPoint:(NSPoint)point nearest:(BOOL)nearest;
 - (void)_darlingPlaceIfStale;
+- (NSArray<PDFPage *> *)_darlingVisiblePages;
+- (NSRect)_pageRectInView:(PDFPage *)page;
 @end
 
 @implementation PDFView
@@ -95,6 +99,31 @@ static NSRect standardizeCorners(NSPoint a, NSPoint b)
     _maxScaleFactor = 20.0;
     _backgroundColor = [[NSColor grayColor] retain];
     _darlingState = calloc(1, sizeof *_darlingState);
+    // of every document: the one shown may change. dealloc takes the view off again.
+    for (NSString *name in [NSArray arrayWithObjects:PDFPageAnnotationAddedNotification,
+            PDFPageAnnotationRemovedNotification, PDFAnnotationPropertiesChangedNotification, nil]) {
+        [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(_darlingAnnotationsChanged:)
+                                                     name:name object:nil];
+    }
+}
+
+// The object is the page, or the annotation that changed.
+- (void)_darlingAnnotationsChanged:(NSNotification *)notification
+{
+    id object = [notification object];
+    PDFPage *page = [object isKindOfClass:[PDFPage class]] ? object : [(PDFAnnotation *)object page];
+    if (_document != nil && [page document] == _document)
+        [self annotationsChangedOnPage:page];
+}
+
+// Draws the page again if it is in sight. GUESS: the notification of the view goes with every change.
+- (void)annotationsChangedOnPage:(PDFPage *)page
+{
+    if (_document == nil || [page document] != _document)
+        return;
+    if ([[self _darlingVisiblePages] indexOfObjectIdenticalTo:page] != NSNotFound)
+        [self setNeedsDisplayInRect:[self _pageRectInView:page]];
+    [self _postNotification:PDFViewAnnotationsDidChangeNotification];
 }
 
 - (NSScrollView *)_darlingScrollView
@@ -331,6 +360,7 @@ static NSRect standardizeCorners(NSPoint a, NSPoint b)
         [state->scrollView release];
         [state->notedPages release];
         [state->highlighted release];
+        [state->pressed release];
         free(state->places);
         free(state);
     }
@@ -594,6 +624,9 @@ static NSRect standardizeCorners(NSPoint a, NSPoint b)
         if (_darlingState != NULL) {
             _darlingState->shownScale = 0;
             _darlingState->anchored = NO;
+            // the release of the mouse is not over an annotation of the new document
+            [_darlingState->pressed release];
+            _darlingState->pressed = nil;
         }
         _currentSelection = nil;
         [oldDoc release];
@@ -880,10 +913,28 @@ static NSRect standardizeCorners(NSPoint a, NSPoint b)
     [self _darlingNoteVisiblePages];
 }
 
+// The point comes to the top left of the view.
 - (void)goToDestination:(PDFDestination *)destination
 {
-    if ([destination page] != nil)
-        [self goToPage:[destination page]];
+    PDFPage *page = [destination page];
+    if (page == nil)
+        return;
+    [self goToPage:page];
+    CGPoint point = [destination point];
+    BOOL hasX = point.x != kPDFDestinationUnspecifiedValue, hasY = point.y != kPDFDestinationUnspecifiedValue;
+    NSScrollView *scroll = [self _darlingScrollView];
+    if ((!hasX && !hasY) || page != _currentPage || [scroll superview] != self)
+        return;
+    // what is not specified stays as it is at the top left now
+    NSPoint corner = [self convertPoint:NSMakePoint(NSMinX([self bounds]), NSMaxY([self bounds])) toPage:page];
+    if (hasX)
+        corner.x = point.x;
+    if (hasY)
+        corner.y = point.y;
+    NSPoint target = [_documentView convertPoint:[self convertPoint:corner fromPage:page] fromView:self];
+    NSClipView *clip = [scroll contentView];
+    [clip setBoundsOrigin:[clip constrainScrollPoint:NSMakePoint(target.x, target.y - [clip bounds].size.height)]];
+    [scroll reflectScrolledClipView:clip];
 }
 
 - (void)performAction:(PDFAction *)action
@@ -1024,12 +1075,7 @@ static NSRect standardizeCorners(NSPoint a, NSPoint b)
         return;
     CGSize size = [page boundsForBox:_displayBox].size;
     CGContextSaveGState(ctx);
-    switch (pageRotation90(page)) {
-        case 90:  CGContextConcatCTM(ctx, CGAffineTransformMake(0, -1, 1, 0, 0, size.width)); break;
-        case 180: CGContextConcatCTM(ctx, CGAffineTransformMake(-1, 0, 0, -1, size.width, size.height)); break;
-        case 270: CGContextConcatCTM(ctx, CGAffineTransformMake(0, 1, -1, 0, size.height, 0)); break;
-        default: break;
-    }
+    CGContextConcatCTM(ctx, DarlingPDFPageTurn(pageRotation90(page), size));
     for (PDFSelection *selection in _darlingState->highlighted)
         [selection drawForPage:page withBox:_displayBox active:YES];
     [_currentSelection drawForPage:page withBox:_displayBox active:YES];

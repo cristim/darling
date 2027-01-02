@@ -59,6 +59,25 @@ PDFKIT_EXPORT PDFDocumentWriteOption const kPDFDocumentWriteOption_UseAppendMode
 
 NS_ASSUME_NONNULL_BEGIN
 
+// None while locked, User once opened without the owner password (macOS 26.7.3, runs 53087713482 and 53088073816).
+typedef NS_ENUM(NSInteger, PDFDocumentPermissions) {
+    kPDFDocumentPermissionsNone = 0,
+    kPDFDocumentPermissionsUser = 1,
+    kPDFDocumentPermissionsOwner = 2
+};
+
+// The values are those of CGPDFAccessPermissions, measured on macOS 26.7.3 (run 53087713482).
+typedef NS_OPTIONS(NSUInteger, PDFAccessPermissions) {
+    PDFAllowsLowQualityPrinting = 1 << 0,
+    PDFAllowsHighQualityPrinting = 1 << 1,
+    PDFAllowsDocumentChanges = 1 << 2,
+    PDFAllowsDocumentAssembly = 1 << 3,
+    PDFAllowsContentCopying = 1 << 4,
+    PDFAllowsContentAccessibility = 1 << 5,
+    PDFAllowsCommenting = 1 << 6,
+    PDFAllowsFormFieldEntry = 1 << 7,
+};
+
 // What a search started with beginFindString: tells the delegate of its document.
 @protocol PDFDocumentDelegate <NSObject>
 @optional
@@ -96,6 +115,13 @@ NS_ASSUME_NONNULL_BEGIN
 - (BOOL)unlockWithPassword:(NSString *)password;
 @property (nonatomic, readonly) BOOL allowsPrinting;
 @property (nonatomic, readonly) BOOL allowsCopying;
+@property (nonatomic, readonly) PDFDocumentPermissions permissionsStatus;
+@property (nonatomic, readonly) PDFAccessPermissions accessPermissions;
+@property (nonatomic, readonly) BOOL allowsDocumentChanges;
+@property (nonatomic, readonly) BOOL allowsDocumentAssembly;
+@property (nonatomic, readonly) BOOL allowsContentAccessibility;
+@property (nonatomic, readonly) BOOL allowsCommenting;
+@property (nonatomic, readonly) BOOL allowsFormFieldEntry;
 @property (nonatomic, readonly) NSUInteger pageCount;
 @property (nonatomic, readonly) Class pageClass;
 - (nullable PDFPage *)pageAtIndex:(NSUInteger)index;
@@ -116,6 +142,17 @@ NS_ASSUME_NONNULL_BEGIN
 // Weak reference in PDFKit's interface; clears to nil when the delegate is deallocated.
 @property (nonatomic, assign, nullable) id delegate;
 
+@end
+
+@interface PDFDocument (Writing)
+// The opened file with what was added since, as an incremental update: text markups on the file's pages can be saved.
+// nil or NO, with the reason logged, for every other change; the file is then left as it is.
+- (nullable NSData *)dataRepresentation;
+- (nullable NSData *)dataRepresentationWithOptions:(nullable NSDictionary *)options;
+- (BOOL)writeToURL:(NSURL *)url;
+- (BOOL)writeToURL:(NSURL *)url withOptions:(nullable NSDictionary<PDFDocumentWriteOption, id> *)options;
+- (BOOL)writeToFile:(NSString *)path;
+- (BOOL)writeToFile:(NSString *)path withOptions:(nullable NSDictionary<PDFDocumentWriteOption, id> *)options;
 @end
 
 @interface PDFDocument (Find)
@@ -142,4 +179,6 @@ NS_ASSUME_NONNULL_END
 // Private, called by Preview. Test: tests/src/pdfkit_view_preview.m
 @interface PDFDocument (PreviewPrivate)
 - (NSIndexSet *)bookmarkedPages;
+// GUESS: the return type and both argument types; only the selector is known.
+- (BOOL)checkForPermissions:(NSUInteger)permissions windowForSheet:(nullable id)window;
 @end

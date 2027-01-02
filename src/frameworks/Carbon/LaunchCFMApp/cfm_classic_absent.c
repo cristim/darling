@@ -15,6 +15,8 @@
 #include "cfm_host.h"
 #include "cfm_native.h"
 #include "cfm_toolbox.h"
+#include "classic_be.h"
+#include "classic_toolbox.h"
 
 /* The result codes, by their names and values in CarbonCore's MacErrors.h (not included: the host tests build this file without Darling's headers;
    check_classic_absent.c compares the results with that header) */
@@ -292,11 +294,14 @@ CFM_TOOLBOX_ROUTINE(cfm_tb_get_drv_q_hdr)
 	return NULL;
 }
 
-/* A PowerPC program has no A5 world (Mac OS Runtime Architectures): CurrentA5 is 0, as SetCurrentA5 reports */
+/* A PowerPC program has no A5 world (Mac OS Runtime Architectures): CurrentA5 is 0, as SetCurrentA5 reports, until
+   the program sets the global (LMSetCurrentA5, cfm_lm.c) */
 CFM_TOOLBOX_ROUTINE(cfm_tb_lm_get_current_a5)
 {
-	(void)env; (void)args;
-	*result = 0;
+	const uint8_t *at = env->classic != NULL ? classic_tb_global(env->classic, "CurrentA5", 4) : NULL;
+
+	(void)args;
+	*result = at != NULL ? classic_get32(at) : 0;
 	return NULL;
 }
 
@@ -422,23 +427,6 @@ CFM_TOOLBOX_ROUTINE(cfm_tb_get_os_default)
 	return NULL;
 }
 
-/* ---- Segment Loader: a PowerPC program was opened with no document files ---- */
-
-/* CountAppFiles(VAR message, VAR count): appOpen (0) and no files */
-CFM_TOOLBOX_ROUTINE(cfm_tb_count_app_files)
-{
-	unsigned i;
-
-	(void)result;
-	for (i = 0; i < 2; i++) {
-		uint8_t *p = args[i] != 0 && env->guest != NULL ? env->guest(env->ctx, args[i], 2) : NULL;
-
-		if (p != NULL)
-			memset(p, 0, 2);
-	}
-	return NULL;
-}
-
 /* ---- Operating System Utilities ---- */
 
 /* MakeDataExecutable(baseAddress, length): the instruction cache is brought up to date with what was stored there */
@@ -477,17 +465,7 @@ CFM_TOOLBOX_ROUTINE(cfm_tb_get_mmu_mode)
 	return NULL;
 }
 
-/* GetVBLQHdr and GetFSQHdr: the vertical retrace queue of this routine's callers and the file system queue; the tasks of VInstall are not held in a
-   guest queue, and every file call completes before it returns, so both are empty */
-CFM_TOOLBOX_ROUTINE(cfm_tb_get_vbl_q_hdr)
-{
-	static uint8_t header[10] __attribute__((aligned(4)));
-
-	(void)env; (void)args;
-	*result = empty_queue(header);
-	return NULL;
-}
-
+/* GetFSQHdr: the file system queue; every file call completes before it returns, so it is empty */
 CFM_TOOLBOX_ROUTINE(cfm_tb_get_fs_q_hdr)
 {
 	static uint8_t header[10] __attribute__((aligned(4)));

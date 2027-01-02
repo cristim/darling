@@ -38,6 +38,17 @@ static struct cfm_mm68k mm;
 static struct cfm_mm68k_ops ops;
 static struct classic_tb tb;
 static uint32_t cup_entry, nrd_entry;
+
+/* A prepared fragment: the container it was asked for, and the vector that is its main symbol */
+static uint32_t prepare_asked, prepare_vector;
+static const char *mock_prepare(void *ctx, uint32_t container, uint32_t *vector)
+{
+	(void)ctx;
+	prepare_asked = container;
+	*vector = prepare_vector;
+	return NULL;
+}
+
 static unsigned mock_ticks_calls, mock_lock_calls;
 static uint32_t mock_lock_args[2];
 static uint32_t mock_newptr_size;
@@ -236,6 +247,21 @@ static uint32_t ppc_routine(uint32_t at, const uint32_t *w, unsigned n)
 	return vector;
 }
 
+/* stand-ins for LMGetResLoad and SetResLoad of the process */
+static uint8_t mock_res_load = 1;
+static unsigned mock_res_load_sets;
+
+static uint8_t mock_get_res_load(void)
+{
+	return mock_res_load;
+}
+
+static void mock_set_res_load(uint8_t load)
+{
+	mock_res_load = load;
+	mock_res_load_sets++;
+}
+
 int main(void)
 {
 	struct cfm_mm68k_config c;
@@ -274,6 +300,9 @@ int main(void)
 	c.nstubs = CFM_M68K_FIRST_NATIVE + CLASSIC_TB_STUB_AREA_BYTES / 2;
 	c.tb = &tb;
 	c.trap = serve_trap;
+	c.res_load = mock_get_res_load;
+	c.set_res_load = mock_set_res_load;
+	c.prepare = mock_prepare;
 	CHECK("the 68K side is set up", cfm_mm68k_init(&mm, &c));
 	cfm_mm68k_ops(&mm, &ops);
 	env.m68k = &ops;
@@ -338,6 +367,29 @@ int main(void)
 	CHECK("a Pascal Boolean parameter and result use the high byte of their words", call_cup(v, 0x50, p, 1) == 0 && !run_stopped());
 	p[0] = 0;
 	CHECK("false becomes true", call_cup(v, 0x50, p, 1) == 1 && !run_stopped());
+
+	/* ResLoad, the Resource Manager's global at 0x0A5E: 68K code reads the value of the process there, and what it stores is passed on */
+	{
+		uint32_t peek = WORDS16(code + 0x900,
+			0x1038, 0x0A5E,          /* move.b (0x0A5E).w,d0 */
+			0x0280, 0x0000, 0x00FF,  /* andi.l #0xff,d0 */
+			0x4E75);                 /* rts */
+		uint32_t poke = WORDS16(code + 0x940,
+			0x4238, 0x0A5E,          /* clr.b (0x0A5E).w */
+			0x7000,                  /* moveq #0,d0 */
+			0x4E75);                 /* rts */
+		uint32_t peek_upp = new_descriptor(peek, PI_C | PI_RESULT(3), CFM_ISA_M68K);
+		uint32_t poke_upp = new_descriptor(poke, PI_C | PI_RESULT(3), CFM_ISA_M68K);
+
+		CHECK("68K code reads ResLoad TRUE", call_cup(peek_upp, PI_C | PI_RESULT(3), p, 0) == 1 && !run_stopped());
+		CHECK("reading it changes nothing", mock_res_load_sets == 0);
+		mock_res_load = 0;
+		CHECK("and FALSE after the process turned loading off", call_cup(peek_upp, PI_C | PI_RESULT(3), p, 0) == 0 && !run_stopped());
+		mock_res_load = 1;
+		call_cup(poke_upp, PI_C | PI_RESULT(3), p, 0);
+		CHECK("a byte that 68K code stores there reaches SetResLoad", mock_res_load == 0 && mock_res_load_sets == 1 && !run_stopped());
+		mock_res_load = 1;
+	}
 
 	/* 3. register-based: long sum(A0 = pointer to a long, D1 = long) in D0 (the register codes: GUESS M7) */
 	regsum = WORDS16(code + 0xC0,
@@ -613,6 +665,16 @@ int main(void)
 		p[0] = rd; p[1] = 21;
 		CHECK("a descriptor record that 68K code calls runs its 68K record, a relative procDescriptor an offset from the record",
 			call_cup(v, 0x3F1, p, 2) == 64 && !run_stopped());
+
+		/* one PowerPC record whose routine is a fragment to prepare (kFragmentNeedsPreparing and kProcDescriptorIsRelative, 3), as the
+		   definition resources of PowerPC programs are: the main symbol of the fragment is called (doubles) */
+		rd = code + 0x740;
+		prepare_vector = words[5];
+		words[2] = 0; words[4] = 0x00010003u; words[5] = 0x20;
+		put_words32(rd, words, 8);
+		p[0] = rd;
+		CHECK("a descriptor record whose fragment needs preparing runs the fragment's main symbol",
+			call_cup(v, 0x3F1, p, 2) == 43 && !run_stopped() && prepare_asked == rd + 0x20);
 	}
 
 	/* 6. nested calls: PowerPC -> 68K (callppc) -> PowerPC (nest) -> 68K (add2) and back. nest(v) = CallUniversalProc(add2, 0x3F1, v, 100) */

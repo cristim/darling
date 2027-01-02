@@ -48,7 +48,7 @@ struct cfm_toolbox_source {
    start instead of at the first call that needs one. A routine that asks for a name that is not here fails check_toolbox.c. */
 /* The names of cfm_toolbox.c come first (BASE); each InterfaceLib package adds its own after them, in cfm_pkgN_carbon.inc. */
 enum {
-	CFM_TOOLBOX_CARBON_BASE_COUNT = 105,
+	CFM_TOOLBOX_CARBON_BASE_COUNT = 111,
 	CFM_TOOLBOX_CARBON_COUNT = CFM_TOOLBOX_CARBON_BASE_COUNT + sizeof (const char *const[]){
 #include "cfm_pkg1_carbon.inc"
 #include "cfm_pkg2_carbon.inc"
@@ -59,7 +59,9 @@ enum {
 #include "cfm_pkg7_carbon.inc"
 		0 } / sizeof (const char *) - 1
 };
-extern const char *const cfm_toolbox_carbon_names[CFM_TOOLBOX_CARBON_COUNT];
+/* Declared without a size on purpose: the definition in cfm_toolbox.c then has as many elements as it has names, and its _Static_assert can fail when
+   CFM_TOOLBOX_CARBON_BASE_COUNT is not the number of names before the packages' (earlier, a name too many was cut off with only a warning). */
+extern const char *const cfm_toolbox_carbon_names[];
 
 /* The bridge routines. All have the signature of cfm_bridge_fn; the table is in cfm_bridge.c. */
 #define CFM_TOOLBOX_ROUTINE(fn) \
@@ -116,12 +118,15 @@ CFM_TOOLBOX_ROUTINE(cfm_tb_measure_text);
 /* Desk Manager, Operating System Utilities */
 CFM_TOOLBOX_ROUTINE(cfm_tb_system_edit);
 CFM_TOOLBOX_ROUTINE(cfm_tb_delay);
+CFM_TOOLBOX_ROUTINE(cfm_tb_post_event);
 CFM_TOOLBOX_ROUTINE(cfm_tb_ppost_event);
 
 /* Scrap Manager */
 CFM_TOOLBOX_ROUTINE(cfm_tb_get_scrap);
 CFM_TOOLBOX_ROUTINE(cfm_tb_put_scrap);
 CFM_TOOLBOX_ROUTINE(cfm_tb_zero_scrap);
+CFM_TOOLBOX_ROUTINE(cfm_tb_info_scrap);
+CFM_TOOLBOX_ROUTINE(cfm_tb_system_task);
 
 /* The classic layer's environment for the calls of one bridge environment */
 struct classic_tb_env;
@@ -169,6 +174,8 @@ CFM_TOOLBOX_ROUTINE(cfm_tb_adb_op);
 CFM_TOOLBOX_ROUTINE(cfm_tb_get_default_startup);
 CFM_TOOLBOX_ROUTINE(cfm_tb_get_os_default);
 CFM_TOOLBOX_ROUTINE(cfm_tb_count_app_files);
+CFM_TOOLBOX_ROUTINE(cfm_tb_get_app_files);
+CFM_TOOLBOX_ROUTINE(cfm_tb_clr_app_files);
 CFM_TOOLBOX_ROUTINE(cfm_tb_make_data_executable);
 CFM_TOOLBOX_ROUTINE(cfm_tb_environs);
 CFM_TOOLBOX_ROUTINE(cfm_tb_get_mmu_mode);
@@ -226,6 +233,11 @@ CFM_TOOLBOX_ROUTINE(cfm_tb_purge_space);
 CFM_TOOLBOX_ROUTINE(cfm_tb_compact_mem);
 /* The preferred partition of the program's 'SIZE' resource and the Memory Manager's count of allocated bytes (cfm_classic_calls.c) */
 void cfm_tb_set_partition(uint32_t bytes, long (*in_use)(void));
+/* The program has quit, by ExitToShell or by returning from main, and not by a failure: recorded for the update of its resource
+   files (cfm_main.c) */
+void cfm_tb_program_quits(void);
+int cfm_tb_program_has_quit(void);
+CFM_TOOLBOX_ROUTINE(cfm_tb_exit_to_shell);
 CFM_TOOLBOX_ROUTINE(cfm_tb_fs_open);
 CFM_TOOLBOX_ROUTINE(cfm_tb_fs_delete);
 CFM_TOOLBOX_ROUTINE(cfm_tb_create);
@@ -238,6 +250,100 @@ CFM_TOOLBOX_ROUTINE(cfm_tb_c_set_finfo);
 CFM_TOOLBOX_ROUTINE(cfm_tb_c_set_flock);
 CFM_TOOLBOX_ROUTINE(cfm_tb_c_rst_flock);
 CFM_TOOLBOX_ROUTINE(cfm_tb_c_set_wtitle);
+/* cfm_c_forms.c */
+CFM_TOOLBOX_ROUTINE(cfm_tb_c_newcontrol);
+CFM_TOOLBOX_ROUTINE(cfm_tb_c_getcontroltitle);
+CFM_TOOLBOX_ROUTINE(cfm_tb_c_setcontroltitle);
+CFM_TOOLBOX_ROUTINE(cfm_tb_c_dragcontrol);
+CFM_TOOLBOX_ROUTINE(cfm_tb_c_findcontrol);
+CFM_TOOLBOX_ROUTINE(cfm_tb_c_trackcontrol);
+CFM_TOOLBOX_ROUTINE(cfm_tb_c_testcontrol);
+CFM_TOOLBOX_ROUTINE(cfm_tb_c_newdialog);
+CFM_TOOLBOX_ROUTINE(cfm_tb_c_newcolordialog);
+CFM_TOOLBOX_ROUTINE(cfm_tb_c_paramtext);
+CFM_TOOLBOX_ROUTINE(cfm_tb_c_getdialogitemtext);
+CFM_TOOLBOX_ROUTINE(cfm_tb_c_setdialogitemtext);
+CFM_TOOLBOX_ROUTINE(cfm_tb_c_finddialogitem);
+CFM_TOOLBOX_ROUTINE(cfm_tb_c_getfnum);
+CFM_TOOLBOX_ROUTINE(cfm_tb_c_getfontname);
+CFM_TOOLBOX_ROUTINE(cfm_tb_c_lnew);
+CFM_TOOLBOX_ROUTINE(cfm_tb_c_laddtocell);
+CFM_TOOLBOX_ROUTINE(cfm_tb_c_lclrcell);
+CFM_TOOLBOX_ROUTINE(cfm_tb_c_lgetcelldatalocation);
+CFM_TOOLBOX_ROUTINE(cfm_tb_c_lgetcell);
+CFM_TOOLBOX_ROUTINE(cfm_tb_c_lrect);
+CFM_TOOLBOX_ROUTINE(cfm_tb_c_lsetcell);
+CFM_TOOLBOX_ROUTINE(cfm_tb_c_lsetselect);
+CFM_TOOLBOX_ROUTINE(cfm_tb_c_ldraw);
+CFM_TOOLBOX_ROUTINE(cfm_tb_c_lclick);
+CFM_TOOLBOX_ROUTINE(cfm_tb_c_lcellsize);
+CFM_TOOLBOX_ROUTINE(cfm_tb_c_trackgoaway);
+CFM_TOOLBOX_ROUTINE(cfm_tb_c_findwindow);
+CFM_TOOLBOX_ROUTINE(cfm_tb_c_growwindow);
+CFM_TOOLBOX_ROUTINE(cfm_tb_c_pinrect);
+CFM_TOOLBOX_ROUTINE(cfm_tb_c_trackbox);
+CFM_TOOLBOX_ROUTINE(cfm_tb_c_draggrayrgn);
+CFM_TOOLBOX_ROUTINE(cfm_tb_c_dragwindow);
+CFM_TOOLBOX_ROUTINE(cfm_tb_c_newmenu);
+CFM_TOOLBOX_ROUTINE(cfm_tb_c_appendmenu);
+CFM_TOOLBOX_ROUTINE(cfm_tb_c_insertmenuitem);
+CFM_TOOLBOX_ROUTINE(cfm_tb_c_menuselect);
+CFM_TOOLBOX_ROUTINE(cfm_tb_c_setmenuitemtext);
+CFM_TOOLBOX_ROUTINE(cfm_tb_c_getmenuitemtext);
+CFM_TOOLBOX_ROUTINE(cfm_tb_c_ptinrect);
+CFM_TOOLBOX_ROUTINE(cfm_tb_c_pt2rect);
+CFM_TOOLBOX_ROUTINE(cfm_tb_c_pttoangle);
+CFM_TOOLBOX_ROUTINE(cfm_tb_c_ptinrgn);
+CFM_TOOLBOX_ROUTINE(cfm_tb_c_addpt);
+CFM_TOOLBOX_ROUTINE(cfm_tb_c_subpt);
+CFM_TOOLBOX_ROUTINE(cfm_tb_c_equalpt);
+CFM_TOOLBOX_ROUTINE(cfm_tb_c_stuffhex);
+CFM_TOOLBOX_ROUTINE(cfm_tb_c_shieldcursor);
+CFM_TOOLBOX_ROUTINE(cfm_tb_c_drawstring);
+CFM_TOOLBOX_ROUTINE(cfm_tb_c_stringwidth);
+CFM_TOOLBOX_ROUTINE(cfm_tb_c_get1namedresource);
+CFM_TOOLBOX_ROUTINE(cfm_tb_c_openrfperm);
+CFM_TOOLBOX_ROUTINE(cfm_tb_c_openresfile);
+CFM_TOOLBOX_ROUTINE(cfm_tb_c_createresfile);
+CFM_TOOLBOX_ROUTINE(cfm_tb_c_getresinfo);
+CFM_TOOLBOX_ROUTINE(cfm_tb_c_setresinfo);
+CFM_TOOLBOX_ROUTINE(cfm_tb_c_addresource);
+CFM_TOOLBOX_ROUTINE(cfm_tb_c_teclick);
+CFM_TOOLBOX_ROUTINE(cfm_tb_c_setstring);
+CFM_TOOLBOX_ROUTINE(cfm_tb_c_getindstring);
+CFM_TOOLBOX_ROUTINE(cfm_tb_c_iudatestring);
+CFM_TOOLBOX_ROUTINE(cfm_tb_c_iudatepstring);
+CFM_TOOLBOX_ROUTINE(cfm_tb_c_iutimestring);
+CFM_TOOLBOX_ROUTINE(cfm_tb_c_iutimepstring);
+CFM_TOOLBOX_ROUTINE(cfm_tb_c_iuldatestring);
+CFM_TOOLBOX_ROUTINE(cfm_tb_c_iultimestring);
+CFM_TOOLBOX_ROUTINE(cfm_tb_c_opendeskacc);
+CFM_TOOLBOX_ROUTINE(cfm_tb_c_opendriver);
+CFM_TOOLBOX_ROUTINE(cfm_tb_c_getvinfo);
+CFM_TOOLBOX_ROUTINE(cfm_tb_c_getvol);
+CFM_TOOLBOX_ROUTINE(cfm_tb_c_setvol);
+CFM_TOOLBOX_ROUTINE(cfm_tb_c_unmountvol);
+CFM_TOOLBOX_ROUTINE(cfm_tb_c_eject);
+CFM_TOOLBOX_ROUTINE(cfm_tb_c_flushvol);
+CFM_TOOLBOX_ROUTINE(cfm_tb_c_openrf);
+CFM_TOOLBOX_ROUTINE(cfm_tb_c_debugstr);
+CFM_TOOLBOX_ROUTINE(cfm_tb_c_stringtonum);
+CFM_TOOLBOX_ROUTINE(cfm_tb_c_numtostring);
+CFM_TOOLBOX_ROUTINE(cfm_tb_c_sfputfile);
+CFM_TOOLBOX_ROUTINE(cfm_tb_c_sfpputfile);
+CFM_TOOLBOX_ROUTINE(cfm_tb_c_sfgetfile);
+CFM_TOOLBOX_ROUTINE(cfm_tb_c_sfpgetfile);
+CFM_TOOLBOX_ROUTINE(cfm_tb_c_iucomppstring);
+CFM_TOOLBOX_ROUTINE(cfm_tb_c_iuequalpstring);
+CFM_TOOLBOX_ROUTINE(cfm_tb_c_iustringorder);
+CFM_TOOLBOX_ROUTINE(cfm_tb_c_iucompstring);
+CFM_TOOLBOX_ROUTINE(cfm_tb_c_iuequalstring);
+CFM_TOOLBOX_ROUTINE(cfm_tb_c_relstring);
+CFM_TOOLBOX_ROUTINE(cfm_tb_c_equalstring);
+CFM_TOOLBOX_ROUTINE(cfm_tb_c_stdline);
+CFM_TOOLBOX_ROUTINE(cfm_tb_c_newstring);
+CFM_TOOLBOX_ROUTINE(cfm_tb_c_dibadmount);
+CFM_TOOLBOX_ROUTINE(cfm_tb_c_dizero);
 CFM_TOOLBOX_ROUTINE(cfm_tb_c_get_wtitle);
 CFM_TOOLBOX_ROUTINE(cfm_tb_c_new_window);
 CFM_TOOLBOX_ROUTINE(cfm_tb_c_new_c_window);
@@ -288,6 +394,7 @@ CFM_TOOLBOX_ROUTINE(cfm_tb_midi_nothing);
 CFM_TOOLBOX_ROUTINE(cfm_tb_init_open_transport);
 CFM_TOOLBOX_ROUTINE(cfm_tb_close_open_transport);
 CFM_TOOLBOX_ROUTINE(cfm_tb_open_endpoint);
+CFM_TOOLBOX_ROUTINE(cfm_tb_open_internet_services);
 CFM_TOOLBOX_ROUTINE(cfm_tb_close_provider);
 CFM_TOOLBOX_ROUTINE(cfm_tb_alloc_mem);
 
