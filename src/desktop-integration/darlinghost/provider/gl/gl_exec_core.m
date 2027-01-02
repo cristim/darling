@@ -13,6 +13,35 @@ extern void glBindVertexArray(GLuint array);
 
 #define GL_MAX_GEN_IDS 1024u
 
+static int gl_pixel_bytes(uint32_t fmt, uint32_t type, uint32_t w, uint32_t h, uint32_t d, uint32_t align, uint64_t *out)
+{
+	uint32_t comp = 0;
+	switch (fmt) {
+	case GL_RED: case GL_ALPHA: case GL_LUMINANCE: case GL_DEPTH_COMPONENT: comp = 1; break;
+	case GL_RG: case GL_LUMINANCE_ALPHA: comp = 2; break;
+	case GL_RGB: case GL_BGR: comp = 3; break;
+	case GL_RGBA: case GL_BGRA: comp = 4; break;
+	default: return 0;
+	}
+	uint32_t bpp = 0;
+	switch (type) {
+	case GL_UNSIGNED_SHORT_5_6_5: case GL_UNSIGNED_SHORT_4_4_4_4: case GL_UNSIGNED_SHORT_5_5_5_1: bpp = 2; break;
+	case GL_UNSIGNED_INT_8_8_8_8: case GL_UNSIGNED_INT_8_8_8_8_REV: case GL_UNSIGNED_INT_24_8: bpp = 4; break;
+	case GL_UNSIGNED_BYTE: bpp = comp; break;
+	case GL_UNSIGNED_SHORT: case GL_HALF_FLOAT: bpp = comp * 2u; break;
+	case GL_FLOAT: bpp = comp * 4u; break;
+	default: return 0;
+	}
+	if (!align || (align & (align - 1)) || align > 8) return 0;
+	uint64_t raw = (uint64_t)w * bpp;
+	uint64_t row = (raw + (align - 1u)) & ~(uint64_t)(align - 1u);
+	if (h && row > UINT64_MAX / h) return 0;
+	uint64_t slice = row * h;
+	if (d && slice > UINT64_MAX / d) return 0;
+	*out = slice * d;
+	return 1;
+}
+
 static int is_internal_fbo(const dh_gl_ctx *ctx, GLuint fb)
 {
 	return fb != 0 && fb == ctx->fbo;
@@ -77,6 +106,10 @@ static int32_t exec_del_ids(uint16_t op, dh_gl_ctx *ctx, const uint8_t *p, uint3
 	GLuint ids[GL_MAX_GEN_IDS];
 	if (!gl_read_bytes(p, end, off, ids, n * 4u)) return DH_E_INVAL;
 	for (uint32_t k = 0; k < n; k++) {
+		if (op == DH_GL_OP_DELETE_BUFFERS && ids[k]) {
+			if (ctx->bound_array_buf == ids[k]) ctx->bound_array_buf = 0;
+			if (ctx->bound_elem_buf == ids[k]) ctx->bound_elem_buf = 0;
+		}
 		if (op == DH_GL_OP_DELETE_FBOS && is_internal_fbo(ctx, ids[k])) ids[k] = 0;
 		if (op == DH_GL_OP_DELETE_RBOS && is_internal_rbo(ctx, ids[k])) ids[k] = 0;
 		if (op == DH_GL_OP_DELETE_FBOS && ids[k]) {
@@ -207,6 +240,8 @@ static int32_t exec_tex_buf(dh_gl_ctx *ctx, uint16_t op, const uint8_t *p, uint3
 	switch (op) {
 	case DH_GL_OP_BIND_BUFFER:
 		if (!gl_read_bytes(p, end, off, u, 8)) return DH_E_INVAL;
+		if (u[0] == GL_ARRAY_BUFFER) ctx->bound_array_buf = u[1];
+		else if (u[0] == GL_ELEMENT_ARRAY_BUFFER) ctx->bound_elem_buf = u[1];
 		glBindBuffer(u[0], u[1]); return DH_OK;
 	case DH_GL_OP_BUFFER_DATA: {
 		if (!gl_read_bytes(p, end, off, u, 16) || u[1] > DH_GL_MAX_BUF_BYTES) return DH_E_INVAL;
@@ -230,6 +265,7 @@ static int32_t exec_tex_buf(dh_gl_ctx *ctx, uint16_t op, const uint8_t *p, uint3
 		glEnableVertexAttribArray(u[0]); return DH_OK;
 	case DH_GL_OP_ATTRIB_PTR:
 		if (!gl_read_bytes(p, end, off, u, 20) || !gl_read_i32(p, end, off, &i[0])) return DH_E_INVAL;
+		if (!ctx->bound_array_buf) return DH_E_INVAL;
 		glVertexAttribPointer(u[0], i[0], u[1], u[2] != 0, (GLsizei)u[3], (const void *)(uintptr_t)u[4]);
 		return DH_OK;
 	case DH_GL_OP_ACTIVE_TEXTURE:
@@ -242,23 +278,34 @@ static int32_t exec_tex_buf(dh_gl_ctx *ctx, uint16_t op, const uint8_t *p, uint3
 		if (!gl_read_bytes(p, end, off, u, 8) || !gl_read_i32(p, end, off, &i[0])) return DH_E_INVAL;
 		glTexParameteri(u[0], u[1], i[0]); return DH_OK;
 	case DH_GL_OP_TEX_IMAGE_2D: {
+		uint64_t need = 0;
 		if (!gl_read_bytes(p, end, off, u, 32) || u[3] > DH_GL_MAX_TEX_DIM || u[4] > DH_GL_MAX_TEX_DIM ||
 		    u[7] > DH_GL_MAX_TEX_BYTES || u[7] > end - *off) return DH_E_INVAL;
+		if (u[7] && (!gl_pixel_bytes(u[5], u[6], u[3], u[4], 1, ctx->unpack_align, &need) || u[7] < need || need > DH_GL_MAX_TEX_BYTES))
+			return DH_E_INVAL;
 		glTexImage2D(u[0], (GLint)u[1], (GLint)u[2], (GLsizei)u[3], (GLsizei)u[4], 0, u[5], u[6],
 		             u[7] ? p + *off : NULL);
 		*off += u[7]; return DH_OK;
 	}
-	case DH_GL_OP_TEX_SUB_IMAGE_2D:
+	case DH_GL_OP_TEX_SUB_IMAGE_2D: {
+		uint64_t need = 0;
 		if (!gl_read_bytes(p, end, off, u, 36) || u[4] > DH_GL_MAX_TEX_DIM || u[5] > DH_GL_MAX_TEX_DIM ||
 		    u[8] > DH_GL_MAX_TEX_BYTES || u[8] > end - *off) return DH_E_INVAL;
+		if (!gl_pixel_bytes(u[6], u[7], u[4], u[5], 1, ctx->unpack_align, &need) || u[8] < need || need > DH_GL_MAX_TEX_BYTES)
+			return DH_E_INVAL;
 		glTexSubImage2D(u[0], (GLint)u[1], (GLint)u[2], (GLint)u[3], (GLsizei)u[4], (GLsizei)u[5], u[6], u[7], p + *off);
 		*off += u[8]; return DH_OK;
-	case DH_GL_OP_TEX_IMAGE_3D:
+	}
+	case DH_GL_OP_TEX_IMAGE_3D: {
+		uint64_t need = 0;
 		if (!gl_read_bytes(p, end, off, u, 36) || u[3] > DH_GL_MAX_TEX_DIM || u[4] > DH_GL_MAX_TEX_DIM ||
 		    u[5] > DH_GL_MAX_TEX_DEPTH || u[8] > DH_GL_MAX_TEX_BYTES || u[8] > end - *off) return DH_E_INVAL;
+		if (u[8] && (!gl_pixel_bytes(u[6], u[7], u[3], u[4], u[5], ctx->unpack_align, &need) || u[8] < need || need > DH_GL_MAX_TEX_BYTES))
+			return DH_E_INVAL;
 		glTexImage3D(u[0], (GLint)u[1], (GLint)u[2], (GLsizei)u[3], (GLsizei)u[4], (GLsizei)u[5], 0, u[6], u[7],
 		             u[8] ? p + *off : NULL);
 		*off += u[8]; return DH_OK;
+	}
 	case DH_GL_OP_COPY_TEX_SUB_2D:
 		if (!gl_read_bytes(p, end, off, u, 8) || !gl_read_bytes(p, end, off, i, 24)) return DH_E_INVAL;
 		glCopyTexSubImage2D(u[0], (GLint)u[1], i[0], i[1], i[2], i[3], i[4], i[5]); return DH_OK;
@@ -319,7 +366,7 @@ int32_t dh_gl_exec_core_op(dh_gl_ctx *ctx, uint16_t op, const uint8_t *p, uint32
 	}
 	case DH_GL_OP_DRAW_ELEMENTS: {
 		uint32_t u[4];
-		if (!gl_read_bytes(p, end, off, u, 16) || u[1] > DH_GL_MAX_VERTICES) return DH_E_INVAL;
+		if (!gl_read_bytes(p, end, off, u, 16) || u[1] > DH_GL_MAX_VERTICES || !ctx->bound_elem_buf) return DH_E_INVAL;
 		glDrawElements(u[0], (GLsizei)u[1], u[2], (const void *)(uintptr_t)u[3]); return DH_OK;
 	}
 	case DH_GL_OP_GET_ERROR:
@@ -340,13 +387,12 @@ int32_t dh_gl_exec_core_op(dh_gl_ctx *ctx, uint16_t op, const uint8_t *p, uint32
 		return gl_write_bytes(b, vals, cnt * 4u) ? DH_OK : DH_E_TOO_BIG;
 	}
 	case DH_GL_OP_READ_PIXELS: {
-		int32_t i[4]; uint32_t u[3];
+		int32_t i[4]; uint32_t u[3]; uint64_t need = 0;
 		if (!gl_read_bytes(p, end, off, i, 16) || !gl_read_bytes(p, end, off, u, 12)) return DH_E_INVAL;
 		if (i[2] <= 0 || i[3] <= 0 || (uint32_t)i[2] > DH_GL_MAX_DIM || (uint32_t)i[3] > DH_GL_MAX_DIM) return DH_E_INVAL;
-		if (u[2] > b->reply_cap || u[2] > DH_GL_REPLY_BYTES) return DH_E_TOO_BIG;
-		uint64_t need = (uint64_t)(uint32_t)i[2] * (uint64_t)(uint32_t)i[3] * 4u;
-		if (need > u[2]) return DH_E_TOO_BIG;
-		uint8_t *tmp = malloc((size_t)u[2]);
+		if (!gl_pixel_bytes(u[0], u[1], (uint32_t)i[2], (uint32_t)i[3], 1, ctx->pack_align, &need)) return DH_E_INVAL;
+		if (need > u[2] || need > b->reply_cap || need > DH_GL_REPLY_BYTES) return DH_E_TOO_BIG;
+		uint8_t *tmp = malloc((size_t)need);
 		if (!tmp) return DH_E_PROVIDER;
 		glReadPixels(i[0], i[1], i[2], i[3], u[0], u[1], tmp);
 		int ok = gl_write_u32(b, (uint32_t)need) && gl_write_bytes(b, tmp, (uint32_t)need);

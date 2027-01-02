@@ -34,6 +34,8 @@ typedef struct dh_gl_ctx {
 	CGLContextObj cgl;
 	GLuint fbo, color_rbo, depth_rbo;
 	GLuint bound_draw_fbo, bound_read_fbo, bound_rbo;
+	GLuint bound_array_buf, bound_elem_buf;
+	uint32_t unpack_align, pack_align;
 
 	dh_region cmd_region;
 	dh_region reply_region;

@@ -140,6 +140,8 @@ static int32_t gl_open(dh_chan *ch, const dh_req *q, dh_rsp *r, void **state)
 	ctx->reply_bytes = reply_bytes;
 	ctx->fb_bytes = fb_bytes;
 	ctx->reserved_fb = fb_bytes;
+	ctx->unpack_align = 4;
+	ctx->pack_align = 4;
 
 	mach_port_t reply_ro = MACH_PORT_NULL, fb_ro = MACH_PORT_NULL;
 	__block int32_t init_st = DH_E_PROVIDER;

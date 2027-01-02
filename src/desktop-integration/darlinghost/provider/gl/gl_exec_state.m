@@ -185,6 +185,10 @@ int32_t dh_gl_exec_state_op(dh_gl_ctx *ctx, uint16_t op, const uint8_t *p, uint3
 		return DH_OK;
 	case DH_GL_OP_PIXEL_STOREI:
 		if (!gl_read_u32(p, end, off, &u[0]) || !gl_read_i32(p, end, off, &i[0])) return DH_E_INVAL;
+		if (i[0] != 1 && i[0] != 2 && i[0] != 4 && i[0] != 8) return DH_E_INVAL;
+		if (u[0] == GL_UNPACK_ALIGNMENT) ctx->unpack_align = (uint32_t)i[0];
+		else if (u[0] == GL_PACK_ALIGNMENT) ctx->pack_align = (uint32_t)i[0];
+		else return DH_E_INVAL;
 		glPixelStorei(u[0], i[0]);
 		return DH_OK;
 	case DH_GL_OP_FLUSH: glFlush(); return DH_OK;
