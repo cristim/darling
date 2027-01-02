@@ -68,7 +68,7 @@ links Moira needs the MIT notice added there (follow-up, not done in this PR).
 | `mkguest.py`, `run.sh`, `fetch.sh` | written for this fork from the public x86-64 opcode encodings and the Darwin x86_64 syscall convention | GPL-3.0-only |
 | `fex_mem_emu.h` | written for this fork from the public ARMv8-A instruction encodings for mixed 4K/16K host-page fault emulation | GPL-3.0-only |
 | `fex_threads.h` | written for this fork; per-thread setup as in `fex_host.cpp` above | GPL-3.0-or-later |
-| `../../../macos/guest_bsdthread.{c,h}` | written for this fork; behaviour of `bsdthread_register` and `bsdthread_create` and the entry registers from XNU's pthread kext (`libpthread/kern/kern_support.c`, facts only, no code copied) | GPL-3.0-only |
+| `../../../macos/guest_bsdthread.{c,h}` | written for this fork; behaviour of `bsdthread_register`, `bsdthread_create` and entry registers from XNU's pthread kext (`libpthread/kern/kern_support.c`), and `workq_open`/`workq_kernreturn` opcodes, flags and QoS priority bits from XNU `bsd/pthread/workqueue_syscalls.h` and `bsd/pthread/priority_private.h` (facts only, no code copied) | GPL-3.0-only |
 | `../../../macos/guest_sync.{c,h}` | written for this fork; call numbers, argument order and ulock operation bits from XNU `bsd/kern/syscalls.master` and `bsd/sys/ulock.h` (facts only) | GPL-3.0-only |
 
 MIT code linked into a GPL-3 executable is compatible; the MIT notice must travel with any shipped binary

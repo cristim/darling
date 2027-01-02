@@ -35,6 +35,9 @@ int guest_mach_trap_words(const struct gmc *g, unsigned nr);
 /* True when name is a port owned by the guest (not engine/self rights or unknown host ports). */
 bool guest_mach_owns_port(struct gmc *g, mach_port_name_t name);
 
+/* Forget a GMC_THREAD entry when a guest thread exits so a later reused port name is not misclassified. */
+void guest_mach_forget_thread(struct gmc *g, mach_port_name_t name);
+
 /* The trap: a holds the words as the guest passed them (registers, then stack), the rest zero. The result is what the
  * guest finds in its result register: a kern_return_t, or a port name for the traps that return one. */
 uint64_t guest_mach_trap(struct gmc *g, unsigned nr, const uint64_t a[GMC_ARGS]);

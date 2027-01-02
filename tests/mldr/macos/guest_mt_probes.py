@@ -32,6 +32,10 @@ PROBES = [
     ("unwritable port slot accepted", TH, "    start.err = err;", "    start.err = 0;", "checks", "status 53"),
     ("failed create keeps its slot", TH, "    fex_thread_unmake(f);\n    guest_thr_release(t);\n    guest_thr_unlock();",
      "    fex_thread_unmake(f);\n    t->engine = nullptr;\n    guest_thr_unlock();", "checks", "status 6"),
+    ("workq setup flags ignored", TH, "    if (n >= 8 && cfg[1] != 0) return ENOTSUP;",
+     "    if (0) return ENOTSUP;", "workq", "status 75"),
+    ("workq thread_return no keep_rip", TH, "    *keep_rip = true;",
+     "    *keep_rip = false;", "workq", "status 70"),
 ]
 
 

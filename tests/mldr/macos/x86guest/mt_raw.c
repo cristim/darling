@@ -14,6 +14,8 @@ typedef unsigned int u32;
 #define SYS_bsdthread_create BSD(360)
 #define SYS_bsdthread_terminate BSD(361)
 #define SYS_bsdthread_register BSD(366)
+#define SYS_workq_open BSD(367)
+#define SYS_workq_kernreturn BSD(368)
 #define SYS_thread_selfid BSD(372)
 #define SYS_bsdthread_ctl BSD(478)
 #define TRAP_thread_self 0x100001bul
@@ -59,8 +61,11 @@ struct registration {
 };
 
 extern void thread_start(void);
+extern void wqthread_start(void);
 __asm__(".text\n.globl _thread_start\n_thread_start:\n"
         "  movq %rsp, %rax\n  andq $-16, %rsp\n  pushq %rax\n  pushq %rax\n  callq _cstart\n  ud2\n"
+        ".globl _wqthread_start\n_wqthread_start:\n"
+        "  andq $-16, %rsp\n  callq _cwqstart\n  ud2\n"
         ".globl _start\n_start:\n  andq $-16, %rsp\n  callq _cmain\n  ud2\n");
 
 static void register_threads(void) {
@@ -242,9 +247,72 @@ static void row_checks(void) {
 	wait_for(&t->done, 1);
 }
 
+static volatile u32 wq_done;
+void cwqstart(u64 pthread, u64 port, u64 stack_lo, u64 item, u64 wqflags, u64 nkevents) {
+	int err;
+	(void)item;
+	if (nkevents == 0) {
+		CHECK(port && gs_load(SELF_OFFSET) == port, 80);
+		CHECK(wqflags == (0x00040000u | 0x00200000u | 0x00004000u | 3u), 81);
+		CHECK(stack_lo < pthread && ((stack_lo - 0x1000ul) & 0xffful) == 0, 82);
+		u64 r = sys6(SYS_workq_kernreturn, 0x004u, 1, 1, 0, 0, 0, &err);
+		CHECK(err && r == 22, 83);
+		sys6(SYS_workq_kernreturn, 0x004u, 0, 0, 0, 0, 0, &err);
+		CHECK(0, 79);
+	}
+	CHECK(nkevents == (u64)-1, 85);
+	CHECK(wqflags == (0x00020000u | 0x00200000u | 0x00004000u | 4u), 84);
+	store(&wq_done, 1);
+	SYS(SYS_bsdthread_terminate, stack_lo - 0x1000ul, 0x1000ul + 0x80000ul + 0x1000ul, port);
+	CHECK(0, 86);
+}
+
+/* workq: workq_open, workq_kernreturn validation, QoS spawn, and THREAD_RETURN re-entry */
+static void row_workq(void) {
+	int err;
+	u64 r = sys6(SYS_workq_open, 0, 0, 0, 0, 0, 0, &err);
+	CHECK(err && r == 22, 70);
+	r = sys6(SYS_workq_kernreturn, 0x010u, 0, 0, 0, 0, 0, &err);
+	CHECK(err && r == 22, 71);
+	struct registration reg = {sizeof reg, 0, 0, TSD_OFFSET, 0, SELF_OFFSET, 0, 0, 0};
+	r = sys6(SYS_bsdthread_register, (u64)&thread_start, (u64)&wqthread_start, 0x1000, (u64)&reg, sizeof reg, 0, &err);
+	CHECK(!err, 72);
+	r = sys6(SYS_workq_kernreturn, 0x010u, 0, 0, 0, 0, 0, &err);
+	CHECK(!err, 73);
+	r = sys6(SYS_workq_kernreturn, 0x080u, 0, 0, 0, 0, 0, &err);
+	CHECK(err && r == 22, 73);
+	r = sys6(SYS_workq_kernreturn, 0x200u, 0, 0, 0, 0, 0, &err);
+	CHECK(err && r == 22, 73);
+	r = sys6(SYS_workq_kernreturn, 0x020u, 0, 1, 0x400, 0, 0, &err);
+	CHECK(err && r == 22, 73);
+	u32 cfg[2] = {0, 0};
+	r = sys6(SYS_workq_kernreturn, 0x400u, (u64)cfg, sizeof cfg, 0, 0, 0, &err);
+	CHECK(err && r == 45, 74);
+	cfg[0] = 1;
+	cfg[1] = 1;
+	r = sys6(SYS_workq_kernreturn, 0x400u, (u64)cfg, sizeof cfg, 0, 0, 0, &err);
+	CHECK(err && r == 45, 75);
+	cfg[1] = 0;
+	r = sys6(SYS_workq_kernreturn, 0x400u, (u64)cfg, sizeof cfg, 0, 0, 0, &err);
+	CHECK(!err, 76);
+	r = sys6(SYS_workq_open, 0, 0, 0, 0, 0, 0, &err);
+	CHECK(!err, 77);
+	r = sys6(SYS_workq_kernreturn, 0x080u, 0, 0, 0, 0, 0, &err);
+	CHECK(!err, 77);
+	r = sys6(SYS_workq_kernreturn, 0x200u, 0, 0, 0, 0, 0, &err);
+	CHECK(!err, 77);
+	r = sys6(SYS_workq_kernreturn, 0x020u, 0, 1, 0x400, 0, 0, &err);
+	CHECK(!err, 78);
+	wait_for(&wq_done, 1);
+	static char stack[0x3000];
+	SYS(SYS_bsdthread_terminate, ((u64)stack + 0x1000) & ~0xffful, 0x2000, 0);
+	CHECK(0, 87);
+}
+
 void cmain(u64 argc, char **argv) {
 	const char row = argc > 1 ? argv[1][0] : 0;
 	if (row == 'c') { row_checks(); quit(0); }
+	if (row == 'w') { row_workq(); quit(0); }
 	register_threads();
 	switch (row) {
 	case 'p': row_pipe_block(); break;

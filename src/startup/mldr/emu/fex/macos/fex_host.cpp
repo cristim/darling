@@ -1700,9 +1700,9 @@ public:
     __atomic_fetch_add(&g_syscalls, 1, __ATOMIC_RELAXED);
     // thread_self is the thread code's; the Mach module is told the same name too, so that it may be used in a message
     if (g_macho && nr == ((1ull << 24) | 27)) (void)mach_trap64(27, a, s.gregs[FEXCore::X86State::REG_RSP]);
-    bool leave = false;
-    if (fex_thread_call(Frame, nr, a, s.rip, &leave)) { // guest threads
-      if (!leave) s.rip = s.gregs[FEXCore::X86State::REG_RCX];
+    bool leave = false, keep_rip = false;
+    if (fex_thread_call(Frame, nr, a, s.rip, &leave, &keep_rip)) { // guest threads
+      if (!leave && !keep_rip) s.rip = s.gregs[FEXCore::X86State::REG_RCX];
       return leave;
     }
     if (g_macho && (nr >> 24) == 1 && nr != kTrapSwtchPri) { // a Mach trap: guest_mach_calls

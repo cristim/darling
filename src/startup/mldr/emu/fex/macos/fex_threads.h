@@ -15,7 +15,8 @@ struct FexThread {
   uint8_t* guard_copy; // one host page for GuardedCodeViews
   sigjmp_buf exit_jmp;
   uint32_t kport, sem; // of the terminate call
-  bool exiting;
+  uint64_t wq_pthread, wq_stack_lo;
+  bool exiting, wq_exiting;
 };
 
 constexpr size_t kCallRet = FEXCore::Core::InternalThreadState::CALLRET_STACK_SIZE;
@@ -31,6 +32,7 @@ const guest_abi g_abi64 {false, false};
 std::mutex g_threads_m; // g_live, exiting, and the end of a thread
 std::condition_variable g_threads_cv;
 unsigned g_live = 1;
+bool g_workq_open = false;
 
 // Safe in a signal handler.
 FexThread* fex_self() {
@@ -60,6 +62,9 @@ void fex_thread_make(FexThread& f) {
   if (!f.th) die("FEXCore CreateThread failed");
   f.retry = {};
   f.exiting = false;
+  f.wq_pthread = 0;
+  f.wq_stack_lo = 0;
+  f.wq_exiting = false;
   // Call-return stack with guard pages, as Darling's adapter and FEX's ThreadManager allocate it.
   f.callret_map = map_guarded(kCallRet, "call-return stack");
   f.th->CallRetStackBase = static_cast<uint8_t*>(f.callret_map) + kHostPage;
@@ -172,17 +177,23 @@ void fex_thread_set_entry(FexThread& f, const guest_thread_entry& e) {
 // The end of a thread that left its guest code: out of the table, then the kernel's last two steps.
 void fex_thread_gone(guest_thr* t, FexThread& f) {
   const uint32_t kport = f.kport, sem = f.sem;
+  const mach_port_name_t port = t->port;
+  void* const alt = f.altstack;
   guest_thr_lock();
   fex_thread_unmake(f);
   guest_thr_release(t);
   guest_thr_set_current(nullptr);
-  guest_thr_unlock();
-  stack_t off {nullptr, 0, SS_DISABLE};
-  sigaltstack(&off, nullptr);
-  munmap(f.altstack, kAltStack);
   {
     std::lock_guard lk(g_threads_m);
     f.exiting = false;
+  }
+  guest_thr_unlock();
+  if (auto* m = __atomic_load_n(&g_mach, __ATOMIC_ACQUIRE)) guest_mach_forget_thread(m, port);
+  stack_t off {nullptr, 0, SS_DISABLE};
+  sigaltstack(&off, nullptr);
+  munmap(alt, kAltStack);
+  {
+    std::lock_guard lk(g_threads_m);
     --g_live;
   }
   g_threads_cv.notify_all();
@@ -210,6 +221,7 @@ void* fex_thread_main(void* arg) {
     sigaltstack(&off, nullptr);
     guest_thr_set_current(nullptr);
   } else {
+    if (g_macho) (void)mach_trap64(27, std::array<uint64_t, 6>{}.data(), 0);
     f.th->CurrentFrame->State.gregs[FEXCore::X86State::REG_RSI] = port;
   }
   {
@@ -228,13 +240,10 @@ void* fex_thread_main(void* arg) {
   return nullptr;
 }
 
-// bsdthread_create: returns once the new thread has its port in guest memory, as the kernel does.
-int fex_thread_create(uint64_t func, uint64_t funcarg, uint64_t stack, uint64_t pthread, uint32_t flags, uint64_t* ret) {
+// Spawns a guest thread starting at e; returns once the new thread has its port in guest memory.
+int fex_thread_spawn(const guest_thread_entry& e, uint64_t wq_pthread, uint64_t wq_stack_lo) {
   Start start;
-  if (const int e = guest_bsdthread_entry(&g_pthread, func, funcarg, stack, pthread, flags, &start.e)) {
-    if (e == ENOTSUP) die("unsupported guest thread: PTHREAD_START_SUSPENDED");
-    return e;
-  }
+  start.e = e;
   guest_thr* t = nullptr;
   for (;;) {
     guest_thr_lock();
@@ -249,6 +258,9 @@ int fex_thread_create(uint64_t func, uint64_t funcarg, uint64_t stack, uint64_t 
   }
   FexThread& f = g_fex[t - guest_thr_slot(0)];
   fex_thread_make(f);
+  f.wq_pthread = wq_pthread;
+  f.wq_stack_lo = wq_stack_lo;
+  f.wq_exiting = false;
   fex_thread_set_entry(f, start.e);
   f.altstack = mmap(nullptr, kAltStack, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANON, -1, 0);
   if (f.altstack == MAP_FAILED) die("signal stack: %s", strerror(errno));
@@ -272,17 +284,110 @@ int fex_thread_create(uint64_t func, uint64_t funcarg, uint64_t stack, uint64_t 
     err = start.err;
   }
   if (err) {
+    void* const alt = f.altstack;
     guest_thr_lock();
     fex_thread_unmake(f);
     guest_thr_release(t);
     guest_thr_unlock();
-    munmap(f.altstack, kAltStack);
+    munmap(alt, kAltStack);
     std::lock_guard lk(g_threads_m);
     --g_live;
     return err;
   }
+  return 0;
+}
+
+// bsdthread_create: returns once the new thread has its port in guest memory, as the kernel does.
+int fex_thread_create(uint64_t func, uint64_t funcarg, uint64_t stack, uint64_t pthread, uint32_t flags, uint64_t* ret) {
+  guest_thread_entry e;
+  if (const int err = guest_bsdthread_entry(&g_pthread, func, funcarg, stack, pthread, flags, &e)) {
+    if (err == ENOTSUP) die("unsupported guest thread: PTHREAD_START_SUSPENDED");
+    return err;
+  }
+  const int err = fex_thread_spawn(e, 0, 0);
+  if (err) return err;
   *ret = pthread;
   return 0;
+}
+
+int fex_workq_spawn_one(uint32_t prio, bool cooperative) {
+  if (!g_pthread.registered || !g_pthread.wqthread || !g_pthread.pthsize || !g_pthread.tsd_offset) return EINVAL;
+  constexpr uint64_t kWqStack = 512u << 10;
+  const uint64_t pth_aligned = (static_cast<uint64_t>(g_pthread.pthsize) + GMEM_PAGE - 1) & ~(GMEM_PAGE - 1);
+  const uint64_t total = GMEM_PAGE + kWqStack + pth_aligned;
+  uint64_t base = 0;
+  int err = guest_sys_vm_alloc(&g_sys, true, 0, total, GMEM_HOST_PAGE, &base);
+  if (err) return err;
+  err = guest_sys_mprotect(&g_sys, base, GMEM_PAGE, 0);
+  if (err) {
+    (void)guest_sys_vm_free(&g_sys, base, total);
+    return err;
+  }
+  const uint64_t stack_lo = base + GMEM_PAGE;
+  const uint64_t pthread = stack_lo + kWqStack;
+  guest_thread_entry e;
+  err = guest_bsdthread_wq_entry(&g_pthread, stack_lo, pthread, guest_bsdthread_wq_flags(prio, cooperative), 0, &e);
+  if (!err) err = fex_thread_spawn(e, pthread, stack_lo);
+  if (err) (void)guest_sys_vm_free(&g_sys, base, total);
+  return err;
+}
+
+int fex_workq_kernreturn(uint64_t op, uint64_t item, uint64_t affinity, uint64_t prio, uint64_t pc, uint64_t* ret, bool* keep_rip) {
+  if (!g_pthread.registered) return EINVAL;
+  switch (op) {
+  case GUEST_WQOPS_QUEUE_NEWSPISUPP:
+    *ret = 0;
+    return 0;
+  case GUEST_WQOPS_SET_EVENT_MANAGER_PRIORITY:
+  case GUEST_WQOPS_SHOULD_NARROW:
+    if (!__atomic_load_n(&g_workq_open, __ATOMIC_ACQUIRE)) return EINVAL;
+    *ret = 0;
+    return 0;
+  case GUEST_WQOPS_SETUP_DISPATCH: {
+    if (!item || affinity < 4) return EINVAL;
+    uint32_t cfg[2] = {};
+    const size_t n = affinity >= 8 ? 8 : 4;
+    if (guest_read(&g_sys, item, cfg, n)) return EFAULT;
+    if (cfg[0] < 1 || cfg[0] > 2) return ENOTSUP;
+    if (n >= 8 && cfg[1] != 0) return ENOTSUP;
+    *ret = 0;
+    return 0;
+  }
+  case GUEST_WQOPS_QUEUE_REQTHREADS:
+  case GUEST_WQOPS_QUEUE_REQTHREADS2: {
+    if (!__atomic_load_n(&g_workq_open, __ATOMIC_ACQUIRE)) return EINVAL;
+    const int req = static_cast<int>(affinity);
+    if (req <= 0 || req > GUEST_THR_MAX) return EINVAL;
+    const bool coop = op == GUEST_WQOPS_QUEUE_REQTHREADS2;
+    int made = 0, last_err = 0;
+    for (int i = 0; i < req; ++i) {
+      const int e = fex_workq_spawn_one(static_cast<uint32_t>(prio), coop);
+      if (!e) ++made;
+      else { last_err = e; break; }
+    }
+    *ret = 0;
+    return made > 0 ? 0 : last_err;
+  }
+  case GUEST_WQOPS_THREAD_RETURN: {
+    if (item && affinity) return EINVAL;
+    guest_thr* t = guest_thr_current();
+    if (!t) return EINVAL;
+    FexThread& f = g_fex[t - guest_thr_slot(0)];
+    if (!f.wq_pthread || f.wq_exiting) return EINVAL;
+    guest_thread_entry e;
+    const uint32_t flags = GUEST_WQ_FLAG_THREAD_REUSE | GUEST_WQ_FLAG_THREAD_TSD_BASE_SET |
+                           GUEST_WQ_FLAG_THREAD_PRIO_QOS | 4u;
+    const int err = guest_bsdthread_wq_entry(&g_pthread, f.wq_stack_lo, f.wq_pthread, flags, -1, &e);
+    if (err) return err;
+    e.arg[1] = t->port;
+    f.wq_exiting = true;
+    fex_thread_set_entry(f, e);
+    *keep_rip = true;
+    return 0;
+  }
+  default:
+    die("unsupported guest workq_kernreturn op 0x%llx at rip 0x%llx", (unsigned long long)op, (unsigned long long)pc);
+  }
 }
 
 // bsdthread_terminate up to the point where the calling thread can leave its guest code, which is the caller's jump to
@@ -313,7 +418,7 @@ void fex_thread_terminate(uint64_t addr, uint64_t size, uint32_t kport, uint32_t
 
 // Guest pthread calls of an x86_64 guest. False: not one of them. *leave: the thread has ended its guest life and the
 // caller jumps to exit_jmp once nothing of its frame needs a destructor.
-bool fex_thread_call(FEXCore::Core::CpuStateFrame* Frame, uint64_t nr, const uint64_t* a, uint64_t pc, bool* leave) {
+bool fex_thread_call(FEXCore::Core::CpuStateFrame* Frame, uint64_t nr, const uint64_t* a, uint64_t pc, bool* leave, bool* keep_rip) {
   constexpr uint64_t kTsdBase = (3ull << 24) | 3, kThreadSelfTrap = (1ull << 24) | 27;
   constexpr uint64_t kSetSelf = 0x100; // BSDTHREAD_CTL_SET_SELF
   auto& s = Frame->State;
@@ -346,6 +451,14 @@ bool fex_thread_call(FEXCore::Core::CpuStateFrame* Frame, uint64_t nr, const uin
     return true;
   case 366:
     err = guest_bsdthread_register(&g_pthread, &g_sys, &g_abi64, a, &ret);
+    break;
+  case 367: // workq_open
+    if (!g_pthread.registered || !g_pthread.wqthread || !g_pthread.pthsize || !g_pthread.tsd_offset) err = EINVAL;
+    else __atomic_store_n(&g_workq_open, true, __ATOMIC_RELEASE);
+    break;
+  case 368: // workq_kernreturn
+    err = fex_workq_kernreturn(a[0], a[1], a[2], a[3], pc, &ret, keep_rip);
+    if (*keep_rip) return true;
     break;
   case 372: {
     uint64_t id = 0;

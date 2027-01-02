@@ -461,6 +461,20 @@ static void self_rows(struct gmc *g, enum guest_mach_abi abi)
 	CHECK(mach_port_type(task, reply, &type) == KERN_SUCCESS && (type & MACH_PORT_TYPE_RECEIVE));
 	CHECK(gmc_kind_of(g, reply) == GMC_PORT);
 	CHECK(gmc_kind_of(g, (mach_port_name_t)T(g, 29)) == GMC_HOST);
+	/* guest_mach_forget_thread removes GMC_THREAD entries without dropping GMC_PORT. */
+	CHECK(guest_mach_owns_port(g, reply));
+	guest_mach_forget_thread(g, reply);
+	CHECK(guest_mach_owns_port(g, reply));
+	mach_port_name_t fake_thr = MACH_PORT_NULL;
+	CHECK(mach_port_allocate(task, MACH_PORT_RIGHT_RECEIVE, &fake_thr) == KERN_SUCCESS);
+	gmc_give(g, fake_thr, GMC_THREAD);
+	CHECK(!guest_mach_owns_port(g, fake_thr));
+	guest_mach_forget_thread(g, fake_thr);
+	CHECK(gmc_kind_of(g, fake_thr) == GMC_NONE);
+	gmc_give(g, fake_thr, GMC_PORT);
+	CHECK(guest_mach_owns_port(g, fake_thr));
+	CHECK(mach_port_mod_refs(task, fake_thr, MACH_PORT_RIGHT_RECEIVE, -1) == KERN_SUCCESS);
+	gmc_prune(g, fake_thr);
 	const uint64_t tb = gmalloc(4096);
 	CHECK(T(g, 89, tb) == KERN_SUCCESS);
 	mach_timebase_info_data_t want;

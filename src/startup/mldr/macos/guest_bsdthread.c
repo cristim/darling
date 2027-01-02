@@ -93,3 +93,35 @@ int guest_bsdthread_store_port(const struct guest_bsdthread *p, const struct gue
 	const uint64_t v = abi->be ? __builtin_bswap64(port) : port;
 	return guest_write(gs, at, &v, sizeof v);
 }
+
+uint32_t guest_bsdthread_wq_flags(uint32_t prio, bool cooperative)
+{
+	uint32_t flags = GUEST_WQ_FLAG_THREAD_NEWSPI | GUEST_WQ_FLAG_THREAD_TSD_BASE_SET;
+	if (cooperative) flags |= GUEST_WQ_FLAG_THREAD_COOPERATIVE;
+	if (prio & 0x02000000u) return flags | GUEST_WQ_FLAG_THREAD_EVENT_MANAGER;
+	if (prio & 0x80000000u) flags |= GUEST_WQ_FLAG_THREAD_OVERCOMMIT;
+	if (prio & 0x20000000u) {
+		flags |= GUEST_WQ_FLAG_THREAD_PRIO_SCHED | (prio & GUEST_WQ_FLAG_THREAD_PRIO_MASK);
+	} else {
+		const uint32_t qbits = (prio & 0x00003f00u) >> 8;
+		/* Fall back to THREAD_QOS_LEGACY (4) when callers omit a QoS class bit. */
+		flags |= GUEST_WQ_FLAG_THREAD_PRIO_QOS | (qbits ? (uint32_t)__builtin_ctz(qbits) + 1u : 4u);
+	}
+	return flags;
+}
+
+int guest_bsdthread_wq_entry(const struct guest_bsdthread *p, uint64_t stack_lo, uint64_t pthread, uint32_t wqflags, int32_t nkevents, struct guest_thread_entry *e)
+{
+	if (!p->registered || !p->wqthread || !p->pthsize || !p->tsd_offset) return EINVAL;
+	if (!pthread || (pthread & 15) || stack_lo >= pthread || pthread > UINT64_MAX - p->tsd_offset) return EINVAL;
+	memset(e, 0, sizeof *e);
+	e->pc = p->wqthread;
+	e->sp = pthread;
+	e->tsd_base = pthread + p->tsd_offset;
+	e->arg[0] = pthread;
+	e->arg[2] = stack_lo;
+	e->arg[3] = 0;
+	e->arg[4] = wqflags;
+	e->arg[5] = (uint64_t)(int64_t)nkevents;
+	return 0;
+}

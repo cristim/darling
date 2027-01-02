@@ -107,6 +107,15 @@ bool guest_mach_owns_port(struct gmc *g, mach_port_name_t name)
 	return g && gmc_kind_of(g, name) == GMC_PORT;
 }
 
+void guest_mach_forget_thread(struct gmc *g, mach_port_name_t name)
+{
+	if (!g || name == MACH_PORT_NULL || name == MACH_PORT_DEAD) return;
+	pthread_mutex_lock(&g->mu);
+	struct gmc_name *e = find(g, name);
+	if (e && e->kind == GMC_THREAD) *e = g->names[--g->n];
+	pthread_mutex_unlock(&g->mu);
+}
+
 void gmc_give(struct gmc *g, mach_port_name_t name, enum gmc_kind kind)
 {
 	if (name == MACH_PORT_NULL || name == MACH_PORT_DEAD) return;

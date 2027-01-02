@@ -18,9 +18,10 @@ clang -arch x86_64 -O1 -static -nostdlib -ffreestanding -fno-stack-protector -fn
 fail=0
 # row, guest argument, exit status, line wanted on stderr
 for spec in pipe_block:p:0:'guest_threads made=2 ended=' tsd:t:0:'guest_threads made=5 ended=' main_ends:m:5:'guest_threads made=2 ended=0$' \
-	exit_worker:e:3:'guest_threads made=2 ended=0$' burst:b:0:'guest_threads made=364 ended=363$' checks:c:0:'guest_threads made='; do
+	exit_worker:e:3:'guest_threads made=2 ended=0$' burst:b:0:'guest_threads made=364 ended=363$' checks:c:0:'guest_threads made=' \
+	workq:w:0:'guest_threads made=2 ended=1$'; do
 	IFS=: read -r row arg want line <<< "$spec"
-	[[ " ${ROWS:-pipe_block tsd main_ends exit_worker burst checks} " == *" $row "* ]] || continue
+	[[ " ${ROWS:-pipe_block tsd main_ends exit_worker burst checks workq} " == *" $row "* ]] || continue
 	bad=0
 	for ((n = 0; n < ${REPEAT:-1}; n++)); do
 		rc=0; perl -e 'alarm 60; exec @ARGV' "$OUT/host/fex_host" --alarm 30 "$OUT/mt_raw" "$arg" > "$OUT/$row.out" 2> "$OUT/$row.err" || rc=$?
