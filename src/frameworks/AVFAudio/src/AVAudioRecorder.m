@@ -119,6 +119,10 @@ static void ARInputCallback(void *ctx, AudioQueueRef queue, AudioQueueBufferRef 
 
 	@autoreleasepool {
 		pthread_mutex_lock(&impl->lock);
+		if (impl->queue != queue) {
+			pthread_mutex_unlock(&impl->lock);
+			return;
+		}
 		if (!impl->recording || !impl->audioFile || !impl->pcmBuffer || frames == 0) {
 			pthread_mutex_unlock(&impl->lock);
 			if (!atomic_load(&impl->disposing))
