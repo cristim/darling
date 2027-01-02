@@ -1049,20 +1049,62 @@ void _UIKitScrollContentByKey(UIWindow *window, UIKeyboardHIDUsage usage)
 		[(UIScrollView *)view _scrollByKey:usage];
 }
 
+/* Darling's own, not Apple's: lets a Mac Catalyst hosting view consume scroll wheel deltas
+ * before enclosing UIScrollViews when it hosts its own scrollable content. Only Mac Catalyst
+ * programs are asked; returns YES when consumed. */
+@interface UIView (DarlingScroll)
+- (BOOL)_darlingScrollByX:(CGFloat)dx y:(CGFloat)dy atPoint:(CGPoint)point;
+@end
+
 void _UIKitDispatchScroll(UIView *view, UIMHScrollEvent *event)
 {
 	/* One gesture stays with the view it started in. */
 	static __weak UIScrollView *gestureTarget;
+	static __weak UIView *hookTarget;
 	UIMHScrollPhase phase = event.phase, momentum = event.momentumPhase;
-	UIScrollView *target = nil;
-	if (momentum != UIMHScrollPhaseNone || (phase != UIMHScrollPhaseNone && !(phase & (UIMHScrollPhaseBegan | UIMHScrollPhaseMayBegin))))
-		target = gestureTarget;
+	BOOL newGesture = momentum == UIMHScrollPhaseNone && (phase & (UIMHScrollPhaseBegan | UIMHScrollPhaseMayBegin));
+	BOOL phased = phase != UIMHScrollPhaseNone || momentum != UIMHScrollPhaseNone;
 	CGPoint delta = event.delta;
+	BOOL hasDelta = isfinite(delta.x) && isfinite(delta.y) && (delta.x != 0 || delta.y != 0);
+	BOOL isCatalyst = !_UIKitIsIOS();
+	if (newGesture) {
+		gestureTarget = nil;
+		hookTarget = nil;
+	}
+	if (hookTarget != nil && (!isCatalyst || [hookTarget window] == nil || (view != nil && [hookTarget window] != [view window])))
+		hookTarget = nil;
+	if (!newGesture && phased && hookTarget != nil) {
+		if (hasDelta) {
+			CGPoint point = [hookTarget convertPoint:event.location fromView:nil];
+			[hookTarget _darlingScrollByX:delta.x y:delta.y atPoint:point];
+		}
+		if (momentum & (UIMHScrollPhaseEnded | UIMHScrollPhaseCancelled))
+			hookTarget = nil;
+		return;
+	}
+	UIScrollView *target = nil;
+	if (!newGesture && phased)
+		target = gestureTarget;
 	if (target == nil) {
+		BOOL hasHook = NO;
 		for (UIView *each = view; each != nil; each = [each superview]) {
-			if (![each isKindOfClass:[UIScrollView class]])
+			if (![each isKindOfClass:[UIScrollView class]]) {
+				if (isCatalyst && [each respondsToSelector:@selector(_darlingScrollByX:y:atPoint:)]) {
+					hasHook = YES;
+					if (hasDelta) {
+						CGPoint point = [each convertPoint:event.location fromView:nil];
+						if ([each _darlingScrollByX:delta.x y:delta.y atPoint:point]) {
+							if (phased)
+								hookTarget = each;
+							return;
+						}
+					}
+				}
 				continue;
+			}
 			UIScrollView *scroll = (UIScrollView *)each;
+			if (!hasDelta && hasHook && phased)
+				return;
 			CGPoint point = [scroll convertPoint:event.location fromView:nil];
 			delta = [scroll _consumeScrollDelta:delta atPoint:point];
 			if (delta.x == 0 && delta.y == 0 && (event.delta.x != 0 || event.delta.y != 0))
