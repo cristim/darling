@@ -24,7 +24,7 @@
 // Reference: Inside Macintosh: Text, chapter 3 (QuickDraw Text: "The slop Parameter", DrawJustified, MeasureJustified,
 // VisibleLength, PixelToChar, CharToPixel) and chapter 5 (Text Utilities: TruncString, TruncText, StyledLineBreak, "Finding Line
 // Breaks"). The scaling factors (numer and denom) are not applied, as DrawText does not apply them.
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 
 #include <QD/QD.h>
 #include <CarbonCore/TextUtils.h>

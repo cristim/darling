@@ -31,7 +31,7 @@
 // A pixel map of the program's own stored in the portPixMap field of a CGrafPort record is the port's pixels from then on, as SetPortPix would
 // make them (the QUIRK at takeStoredPixMap below).
 // Test: tests/ppc-appservices/qdcp.c
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 
 #include "QDPortPrivate.h"
 #include <stdlib.h>
@@ -45,14 +45,24 @@ struct QDCallerPort {
 	struct QDPort *port;
 	Boolean color;
 	Boolean external; // the record is kept by another layer (_QDPortSetProgramAddress): only the address is known here
+#ifndef __LP64__
 	uint8_t baseline[QD_PORT_RECORD_SIZE]; // the record as QuickDraw last wrote or read it: a difference is the program's own write
 	uint8_t shown[QD_PORT_RECORD_SIZE];    // the port as the record last showed it: a difference is a change a call made to the port
 	PixMap pixBaseline;                    // the port's pixel map as QuickDraw last wrote it (a color port: the program edits it through its handle)
 	CTabHandle bitsTable;                  // the table of the 1-bit pixel map that stands for a BitMap the program wrote into portBits (a GrafPort)
+#endif
 };
 
 static struct QDCallerPort *gCallers;
 
+static struct QDCallerPort *find(const void *address) {
+	for (struct QDCallerPort *c = gCallers; c; c = c->next)
+		if (c->record == address || c->port == address)
+			return c;
+	return NULL;
+}
+
+#ifndef __LP64__
 // The fields of the record that a program writes to change a port: the offset and length of each (the layout is the one of the
 // GrafPort and of the CGrafPort where both have the field; `color` fields are those of the CGrafPort only)
 static const struct { uint8_t offset, length; Boolean color; } kProgramFields[] = {
@@ -70,13 +80,6 @@ static const struct { uint8_t offset, length; Boolean color; } kProgramFields[] 
 	{ 76, 4, false }, // spExtra
 	{ 104, 4, false } // grafProcs
 };
-
-static struct QDCallerPort *find(const void *address) {
-	for (struct QDCallerPort *c = gCallers; c; c = c->next)
-		if (c->record == address || c->port == address)
-			return c;
-	return NULL;
-}
 
 // What the port's state looks like as the record of the program's kind of port
 static void image(const struct QDCallerPort *c, uint8_t *img) {
@@ -138,8 +141,12 @@ static void adoptBitMap(struct QDCallerPort *c) {
 	map.pmTable = c->bitsTable;
 	_QDPortUsePixels((CGrafPtr) c->port, &mapPtr);
 }
+#endif
 
 static void takeOver(struct QDCallerPort *c) {
+#ifdef __LP64__
+	(void) c;
+#else
 	if (c->external)
 		return;
 	uint8_t *record = c->record, *state = (uint8_t *) c->port;
@@ -172,8 +179,10 @@ static void takeOver(struct QDCallerPort *c) {
 			memcpy(c->baseline + 2, &pm, sizeof pm);
 		}
 	}
+#endif
 }
 
+#ifndef __LP64__
 // The record shows the port as it is now (what the program wrote into it is not looked at)
 static void show(struct QDCallerPort *c) {
 	uint8_t img[QD_PORT_RECORD_SIZE];
@@ -184,6 +193,7 @@ static void show(struct QDCallerPort *c) {
 	memcpy(c->shown, img, sizeof img);
 	c->pixBaseline = c->port->pixMap;
 }
+#endif
 
 // What the program wrote into the record goes to the port first, then the record shows the port. Only the bytes of fields that the
 // port changed since the record last showed it are written: QuickDraw writes a field of the record when a call changes it, and
@@ -192,6 +202,9 @@ static void show(struct QDCallerPort *c) {
 // That includes bytes the program wrote that the port did not take, such as a BitMap that does not hold its rows: the port is
 // compared with what the record showed, not with what the program left there.
 static void publish(struct QDCallerPort *c) {
+#ifdef __LP64__
+	(void) c;
+#else
 	uint8_t img[QD_PORT_RECORD_SIZE];
 
 	if (c->external)
@@ -204,11 +217,16 @@ static void publish(struct QDCallerPort *c) {
 			record[i] = c->baseline[i] = img[i];
 	memcpy(c->shown, img, sizeof img);
 	c->pixBaseline = c->port->pixMap;
+#endif
 }
 
 // SetPortBits: the BitMap of the current port, when that is a GrafPort the program opened, is replaced as if the program had written the
 // record's portBits itself (Imaging With QuickDraw, "SetPortBits")
 Boolean QDCallerPortSetBits(const BitMap *bm) {
+#ifdef __LP64__
+	(void) bm;
+	return false;
+#else
 	for (struct QDCallerPort *c = gCallers; c; c = c->next) {
 		if ((GrafPtr) c->port != gCurrentPort || c->color || c->external)
 			continue;
@@ -219,6 +237,7 @@ Boolean QDCallerPortSetBits(const BitMap *bm) {
 		return true;
 	}
 	return false;
+#endif
 }
 
 // QUIRK: a pixel map stored in the portPixMap field of a color port's record (one the program got from QuickDraw or the
@@ -319,8 +338,10 @@ static void forget(struct QDCallerPort *c) {
 			break;
 		}
 	c->port->callerRecord = NULL;
+#ifndef __LP64__
 	if (c->bitsTable != NULL)
 		DisposeCTable(c->bitsTable);
+#endif
 	free(c);
 }
 
@@ -366,6 +387,7 @@ CGrafPtr _QDPortAtAddress(const void *address) {
 	return (CGrafPtr) QDPortResolve(address);
 }
 
+#ifndef __LP64__
 static void closeRecord(void *record, Boolean color) {
 	struct QDCallerPort *c = record ? find(record) : NULL;
 
@@ -449,12 +471,49 @@ static void initRecord(void *record, Boolean color) {
 	show(c);
 	gCurrentPort = (GrafPtr) p;
 }
+#endif
 
-void OpenPort(GrafPtr port) { openRecord(port, false); }
-void OpenCPort(CGrafPtr port) { openRecord(port, true); }
-void InitPort(GrafPtr port) { initRecord(port, false); }
-void InitCPort(CGrafPtr port) { initRecord(port, true); }
-void ClosePort(GrafPtr port) { closeRecord(port, false); }
-void CloseCPort(CGrafPtr port) { closeRecord(port, true); }
+void OpenPort(GrafPtr port) {
+#ifdef __LP64__
+	(void) port;
+#else
+	openRecord(port, false);
+#endif
+}
+void OpenCPort(CGrafPtr port) {
+#ifdef __LP64__
+	(void) port;
+#else
+	openRecord(port, true);
+#endif
+}
+void InitPort(GrafPtr port) {
+#ifdef __LP64__
+	(void) port;
+#else
+	initRecord(port, false);
+#endif
+}
+void InitCPort(CGrafPtr port) {
+#ifdef __LP64__
+	(void) port;
+#else
+	initRecord(port, true);
+#endif
+}
+void ClosePort(GrafPtr port) {
+#ifdef __LP64__
+	(void) port;
+#else
+	closeRecord(port, false);
+#endif
+}
+void CloseCPort(CGrafPtr port) {
+#ifdef __LP64__
+	(void) port;
+#else
+	closeRecord(port, true);
+#endif
+}
 
 #endif

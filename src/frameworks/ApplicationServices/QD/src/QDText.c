@@ -13,7 +13,7 @@
 // SpaceExtra widens every space, CharExtra (color ports only) every other character; text with such extra widths is
 // measured and drawn one character at a time. IsOutline and OutlineMetrics answer for the outline (Core Text) fonts.
 // Reference: Inside Macintosh: Text, chapter 3 (QuickDraw Text) and chapter 4 (Font Manager, "Outline Font Routines").
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 
 #include <pthread.h>
 #include <CoreGraphics/CoreGraphics.h>

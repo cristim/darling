@@ -13,7 +13,7 @@
 // 32 bit ones) takes the palettes and shows no change. The windows are those of the Window Manager, which tells the
 // framework when one goes away (_QDPaletteWindowDisposed), so a new window at the address of an old one starts with no
 // palette. Reference: Inside Macintosh: Advanced Color Imaging, "Palette Manager" (the QuickDraw Reference of Carbon).
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 
 #include "QDPortPrivate.h"
 #include <CarbonCore/MacMemory.h>

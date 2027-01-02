@@ -4,7 +4,7 @@
  */
 // The bridge between QuickDraw ports and Quartz (32-bit only, as on macOS): a Quartz context over a port's
 // pixels, and the conversion between a port's local coordinates and the screen's global ones.
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 
 #include <CoreGraphics/CoreGraphics.h>
 #include <pthread.h>

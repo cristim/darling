@@ -7,7 +7,7 @@
 
 #include <QD/QD.h>
 
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 #include <ColorSyncLegacy/CMTypes.h>
 #ifdef __cplusplus
 extern "C" {
@@ -177,6 +177,7 @@ OSErr SetCursorComponent(ComponentInstance ci);
 OSErr CursorComponentChanged(ComponentInstance ci);
 OSErr CursorComponentSetData(ComponentInstance ci, long data);
 
+#ifndef __LP64__
 CMError CWMatchPixMap(CMWorldRef cw, PixMap *myPixMap, CMBitmapCallBackUPP progressProc, void *refCon);
 CMError CWCheckPixMap(CMWorldRef cw, PixMap *myPixMap, CMBitmapCallBackUPP progressProc, void *refCon, BitMap *resultBitMap);
 CMError NCMBeginMatching(CMProfileRef src, CMProfileRef dst, CMMatchRef *myRef);
@@ -184,6 +185,7 @@ void CMEndMatching(CMMatchRef myRef);
 void NCMDrawMatchedPicture(PicHandle myPicture, CMProfileRef dst, Rect *myRect);
 void CMEnableMatchingComment(Boolean enableIt);
 CMError NCMUseProfileComment(CMProfileRef prof, UInt32 flags);
+#endif
 
 #ifdef __cplusplus
 }

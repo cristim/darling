@@ -18,7 +18,7 @@
 */
 
 #include <QD/QD.h>
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 #include "QDPortPrivate.h"
 #endif
 #include <ATS/ATS.h>
@@ -86,7 +86,7 @@ void ShowCursor(void)
 // were outstanding, and makes the cursor the arrow again.
 void InitCursor(void)
 {
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
     QDSelectCursor(NULL, NULL, (Point) {0, 0});
 #else
     CGSCursorSetCurrent(NULL);
@@ -102,7 +102,7 @@ void InitCursor(void)
     }
 }
 
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 // Hides the cursor while it is in the rectangle (32-bit only, as on macOS). The rectangle is in the coordinates of a
 // port whose boundary rectangle has its upper left corner at offsetPt, or in global ones with (0, 0), so it is moved by
 // -offsetPt as LocalToGlobal does. The call is one level of cursor hiding, which ShowCursor balances. A cursor that is not in
@@ -132,7 +132,7 @@ void ShieldCursor(const Rect *shieldRect, Point offsetPt)
 }
 #endif
 
-#ifdef __LP64__
+#if defined(__LP64__) && !defined(DARLING_CLASSIC_LP64)
 // QuickDraw's devices are 32-bit only; QDDevices.c has the real ones.
 static uint32_t gFakeScreenDevice;
 

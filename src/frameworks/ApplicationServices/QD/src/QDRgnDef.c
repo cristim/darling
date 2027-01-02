@@ -10,7 +10,7 @@
 // hidden make no difference. Reference: Inside Macintosh: Imaging With QuickDraw, "Regions", and black-box observation
 // on Mac OS X 10.14.4 (tier 2), see tests/src/qd_region_define.c. Not provided: ovals, rounded rectangles and arcs,
 // which this QuickDraw does not draw either.
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 
 #include "QDPortPrivate.h"
 #include <stdlib.h>

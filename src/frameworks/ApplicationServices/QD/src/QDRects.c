@@ -80,7 +80,7 @@ void UnionRect(const Rect *src1, const Rect *src2, Rect *dstRect) {
 	*dstRect = result;
 }
 
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 void AddPt(Point src, Point *dst) {
 	dst->h += src.h;
 	dst->v += src.v;

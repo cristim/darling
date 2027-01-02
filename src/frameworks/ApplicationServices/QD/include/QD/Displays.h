@@ -10,7 +10,7 @@
 #include <QD/Video.h>
 #include <ColorSyncLegacy/CMTypes.h>
 
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 #ifdef __cplusplus
 extern "C" {
 #endif

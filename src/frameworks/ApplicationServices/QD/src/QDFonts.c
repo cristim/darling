@@ -22,7 +22,7 @@
 // outline font is used where a family has both an outline and a bitmap font of the size. The second is only kept: the
 // outlines are never scaled to fit the ascent and descent, which is what preserving the glyphs' shape asks for.
 // Reference: Inside Macintosh: Text, "Font Manager"; Fonts.h.
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 
 #include <CarbonCore/Files.h>
 #include <CarbonCore/MacErrors.h>

@@ -9,7 +9,7 @@
 #include <QD/QD.h>
 #include <string.h>
 
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 #include "QDPortPrivate.h"
 #endif
 
@@ -57,7 +57,7 @@ UInt32 SwapQDTextFlags(UInt32 newFlags)
 
 UInt32 QDSwapPortTextFlags(CGrafPtr port, UInt32 newFlags)
 {
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 	struct QDPort *resolved = PORT_FROM(port ? port : gCurrentPort);
 	if (resolved && QDPortIsLive(resolved)) {
 		UInt32 previous = resolved->textFlagsOverride ? resolved->textFlags : gTextFlags;
@@ -75,7 +75,7 @@ UInt32 QDSwapPortTextFlags(CGrafPtr port, UInt32 newFlags)
 	return swapFlags(&gTextFlags, newFlags);
 }
 
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 Boolean QDTextShouldAntialias(const struct QDPort *port)
 {
 	short pointSize = port && port->txSize > 0 ? port->txSize : 12;

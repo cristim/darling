@@ -14,7 +14,7 @@
 // that move, mirror, add or remove displays (which answer for screens that are the host's displays and that a program cannot change) and the lists
 // of display components (there are none). Function list and signatures: the Display Manager Reference (Carbon), and Displays.h of the Universal
 // Interfaces as published with QuickTime for Windows.
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 
 #include <CarbonCore/MixedModeCallable.h>
 #include <CarbonCore/MacErrors.h>

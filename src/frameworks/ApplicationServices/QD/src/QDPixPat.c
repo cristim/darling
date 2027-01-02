@@ -8,7 +8,7 @@
 // asks QDPixPatColor for the pattern's pixel at a position. Reference: Inside Macintosh: Imaging With QuickDraw
 // ("Pixel Patterns") and the QuickDraw Reference (Carbon); the contents of the records the calls make were observed
 // on Mac OS X 10.14.4 (i386, tier 2), see tests/src/qd_pixel_patterns.c and probes pp1.c to pp3.c.
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 
 #include "QDPortPrivate.h"
 #include <CarbonCore/MacMemory.h>

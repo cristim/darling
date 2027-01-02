@@ -9,7 +9,7 @@
 // device. Reference: Inside Macintosh: Imaging With QuickDraw, "Graphics Devices", and the QuickDraw Reference (Carbon).
 // What a device of this system holds was observed black-box on Mac OS X 10.14.4 (i386, tier 2); see
 // tests/src/qd_gdevice.c.
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 
 #include "QDPortPrivate.h"
 #include <CarbonCore/Gestalt.h>

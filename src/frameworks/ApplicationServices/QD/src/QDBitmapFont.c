@@ -14,7 +14,7 @@
 // more for the end) and the offset and width table (high byte: offset of the image from the origin plus kernMax; low byte: advance;
 // all ones: no glyph). The table entries run from firstChar to lastChar, then the missing glyph, then one end entry (which the offset and
 // width table of a resource may leave out). Everything is big-endian.
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 
 #include <CarbonCore/MacMemory.h>
 #include <CarbonCore/Resources.h>

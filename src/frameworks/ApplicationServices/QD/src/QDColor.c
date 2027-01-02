@@ -8,7 +8,7 @@
 // and GetHandleSize work on them as on macOS. Reference: Inside Macintosh: Imaging With QuickDraw, "Color Tables" and
 // the QuickDraw Reference (Carbon); the contents of the standard tables were checked black-box on Mac OS X 10.14.4
 // (tier 2), see tests/src/qd_color_tables.c.
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 
 #include "QDPortPrivate.h"
 #include <CarbonCore/MacMemory.h>

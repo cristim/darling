@@ -13,7 +13,7 @@
 // pictureDataErr; what was drawn before it stays drawn. A version 1 picture has the same opcodes and operands, but its opcodes
 // are single bytes and nothing pads its operands to even offsets.
 // Reference: Imaging With QuickDraw, Appendix A; Inside Macintosh volume I, QuickDraw, "Pictures" (the version 1 format).
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 
 #include "QDPortPrivate.h"
 #include <CarbonCore/MacMemory.h>

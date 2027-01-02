@@ -4,7 +4,7 @@
 // The port record shared by the QD sources (32-bit only).
 #ifndef _QD_PORT_PRIVATE_H_
 #define _QD_PORT_PRIVATE_H_
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 
 #include <QD/QD.h>
 #include <CoreGraphics/CGSCursor.h>
@@ -32,7 +32,11 @@ typedef PixPatHandle QDPixPatHandle;
 // DialogRecord has after its WindowRecord (the Dialog Manager's: items, textH, editField, editOpen, aDefItem);
 // QuickDraw does not look at them.
 #define QD_PORT_RECORD_SIZE 108
+#ifdef __LP64__
+#define QD_WINDOW_FIELDS_SIZE 128
+#else
 #define QD_WINDOW_FIELDS_SIZE 64
+#endif
 
 struct QDPort {
 	struct __attribute__((packed, aligned(2))) {
@@ -376,9 +380,17 @@ QD_HIDDEN OSStatus QDSelectCursor(CGSCursorRef cursor, CGImageRef image, Point h
 QD_HIDDEN CGImageRef QDCreateCursorImage(const Cursor *cursor);
 QD_HIDDEN RGBColor QDReadPixMapColor(const PixMap *pixMap, unsigned x, unsigned y);
 QD_HIDDEN void QDWritePixMapColor(PixMap *pixMap, unsigned x, unsigned y, RGBColor color);
+#ifndef __LP64__
 QD_HIDDEN Boolean QDColorMatchingActive(void);
 QD_HIDDEN RGBColor QDMatchRGBColor(RGBColor color);
 QD_HIDDEN void QDMatchPictureComment(short kind, unsigned size, const void *bytes);
+#else
+static inline Boolean QDColorMatchingActive(void) { return false; }
+static inline RGBColor QDMatchRGBColor(RGBColor color) { return color; }
+static inline void QDMatchPictureComment(short kind, unsigned size, const void *bytes) {
+	(void) kind; (void) size; (void) bytes;
+}
+#endif
 
 QD_HIDDEN OSStatus QDUnionRegionForPort(RgnHandle first, RgnHandle second, RgnHandle result);
 

@@ -7,7 +7,7 @@
 
 #include <QD/QD.h>
 
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 #include <ATS/ATSFont.h>
 
 #ifdef __cplusplus
@@ -53,8 +53,10 @@ struct FMFilter {
 		FourCharCode fontTechnologyFilter;
 		FSSpec fontContainerFilter;
 		FMGeneration generationFilter;
+#ifndef __LP64__
 		FMFontFamilyCallbackFilterUPP fontFamilyCallbackFilter;
 		FMFontCallbackFilterUPP fontCallbackFilter;
+#endif
 		FMFontDirectoryFilter fontDirectoryFilter;
 	} filter;
 };

@@ -8,7 +8,7 @@
 // The color picking methods: popularMethod takes the most frequent colors, medianMethod and systemMethod cut the color space
 // at medians. Custom pick methods are not supported. A palette or table that was asked for lists the colors most frequent
 // first. Reference: Inside Macintosh: Advanced Color Imaging, chapter 4, "Picture Utilities".
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 
 #include "QDPortPrivate.h"
 #include <CarbonCore/MixedModeCallable.h>

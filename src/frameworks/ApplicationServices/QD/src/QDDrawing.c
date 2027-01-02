@@ -7,7 +7,7 @@
 // region). Drawing writes real pixels of the port's PixMap: 32-bit ARGB (depth 32/24), 32-bit
 // BGRA (depth 0) and 16-bit 1-5-5-5. Text drawing and picture recording are not implemented
 // here: DrawString, StringWidth, OpenCPicture and ClosePicture are absent on purpose.
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 
 #include "QDPortPrivate.h"
 #include <CarbonCore/MixedModeCallable.h>
@@ -904,8 +904,8 @@ static void set_classic_color(struct QDPort *p, Boolean fore, long color)
 	QDRecordColor(p, fore, &c);
 }
 
-void ForeColor(long color) { struct QDPort *p = current(); if (p) set_classic_color(p, true, color); }
-void BackColor(long color) { struct QDPort *p = current(); if (p) set_classic_color(p, false, color); }
+void ForeColor(SInt32 color) { struct QDPort *p = current(); if (p) set_classic_color(p, true, color); }
+void BackColor(SInt32 color) { struct QDPort *p = current(); if (p) set_classic_color(p, false, color); }
 
 // ---------------------------------------------------------------- text state
 

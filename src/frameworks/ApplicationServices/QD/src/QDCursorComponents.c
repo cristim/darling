@@ -1,7 +1,7 @@
 /* Copyright (C) 2026 Lubos Dolezel
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 #include <QD/Quickdraw.h>
 #include <CoreGraphics/CoreGraphicsPrivate.h>
 #include <limits.h>
@@ -21,13 +21,18 @@ static OSErr callCursor(ComponentInstance ci, SInt16 selector, const long *argum
 		return paramErr;
 	struct {
 		ComponentParameters call;
-		long instance;
+		long extra;
 	} request = {0};
 	request.call.what = selector;
 	if (argument) {
 		request.call.paramSize = sizeof(*argument);
+#if __LP64__
+		request.call.params[0] = (long) ci;
+		request.extra = *argument;
+#else
 		request.call.params[0] = *argument;
-		request.instance = (long) ci;
+		request.extra = (long) ci;
+#endif
 	} else {
 		request.call.params[0] = (long) ci;
 	}
@@ -50,7 +55,7 @@ static void cursorTimer(CFRunLoopTimerRef timer, void *context)
 		if (!gHasPosition || point.h != gPosition.h || point.v != gPosition.v) {
 			gPosition = point;
 			gHasPosition = true;
-			long packed;
+			long packed = 0;
 			memcpy(&packed, &point, sizeof(point));
 			callCursor(cursor, kCursorComponentMove, &packed);
 		}

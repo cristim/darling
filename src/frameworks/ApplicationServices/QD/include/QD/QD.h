@@ -153,7 +153,7 @@ void HideCursor(void);
 void ShowCursor(void);
 
 /* Rectangles. */
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 /* Point arithmetic of QuickDraw (32-bit only): AddPt adds the first point to the second */
 void AddPt(Point src, Point *dst);
 void SubPt(Point src, Point *dst);
@@ -182,7 +182,7 @@ void UnionRect(const Rect *src1, const Rect *src2, Rect *dstRect);
    is declared for source compatibility only: its contents are not meaningful
    on macOS (observed on 10.14 i386, where the bounds are not at the start of
    the block), so use GetRegionBounds. */
-#ifdef __LP64__
+#if defined(__LP64__) && !defined(DARLING_CLASSIC_LP64)
 typedef struct OpaqueRgnHandle *RgnHandle;
 #else
 #pragma pack(push, 2)
@@ -251,7 +251,7 @@ UInt32 QDSwapPortTextFlags(CGrafPtr port, UInt32 newFlags);
 void QDTextBounds(short byteCount, const void *textAddr, Rect *bounds);
 OSErr FetchFontInfo(SInt16 fontID, SInt16 fontSize, SInt16 fontStyle, FontInfo *info);
 
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 /* Pictures (32-bit only, as on macOS) */
 #pragma pack(push, 2)
 struct Picture {
@@ -301,7 +301,7 @@ void InvertPoly(PolyHandle poly);
 void FillPoly(PolyHandle poly, const struct Pattern *pat);
 #endif
 
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 /* Ports and offscreen pixel maps (32-bit only, as on macOS). */
 enum {
 	pixPurge = 1L << 0,
@@ -326,7 +326,7 @@ QDErr NewGWorldFromPtr(GWorldPtr *offscreenGWorld, UInt32 PixelFormat, const Rec
 void DisposeGWorld(GWorldPtr offscreenGWorld);
 PixMapHandle GetGWorldPixMap(GWorldPtr offscreenGWorld);
 PixMapHandle GetPortPixMap(CGrafPtr port);
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 /* A colour graphics port of the size of the main screen, which DisposePort disposes of */
 CGrafPtr CreateNewPort(void);
 /* A colour graphics port covering the display identified by inCGDisplayID, which DisposePort disposes of */
@@ -548,7 +548,7 @@ struct CCrsr {
 typedef struct CCrsr CCrsr;
 typedef CCrsr *CCrsrPtr;
 typedef CCrsrPtr *CCrsrHandle;
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 CCrsrHandle GetCCursor(short crsrID);
 void SetCCursor(CCrsrHandle cCrsr);
 void DisposeCCursor(CCrsrHandle cCrsr);
@@ -944,7 +944,7 @@ void SetCPixel(short h, short v, const RGBColor *cPix);
 /* Text state of the current port */
 void TextFont(short font);
 void TextSize(short size);
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 void CharExtra(Fixed extra);
 void SpaceExtra(Fixed extra);
 #endif
@@ -1062,7 +1062,7 @@ enum { truncEnd = 0, truncMiddle = 0x4000, smTruncEnd = 0, smTruncMiddle = 0x400
 enum { notTruncated = 0, truncated = 1, truncErr = -1, smNotTruncated = 0, smTruncated = 1, smTruncErr = -1 };
 typedef SInt8 StyledLineBreakCode;
 enum { smBreakWord = 0, smBreakChar = 1, smBreakOverflow = 2 };
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 void DrawJustified(Ptr textPtr, long textLength, Fixed slop, JustStyleCode styleRunPosition, Point numer, Point denom);
 void MeasureJustified(Ptr textPtr, long textLength, Fixed slop, Ptr charLocs, JustStyleCode styleRunPosition, Point numer,
 	Point denom);
@@ -1153,7 +1153,7 @@ typedef struct FMOutput FMOutput;
 typedef FMOutput *FMOutputPtr;
 typedef FMOutputPtr FMOutPtr;
 FMOutPtr FMSwapFont(const FMInput *inRec);
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 /* The Font Manager's outline font routines (32-bit only, as on macOS) */
 void SetOutlinePreferred(Boolean outlinePreferred);
 Boolean GetOutlinePreferred(void);
@@ -1165,7 +1165,7 @@ Boolean GetPreserveGlyph(void);
 OSErr FlushFonts(void);
 #endif
 OSStatus FMGetFontFamilyName(FMFontFamily iFontFamily, Str255 oName);
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 typedef UInt32 FMGeneration;
 FMGeneration FMGetGeneration(void);
 struct FSSpec;

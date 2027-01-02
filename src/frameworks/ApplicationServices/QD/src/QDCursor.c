@@ -10,7 +10,7 @@
 // image with an alpha channel does it. Reference: Inside Macintosh: Imaging With QuickDraw, "Cursors", and the QuickDraw
 // Reference (Carbon).
 #include <QD/QD.h>
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 #include "QDPortPrivate.h"
 #endif
 #include <CoreGraphics/CoreGraphics.h>
@@ -25,7 +25,7 @@ void ObscureCursor(void)
 	_CGSSetCursorHiddenUntilMouseMoves(true);
 }
 
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 
 #include <CarbonCore/MacMemory.h>
 #include <CarbonCore/Resources.h>

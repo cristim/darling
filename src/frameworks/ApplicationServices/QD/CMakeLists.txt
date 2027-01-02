@@ -78,6 +78,9 @@ add_framework(QD
 	CoreText
         system
 )
+if (DARLING_CLASSIC_LP64)
+	target_compile_definitions(QD PRIVATE DARLING_CLASSIC_LP64)
+endif ()
 
 if (ENABLE_TESTS AND "i386" IN_LIST DARLING_ARCHS)
 	# Worlds of 1 to 8 bits over the program's memory; no window is made

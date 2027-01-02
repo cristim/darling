@@ -823,7 +823,7 @@ Boolean PtInRgn(Point pt, RgnHandle rgn) {
 	return false;
 }
 
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 static OSStatus regionRectangles(RgnHandle rgn, int32_t *count, IRect **rects)
 {
 	if (!rgn)
@@ -970,7 +970,7 @@ OSStatus ClipCGContextToRegion(CGContextRef gc, const Rect *portRect, RgnHandle 
 }
 #endif
 
-#ifndef __LP64__ // QDDrawing.c, 32-bit only, is the caller
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64) // QDDrawing.c, 32-bit only, is the caller
 Boolean QDRegionMaskRow(RgnHandle rgn, int y, int x0, int n, uint8_t *mask) {
 	if (!memchr(mask, 1, (size_t) n))
 		return false; // PtInRgn would not be asked, so a classic region is not converted
@@ -1277,7 +1277,7 @@ void MapRgn(RgnHandle rgn, const Rect *srcRect, const Rect *dstRect) {
 OSErr BitMapToRegion(RgnHandle region, const BitMap *bMap) {
 	if (region == NULL || bMap == NULL)
 		return paramErr;
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 	if ((bMap->rowBytes & 0x8000) != 0) {
 		// A pixel map is a BitMap when it is one bit deep (Inside Macintosh: Imaging With QuickDraw, "BitMapToRegion"). A deeper one
 		// is refused with pixmapTooDeepErr in the Classic environment, whose programs are written against that documentation.

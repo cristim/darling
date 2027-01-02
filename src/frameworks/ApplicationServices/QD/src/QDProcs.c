@@ -10,7 +10,7 @@
 // seen in a picture. The Std procedures (StdText, StdLine, ...) are the standard drawing, which a procedure of the application
 // calls to draw. Reference: Inside Macintosh: Imaging With QuickDraw, "Customizing
 // QuickDraw Operations", and the QuickDraw Reference (Carbon).
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 
 #include "QDPortPrivate.h"
 #include <string.h>

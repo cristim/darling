@@ -9,7 +9,7 @@
 // Reference: the Mac OS X QuickDraw Reference (Carbon), "Getting and Setting Port Fields" and "Deprecated QuickDraw
 // Functions". The defaults and the corner cases were observed black-box on Mac OS X 10.14.4 (i386); see
 // tests/src/qd_port_state.c.
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 
 #include "QDPortPrivate.h"
 #include <stdlib.h>

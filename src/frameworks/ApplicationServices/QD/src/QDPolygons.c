@@ -10,7 +10,7 @@
 //
 // The filled verbs make the polygon into a region (the area that the closed outline encloses, as the lines of a region
 // that is defined with OpenRgn do) and draw that with StdRgn. The outline is drawn with the port's pen, with StdLine.
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 
 #include "QDPortPrivate.h"
 #include <CarbonCore/MacMemory.h>

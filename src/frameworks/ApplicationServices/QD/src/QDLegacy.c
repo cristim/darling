@@ -1,7 +1,7 @@
 /* Copyright (C) 2026 Lubos Dolezel
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 #include "QDPortPrivate.h"
 #include <CarbonCore/MixedModeCallable.h>
 

@@ -16,7 +16,7 @@
 // Painting or filling an arc covers the wedge from the center, framing draws the part of the outline that the angles cover, with no
 // radial lines (inside a region definition the wedge is outlined). Reference: Inside Macintosh: Imaging With QuickDraw, chapter 3
 // ("Ovals", "Rounded Rectangles", "Arcs and Wedges").
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 
 #include "QDPortPrivate.h"
 #include <math.h>

@@ -13,7 +13,7 @@
 // a port with a local CFNotificationCenter notification, so a higher layer
 // that shows a port on screen (AppKit's NSQuickDrawView) can observe its own
 // port without QuickDraw knowing about it.
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 
 #include <unistd.h>
 #include <QD/QD.h>
@@ -340,6 +340,13 @@ QDErr _QDPortInitInStorage(void *storage, size_t size, const Rect *boundsRect, C
 size_t _QDPortStorageSize(void) {
 	return sizeof(struct QDPort);
 }
+
+size_t _QDPortWindowFieldsOffset(void) {
+	return offsetof(struct QDPort, windowFields);
+}
+#ifndef __LP64__
+_Static_assert(offsetof(struct QDPort, windowFields) == QD_PORT_RECORD_SIZE, "CGrafPort header is 108 bytes on 32-bit");
+#endif
 
 // A port over memory of the caller, which stays the caller's: the pixels are never freed, and nothing is cleared.
 // The formats are 32-bit ARGB (the alpha first in memory), 32-bit BGRA, 16-bit 1-5-5-5 big-endian, 8-bit
@@ -1120,8 +1127,8 @@ void QDPortSyncBitMapView(struct QDPort *p) {
 	if (!p->bitsRedirected && !p->pixMapOverride)
 		displayView(p->screenMapped, p->pixMap.pixelSize, &base, &rowBytes);
 	memcpy(bits, &base, sizeof base);
-	memcpy(bits + 4, &rowBytes, sizeof rowBytes);
-	memcpy(bits + 6, &p->pixMap.bounds, sizeof p->pixMap.bounds);
+	memcpy(bits + sizeof base, &rowBytes, sizeof rowBytes);
+	memcpy(bits + sizeof base + sizeof rowBytes, &p->pixMap.bounds, sizeof p->pixMap.bounds);
 }
 
 // The port draws into its own pixels again, the ones that SetPortBits set aside (the same memory as before, which the program may hold

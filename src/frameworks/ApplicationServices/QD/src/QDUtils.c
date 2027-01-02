@@ -7,7 +7,7 @@
 // SetPortBits. Reference: Inside Macintosh: Imaging With QuickDraw ("Calculating Masks", "Bit Images") and the
 // QuickDraw Reference (Carbon); the observed behavior marked QUIRK comes from probes on Mac OS X 10.14.4 (i386, tier
 // 2), see tests/src/qd_utilities.c.
-#ifndef __LP64__
+#if !defined(__LP64__) || defined(DARLING_CLASSIC_LP64)
 
 #include "QDPortPrivate.h"
 #include <CarbonCore/MacMemory.h>
