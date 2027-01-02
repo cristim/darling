@@ -179,12 +179,13 @@ if [ "$GUEST_ARCH" = i386 ]; then
 		[ "$(basename "$o")" = src_dyldStartup.S.o ] || OTHER_SRC_OBJS+=("$o")
 	done
 	"$LD64" -arch i386 -macosx_version_min 10.13 -dylinker -dead_strip -data_const -e __dyld_start \
-		-image_base 0x1fe00000 -exported_symbols_list "$SRC/src/dyld.exp" \
+		-fixup_chains -image_base 0x1fe00000 -exported_symbols_list "$SRC/src/dyld.exp" \
 		"$W/obj/src_dyldStartup.S.o" "${OTHER_SRC_OBJS[@]}" "$W"/obj/dyld3_*.o "$W"/obj/version.c.o "$W"/lib*.a \
 		-o "$OUT/dyld" 2> "$W/link.err" || {
 		grep -c 'Undefined symbols\|^  "' "$W/link.err" || true; head -80 "$W/link.err"; exit 1; }
+	otool -l "$OUT/dyld" | grep 'cmd LC_DYLD_CHAINED_FIXUPS' >/dev/null || { echo "FAIL: missing LC_DYLD_CHAINED_FIXUPS"; exit 1; }
 	start_addr="$(nm -n "$OUT/dyld" | awk '$3 == "__dyld_start" { print $1 }')"
-	[ "$start_addr" = "1fe01000" ] || { echo "FAIL: __dyld_start at $start_addr, want 1fe01000"; exit 1; }
+	[ "$start_addr" = "00001000" ] || { echo "FAIL: __dyld_start at $start_addr, want 00001000"; exit 1; }
 else
 	clang -arch $GUEST_ARCH -nostdlib -mmacosx-version-min=11.0 -Wl,-dylinker -Wl,-dead_strip -Wl,-data_const -Wl,-e,__dyld_start \
 		-Wl,-fixup_chains -Wl,-image_base,0x1fe00000 -Wl,-exported_symbols_list,"$SRC/src/dyld.exp" "$W"/obj/src_*.o "$W"/obj/dyld3_*.o "$W"/obj/version.c.o "$W"/lib*.a -o "$OUT/dyld" 2> "$W/link.err" || {
