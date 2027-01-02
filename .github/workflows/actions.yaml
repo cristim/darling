@@ -51,6 +51,21 @@ jobs:
         GIT_LFS_SKIP_SMUDGE: 1
       run: |
         git config --global url."https://github.com/darlinghq/".insteadOf "https://github.com/cristim/"
+        git config --global url."https://github.com/cristim/OpenSwiftUI.git".insteadOf "https://github.com/cristim/OpenSwiftUI.git"
+        git config --global url."https://github.com/cristim/cctools-port.git".insteadOf "https://github.com/cristim/cctools-port.git"
+        git config --global url."https://github.com/cristim/darling-Libnotify.git".insteadOf "https://github.com/cristim/darling-Libnotify.git"
+        git config --global url."https://github.com/cristim/darling-Libsystem.git".insteadOf "https://github.com/cristim/darling-Libsystem.git"
+        git config --global url."https://github.com/cristim/darling-adv_cmds.git".insteadOf "https://github.com/cristim/darling-adv_cmds.git"
+        git config --global url."https://github.com/cristim/darling-cocotron.git".insteadOf "https://github.com/cristim/darling-cocotron.git"
+        git config --global url."https://github.com/cristim/darling-corefoundation.git".insteadOf "https://github.com/cristim/darling-corefoundation.git"
+        git config --global url."https://github.com/cristim/darling-dyld.git".insteadOf "https://github.com/cristim/darling-dyld.git"
+        git config --global url."https://github.com/cristim/darling-file_cmds.git".insteadOf "https://github.com/cristim/darling-file_cmds.git"
+        git config --global url."https://github.com/cristim/darling-libplatform.git".insteadOf "https://github.com/cristim/darling-libplatform.git"
+        git config --global url."https://github.com/cristim/darling-network_cmds.git".insteadOf "https://github.com/cristim/darling-network_cmds.git"
+        git config --global url."https://github.com/cristim/darling-objc4.git".insteadOf "https://github.com/cristim/darling-objc4.git"
+        git config --global url."https://github.com/cristim/darling-swift.git".insteadOf "https://github.com/cristim/darling-swift.git"
+        git config --global url."https://github.com/cristim/darling-system_cmds.git".insteadOf "https://github.com/cristim/darling-system_cmds.git"
+        git config --global url."https://github.com/cristim/darling-xnu.git".insteadOf "https://github.com/cristim/darling-xnu.git"
         git submodule update --init --recursive --depth 1 --jobs 8
 
     - name: Identify LFS-backed submodule revisions
@@ -172,6 +187,21 @@ jobs:
         GIT_LFS_SKIP_SMUDGE: 1
       run: |
         git config --global url."https://github.com/darlinghq/".insteadOf "https://github.com/cristim/"
+        git config --global url."https://github.com/cristim/OpenSwiftUI.git".insteadOf "https://github.com/cristim/OpenSwiftUI.git"
+        git config --global url."https://github.com/cristim/cctools-port.git".insteadOf "https://github.com/cristim/cctools-port.git"
+        git config --global url."https://github.com/cristim/darling-Libnotify.git".insteadOf "https://github.com/cristim/darling-Libnotify.git"
+        git config --global url."https://github.com/cristim/darling-Libsystem.git".insteadOf "https://github.com/cristim/darling-Libsystem.git"
+        git config --global url."https://github.com/cristim/darling-adv_cmds.git".insteadOf "https://github.com/cristim/darling-adv_cmds.git"
+        git config --global url."https://github.com/cristim/darling-cocotron.git".insteadOf "https://github.com/cristim/darling-cocotron.git"
+        git config --global url."https://github.com/cristim/darling-corefoundation.git".insteadOf "https://github.com/cristim/darling-corefoundation.git"
+        git config --global url."https://github.com/cristim/darling-dyld.git".insteadOf "https://github.com/cristim/darling-dyld.git"
+        git config --global url."https://github.com/cristim/darling-file_cmds.git".insteadOf "https://github.com/cristim/darling-file_cmds.git"
+        git config --global url."https://github.com/cristim/darling-libplatform.git".insteadOf "https://github.com/cristim/darling-libplatform.git"
+        git config --global url."https://github.com/cristim/darling-network_cmds.git".insteadOf "https://github.com/cristim/darling-network_cmds.git"
+        git config --global url."https://github.com/cristim/darling-objc4.git".insteadOf "https://github.com/cristim/darling-objc4.git"
+        git config --global url."https://github.com/cristim/darling-swift.git".insteadOf "https://github.com/cristim/darling-swift.git"
+        git config --global url."https://github.com/cristim/darling-system_cmds.git".insteadOf "https://github.com/cristim/darling-system_cmds.git"
+        git config --global url."https://github.com/cristim/darling-xnu.git".insteadOf "https://github.com/cristim/darling-xnu.git"
         git submodule update --init --recursive --depth 1 --jobs 8
 
     - name: Identify LFS-backed submodule revisions
@@ -231,6 +261,21 @@ jobs:
         GIT_LFS_SKIP_SMUDGE: 1
       run: |
         git config --global url."https://github.com/darlinghq/".insteadOf "https://github.com/cristim/"
+        git config --global url."https://github.com/cristim/OpenSwiftUI.git".insteadOf "https://github.com/cristim/OpenSwiftUI.git"
+        git config --global url."https://github.com/cristim/cctools-port.git".insteadOf "https://github.com/cristim/cctools-port.git"
+        git config --global url."https://github.com/cristim/darling-Libnotify.git".insteadOf "https://github.com/cristim/darling-Libnotify.git"
+        git config --global url."https://github.com/cristim/darling-Libsystem.git".insteadOf "https://github.com/cristim/darling-Libsystem.git"
+        git config --global url."https://github.com/cristim/darling-adv_cmds.git".insteadOf "https://github.com/cristim/darling-adv_cmds.git"
+        git config --global url."https://github.com/cristim/darling-cocotron.git".insteadOf "https://github.com/cristim/darling-cocotron.git"
+        git config --global url."https://github.com/cristim/darling-corefoundation.git".insteadOf "https://github.com/cristim/darling-corefoundation.git"
+        git config --global url."https://github.com/cristim/darling-dyld.git".insteadOf "https://github.com/cristim/darling-dyld.git"
+        git config --global url."https://github.com/cristim/darling-file_cmds.git".insteadOf "https://github.com/cristim/darling-file_cmds.git"
+        git config --global url."https://github.com/cristim/darling-libplatform.git".insteadOf "https://github.com/cristim/darling-libplatform.git"
+        git config --global url."https://github.com/cristim/darling-network_cmds.git".insteadOf "https://github.com/cristim/darling-network_cmds.git"
+        git config --global url."https://github.com/cristim/darling-objc4.git".insteadOf "https://github.com/cristim/darling-objc4.git"
+        git config --global url."https://github.com/cristim/darling-swift.git".insteadOf "https://github.com/cristim/darling-swift.git"
+        git config --global url."https://github.com/cristim/darling-system_cmds.git".insteadOf "https://github.com/cristim/darling-system_cmds.git"
+        git config --global url."https://github.com/cristim/darling-xnu.git".insteadOf "https://github.com/cristim/darling-xnu.git"
         git submodule update --init --recursive --depth 1 --jobs 8
 
     - name: Identify LFS-backed submodule revisions
