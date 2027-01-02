@@ -678,7 +678,7 @@ static void AEPlayerAppend(AEPlayerCore *core, AEPlayerItem *item)
 
 - (NSMethodSignature *)methodSignatureForSelector:(SEL)aSelector
 {
-    return AVAudioStubSignature(aSelector);
+    return [super methodSignatureForSelector:aSelector] ?: AVAudioStubSignature(aSelector);
 }
 
 - (void)forwardInvocation:(NSInvocation *)anInvocation

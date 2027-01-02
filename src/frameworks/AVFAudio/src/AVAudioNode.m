@@ -217,7 +217,7 @@ void AVAudioNodeSetFormat(AVAudioNode *node, BOOL isInput, AVAudioNodeBus bus, A
 
 - (NSMethodSignature *)methodSignatureForSelector:(SEL)aSelector
 {
-	return AVAudioStubSignature(aSelector);
+	return [super methodSignatureForSelector:aSelector] ?: AVAudioStubSignature(aSelector);
 }
 
 - (void)forwardInvocation:(NSInvocation *)anInvocation

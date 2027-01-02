@@ -236,7 +236,7 @@ static void** createChannelPointers(AVAudioFormat* format, AudioBufferList* list
 // Methods of the real class that are not implemented yet still have to be accepted.
 - (NSMethodSignature *)methodSignatureForSelector:(SEL)aSelector
 {
-    return AVAudioStubSignature(aSelector);
+    return [super methodSignatureForSelector:aSelector] ?: AVAudioStubSignature(aSelector);
 }
 
 - (void)forwardInvocation:(NSInvocation *)anInvocation
