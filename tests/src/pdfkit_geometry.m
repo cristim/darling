@@ -95,8 +95,20 @@ int main(void)
 		CHECK(!PDFRectContainsRect(nullRect, r));
 		CHECK(!PDFRectContainsRect(nullRect, nullRect));
 
+		// Partially-infinite rect is distinct from PDFRectNull
+		PDFRect partInf = PDFRectMake(INFINITY, 0, 10, 10);
+		CHECK(!PDFRectEqualToRect(partInf, nullRect));
+		CHECK(!PDFRectIsEmpty(partInf));
+		CHECK(PDFRectGetMinY(partInf) == 0);
+		PDFRect partInfUnion = PDFRectUnion(partInf, r);
+		CHECK(partInfUnion.origin.x == 10 && partInfUnion.origin.y == 0 &&
+		      isinf(partInfUnion.size.width) && partInfUnion.size.height == 60);
+
 		// PDFRectOffset
 		CHECK(PDFRectEqualToRect(PDFRectOffset(r, 5, -10), PDFRectMake(15, 10, 30, 40)));
+		PDFRect negOff = PDFRectOffset(neg, 5, -10);
+		CHECK(negOff.origin.x == 45 && negOff.origin.y == 50 &&
+		      negOff.size.width == -30 && negOff.size.height == -40);
 		CHECK(PDFRectEqualToRect(PDFRectOffset(nullRect, 5, -10), nullRect));
 
 		// PDFRectInset
@@ -104,6 +116,7 @@ int main(void)
 		CHECK(PDFRectEqualToRect(PDFRectInset(r, -5, -10), PDFRectMake(5, 10, 40, 60)));
 		CHECK(PDFRectEqualToRect(PDFRectInset(r, 15, 20), PDFRectMake(25, 40, 0, 0)));
 		CHECK(PDFRectEqualToRect(PDFRectInset(r, 16, 0), nullRect));
+		CHECK(PDFRectEqualToRect(PDFRectInset(r, 0, 21), nullRect));
 		CHECK(PDFRectEqualToRect(PDFRectInset(neg, 5, 10), PDFRectMake(15, 30, 20, 20)));
 		CHECK(PDFRectEqualToRect(PDFRectInset(nullRect, 1, 1), nullRect));
 
@@ -111,12 +124,19 @@ int main(void)
 		CHECK(PDFRectEqualToRect(PDFRectIntegral(PDFRectMake(1.2, 2.8, 3.1, 4.1)), PDFRectMake(1, 2, 4, 5)));
 		CHECK(PDFRectEqualToRect(PDFRectIntegral(PDFRectMake(-1.2, -2.8, 3.1, 4.1)), PDFRectMake(-2, -3, 4, 5)));
 		CHECK(PDFRectEqualToRect(PDFRectIntegral(PDFRectMake(5.5, 5.5, -2.0, -2.0)), PDFRectMake(3, 3, 3, 3)));
+		CHECK(PDFRectEqualToRect(PDFRectIntegral(PDFRectZero), PDFRectZero));
+		CHECK(PDFRectEqualToRect(PDFRectIntegral(PDFRectMake(1.2, 2.8, 0, 0)), PDFRectMake(1, 2, 1, 1)));
 		CHECK(PDFRectEqualToRect(PDFRectIntegral(nullRect), nullRect));
 
 		// PDFRectIntersection and PDFRectIntersectsRect
 		PDFRect overlap = PDFRectMake(25, 30, 30, 50);
 		CHECK(PDFRectIntersectsRect(r, overlap));
 		CHECK(PDFRectEqualToRect(PDFRectIntersection(r, overlap), PDFRectMake(25, 30, 15, 30)));
+		CHECK(PDFRectIntersectsRect(neg, overlap));
+		CHECK(PDFRectEqualToRect(PDFRectIntersection(neg, overlap), PDFRectMake(25, 30, 15, 30)));
+		PDFRect emptyInside = PDFRectMake(20, 30, 0, 0);
+		CHECK(!PDFRectIntersectsRect(r, emptyInside));
+		CHECK(PDFRectEqualToRect(PDFRectIntersection(r, emptyInside), nullRect));
 		PDFRect disjoint = PDFRectMake(100, 100, 10, 10);
 		CHECK(!PDFRectIntersectsRect(r, disjoint));
 		CHECK(PDFRectEqualToRect(PDFRectIntersection(r, disjoint), nullRect));
@@ -126,8 +146,18 @@ int main(void)
 		CHECK(!PDFRectIntersectsRect(r, nullRect));
 		CHECK(PDFRectEqualToRect(PDFRectIntersection(r, nullRect), nullRect));
 
+		// NaN handling in intersection and union
+		PDFRect nanRect = PDFRectMake(NAN, 0, 10, 10);
+		CHECK(!PDFRectIntersectsRect(r, nanRect));
+		CHECK(!PDFRectIntersectsRect(nanRect, r));
+		CHECK(PDFRectEqualToRect(PDFRectIntersection(r, nanRect), nullRect));
+		CHECK(PDFRectEqualToRect(PDFRectIntersection(nanRect, r), nullRect));
+		PDFRect nanUnion = PDFRectUnion(r, nanRect);
+		CHECK(isnan(nanUnion.origin.x) && isnan(nanUnion.size.width));
+
 		// PDFRectUnion
 		CHECK(PDFRectEqualToRect(PDFRectUnion(r, overlap), PDFRectMake(10, 20, 45, 60)));
+		CHECK(PDFRectEqualToRect(PDFRectUnion(PDFRectZero, r), PDFRectMake(0, 0, 40, 60)));
 		CHECK(PDFRectEqualToRect(PDFRectUnion(r, nullRect), r));
 		CHECK(PDFRectEqualToRect(PDFRectUnion(nullRect, neg), r));
 		CHECK(PDFRectEqualToRect(PDFRectUnion(nullRect, nullRect), nullRect));

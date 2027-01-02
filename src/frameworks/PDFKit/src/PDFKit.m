@@ -21,7 +21,22 @@
 #include <math.h>
 
 static inline bool pdf_rect_is_null(CGRect r) {
-    return (isinf(r.origin.x) && r.origin.x > 0) || (isinf(r.origin.y) && r.origin.y > 0);
+    return (isinf(r.origin.x) && r.origin.x > 0) &&
+           (isinf(r.origin.y) && r.origin.y > 0) &&
+           r.size.width == 0 && r.size.height == 0;
+}
+
+static inline bool pdf_rect_has_nan(CGRect r) {
+    return isnan(r.origin.x) || isnan(r.origin.y) ||
+           isnan(r.size.width) || isnan(r.size.height);
+}
+
+static inline CGFloat pdf_min(CGFloat a, CGFloat b) {
+    return (isnan(a) || isnan(b)) ? (CGFloat)NAN : (a < b ? a : b);
+}
+
+static inline CGFloat pdf_max(CGFloat a, CGFloat b) {
+    return (isnan(a) || isnan(b)) ? (CGFloat)NAN : (a > b ? a : b);
 }
 
 static inline CGRect pdf_rect_standardize(CGRect r) {
@@ -176,13 +191,13 @@ PDFRect PDFRectIntegral(PDFRect rect) {
 PDFRect PDFRectIntersection(PDFRect rect1, PDFRect rect2) {
     CGRect a = pdf_rect_standardize(PDFRectToCGRect(rect1));
     CGRect b = pdf_rect_standardize(PDFRectToCGRect(rect2));
-    if (pdf_rect_is_null(a) || pdf_rect_is_null(b))
+    if (pdf_rect_is_null(a) || pdf_rect_is_null(b) || pdf_rect_has_nan(a) || pdf_rect_has_nan(b))
         return PDFRectFromCGRect(CGRectNull);
-    CGFloat minX = (CGFloat)fmax((double)a.origin.x, (double)b.origin.x);
-    CGFloat minY = (CGFloat)fmax((double)a.origin.y, (double)b.origin.y);
-    CGFloat maxX = (CGFloat)fmin((double)(a.origin.x + a.size.width), (double)(b.origin.x + b.size.width));
-    CGFloat maxY = (CGFloat)fmin((double)(a.origin.y + a.size.height), (double)(b.origin.y + b.size.height));
-    if (maxX <= minX || maxY <= minY)
+    CGFloat minX = pdf_max(a.origin.x, b.origin.x);
+    CGFloat minY = pdf_max(a.origin.y, b.origin.y);
+    CGFloat maxX = pdf_min(a.origin.x + a.size.width, b.origin.x + b.size.width);
+    CGFloat maxY = pdf_min(a.origin.y + a.size.height, b.origin.y + b.size.height);
+    if (!(maxX > minX) || !(maxY > minY))
         return PDFRectFromCGRect(CGRectNull);
     return PDFRectMake(minX, minY, maxX - minX, maxY - minY);
 }
@@ -198,9 +213,9 @@ PDFRect PDFRectUnion(PDFRect rect1, PDFRect rect2) {
         return PDFRectFromCGRect(b);
     if (pdf_rect_is_null(b))
         return PDFRectFromCGRect(a);
-    CGFloat minX = (CGFloat)fmin((double)a.origin.x, (double)b.origin.x);
-    CGFloat minY = (CGFloat)fmin((double)a.origin.y, (double)b.origin.y);
-    CGFloat maxX = (CGFloat)fmax((double)(a.origin.x + a.size.width), (double)(b.origin.x + b.size.width));
-    CGFloat maxY = (CGFloat)fmax((double)(a.origin.y + a.size.height), (double)(b.origin.y + b.size.height));
+    CGFloat minX = pdf_min(a.origin.x, b.origin.x);
+    CGFloat minY = pdf_min(a.origin.y, b.origin.y);
+    CGFloat maxX = pdf_max(a.origin.x + a.size.width, b.origin.x + b.size.width);
+    CGFloat maxY = pdf_max(a.origin.y + a.size.height, b.origin.y + b.size.height);
     return PDFRectMake(minX, minY, maxX - minX, maxY - minY);
 }
