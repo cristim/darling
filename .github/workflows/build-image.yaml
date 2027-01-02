@@ -15,11 +15,6 @@ on:
       container-arm64:
         description: JSON for `container:` (arm64), or null when there is no image
         value: ${{ jobs.image-arm64.outputs.container }}
-  push:
-    paths:
-    - debian/control
-    - ci/Debian.Dockerfile
-    - .github/workflows/build-image.yaml
 
 jobs:
   image:
